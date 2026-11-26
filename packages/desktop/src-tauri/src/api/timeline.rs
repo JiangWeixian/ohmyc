@@ -6,7 +6,7 @@ use std::path::PathBuf;
 
 use ohmyc_core::error::ApiError;
 use ohmyc_core::timeline::{
-    self, EventsQuery, EventsResult, HeatmapPoint, HeatmapQuery, Metric, SessionDetail, TimelineStatus,
+    self, EventsQuery, EventsResult, HeatmapPoint, HeatmapQuery, Metric, SessionDetail, SkillUsage, TimelineStatus,
 };
 use serde::Serialize;
 
@@ -118,4 +118,17 @@ mod tests {
 pub fn timeline_summary(from: i64, to: i64) -> Result<timeline::TimelineSummary, ApiError> {
     let conn = timeline::open_db(&db_path()?)?;
     timeline::usage::range(&conn, &ms_to_date(from), &ms_to_date(to))
+}
+
+#[derive(Serialize)]
+pub struct SkillUsageResponse {
+    pub data: Vec<SkillUsage>,
+}
+
+#[tauri::command]
+pub fn timeline_skill_usage() -> Result<SkillUsageResponse, ApiError> {
+    let conn = timeline::open_db(&db_path()?)?;
+    Ok(SkillUsageResponse {
+        data: timeline::skill_usage(&conn)?,
+    })
 }

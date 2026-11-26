@@ -25,6 +25,7 @@ fn main() {
             ohmyc_desktop_lib::api::timeline::timeline_years,
             ohmyc_desktop_lib::api::timeline::timeline_status,
             ohmyc_desktop_lib::api::timeline::timeline_summary,
+            ohmyc_desktop_lib::api::timeline::timeline_skill_usage,
             ohmyc_desktop_lib::api::setup::setup_status,
             ohmyc_desktop_lib::api::agents::agents_list,
             ohmyc_desktop_lib::api::agents::agents_get,
