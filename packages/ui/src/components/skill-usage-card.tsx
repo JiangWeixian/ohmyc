@@ -8,6 +8,8 @@ import { cn } from '@/lib/utils'
 import type { SkillUsage } from '@/lib/skill-usage'
 import type { Skill } from '@ohmyc/shared'
 
+const GHOST_RANKS = ['I', 'II', 'III']
+
 interface SkillUsageCardProperties {
   skill: Skill
   usage?: SkillUsage
@@ -33,11 +35,11 @@ export function SkillUsageCard({ skill, usage, rank, onOpen }: SkillUsageCardPro
         <span
           aria-label={`Rank ${rank}`}
           className={cn(
-            'absolute top-[17px] right-5 font-mono text-[31px] leading-none font-normal',
+            'absolute top-[17px] right-5 font-serif text-[31px] leading-none font-normal italic',
             rank === 1 ? 'text-[var(--text-primary)] opacity-88' : 'text-[var(--text-quaternary)] opacity-48',
           )}
         >
-          {String(rank).padStart(2, '0')}
+          {GHOST_RANKS[rank - 1] ?? String(rank)}
         </span>
         <div className="flex items-start gap-3.5 pr-8">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-[var(--text-primary)] text-[var(--bg-marketing)]">

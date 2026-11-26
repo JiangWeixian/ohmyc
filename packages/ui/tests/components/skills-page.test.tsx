@@ -64,10 +64,10 @@ describe('SkillsPage', () => {
     const cards = screen.getAllByRole('button', { name: /Open s/ })
     expect(cards).toHaveLength(3)
     expect(cards.map(card => card.getAttribute('aria-label'))).toEqual(['Open s2', 'Open s3', 'Open s4'])
-    expect(screen.getByText('01')).toBeInTheDocument()
-    expect(screen.getByText('02')).toBeInTheDocument()
-    expect(screen.getByText('03')).toBeInTheDocument()
-    expect(container.querySelector('#skill-grid')).toHaveClass('xl:grid-cols-3')
+    expect(screen.getByText('I')).toBeInTheDocument()
+    expect(screen.getByText('II')).toBeInTheDocument()
+    expect(screen.getByText('III')).toBeInTheDocument()
+    expect(container.querySelector('#skill-grid')).toHaveClass('lg:grid-cols-3')
   })
 
   it('renders HTML-like descriptions as text and opens the detail route', () => {

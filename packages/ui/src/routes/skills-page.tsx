@@ -46,7 +46,7 @@ export function SkillsPage() {
         </div>
           )
         : (
-        <div id="skill-grid" className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+        <div id="skill-grid" className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
           {topSkills.map(({ skill, usage }, index) => (
             <SkillUsageCard
               key={skill.locatorId ?? `${skill.source ?? 'local'}:${skill.scope ?? 'global'}:${skill.pluginId ?? 'none'}:${skill.id}`}
