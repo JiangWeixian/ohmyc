@@ -28,17 +28,21 @@ const trend = [
 ]
 
 export const Default: Story = {
-  render: () => <div className="w-[420px] bg-[var(--surface-raised)]"><SkillUsageChart trend={trend} uses={55} /></div>,
+  args: { trend, uses: 55 },
+  render: args => <div className="w-[420px] bg-[var(--surface-raised)]"><SkillUsageChart {...args} /></div>,
 }
 
 export const SinglePoint: Story = {
-  render: () => <div className="w-[420px] bg-[var(--surface-raised)]"><SkillUsageChart trend={[{ week: '2026-W47', uses: 1 }]} uses={1} /></div>,
+  args: { trend: [{ week: '2026-W47', uses: 1 }], uses: 1 },
+  render: args => <div className="w-[420px] bg-[var(--surface-raised)]"><SkillUsageChart {...args} /></div>,
 }
 
 export const Empty: Story = {
-  render: () => <div className="w-[420px] bg-[var(--surface-raised)]"><SkillUsageChart trend={[]} uses={0} /></div>,
+  args: { trend: [], uses: 0 },
+  render: args => <div className="w-[420px] bg-[var(--surface-raised)]"><SkillUsageChart {...args} /></div>,
 }
 
 export const LongValue: Story = {
-  render: () => <div className="w-[320px] bg-[var(--surface-raised)]"><SkillUsageChart trend={trend.map(point => ({ ...point, uses: point.uses * 128 }))} uses={1284} /></div>,
+  args: { trend: trend.map(point => ({ ...point, uses: point.uses * 128 })), uses: 1284 },
+  render: args => <div className="w-[320px] bg-[var(--surface-raised)]"><SkillUsageChart {...args} /></div>,
 }
