@@ -71,7 +71,7 @@ export function SkillsPage() {
       {topSkills.length === 0
         ? (
         <div className="grid gap-2 rounded-lg border border-[var(--border-standard)] px-6 py-14 text-center">
-          <strong className="text-[16px] font-[510] text-[var(--text-primary)]">No skills found</strong>
+          <h2 className="text-[16px] font-[510] text-[var(--text-primary)]">No skills found</h2>
           <span className="text-[13px] text-[var(--text-tertiary)]">Install a skill or enable another local source to see it here.</span>
         </div>
           )
