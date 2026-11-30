@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react'
+import { fireEvent, render } from '@testing-library/react'
 import {
   beforeAll,
   describe,
@@ -76,6 +76,16 @@ describe('AreaTrendChart', () => {
     // path.recharts-area-curve (the stroked top line). LineChart emits only curve.
     // Note: Recharts v3 uses recharts-area-area / recharts-area-curve (v2 used recharts-area / recharts-curve).
     expect(container.querySelector('path.recharts-area-area')).toBeInTheDocument()
+  })
+
+  it('keeps raw day values in the tooltip and adds the smoothed trend', async () => {
+    const { container, findByText } = render(
+      <AreaTrendChart tokens={mockTokens()} sessions={mockSessions()} />,
+    )
+    fireEvent.focus(container.querySelector('.recharts-surface')!)
+    // First day: 12K raw; trend weights days 1–4 as 4·12K + 3·30K + 2·22K + 1·70K over 10.
+    expect(await findByText('2 sessions · 12K tokens')).toBeInTheDocument()
+    expect(await findByText('May 16, 2026 · trend ≈ 25.2K/day')).toBeInTheDocument()
   })
 
   it('handles empty data without crashing', () => {

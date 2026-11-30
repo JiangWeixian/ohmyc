@@ -1,6 +1,7 @@
 import { forwardRef } from 'react'
 
 import { AreaTrendChart } from './area-trend-chart'
+import { CappedColumnChart } from './capped-column-chart'
 import { MenubarQuotaFocus, MenubarQuotaSection } from './quota-section'
 import { RecentHeatmap } from './recent-heatmap'
 import { menubarPopoverStyles } from './styles'
@@ -84,10 +85,10 @@ export const MenubarPresetContent = forwardRef<HTMLDivElement, MenubarPresetCont
                 <span className="menubar-title">Activity</span>
               </header>
               <div className={preview ? 'pointer-events-none relative -mx-1 min-h-[168px]' : 'relative -mx-1 min-h-[168px]'} aria-hidden={preview || undefined}>
-                <div className={view === 'area' ? 'rounded menubar-chart-area' : undefined}>
-                  {view === 'area'
-                    ? <AreaTrendChart sessionsUnavailable={eventSessionsRecent.isError} tokens={tokensRecent.isError ? [] : tokensRecent.data ?? []} sessions={eventSessionsRecent.data ?? []} />
-                    : <RecentHeatmap sessionsUnavailable={eventSessionsRecent.isError} tokensUnavailable={tokensRecent.isError} today={today} tokens={tokensRecent.isError ? [] : tokensRecent.data ?? []} sessions={eventSessionsRecent.data ?? []} />}
+                <div className={view === 'heatmap' ? undefined : 'rounded menubar-chart-area'}>
+                  {view === 'area' && <AreaTrendChart sessionsUnavailable={eventSessionsRecent.isError} tokens={tokensRecent.isError ? [] : tokensRecent.data ?? []} sessions={eventSessionsRecent.data ?? []} />}
+                  {view === 'bars' && <CappedColumnChart sessionsUnavailable={eventSessionsRecent.isError} tokens={tokensRecent.isError ? [] : tokensRecent.data ?? []} sessions={eventSessionsRecent.data ?? []} />}
+                  {view === 'heatmap' && <RecentHeatmap sessionsUnavailable={eventSessionsRecent.isError} tokensUnavailable={tokensRecent.isError} today={today} tokens={tokensRecent.isError ? [] : tokensRecent.data ?? []} sessions={eventSessionsRecent.data ?? []} />}
                 </div>
               </div>
               <div className="mt-3.5 flex">

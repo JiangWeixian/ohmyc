@@ -46,19 +46,33 @@
     .rank-switch a { color: var(--quiet); text-decoration: none; }
     .rank-switch a:hover, .rank-switch a.active { color: var(--text); }
     .rank-switch a.active { text-decoration: underline; text-underline-offset: 5px; }
+    .ghost-switch { position: absolute; top: 27px; right: 0; display: flex; gap: 12px; font: 9px var(--mono); }
+    .ghost-switch[hidden] { display: none; }
+    .ghost-switch a { color: var(--quiet); text-decoration: none; }
+    .ghost-switch a:hover, .ghost-switch a.active { color: var(--secondary); }
+    .ghost-switch a.active:before { content: "● "; font-size: 6px; vertical-align: 1px; }
     h1 { margin: 0; font-size: 31px; line-height: 1.15; font-weight: 510; letter-spacing: -.02em; text-wrap: balance; }
     .lede { max-width: 650px; margin: 10px 0 0; color: var(--tertiary); font-size: 14px; line-height: 1.65; text-wrap: pretty; }
     .grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; align-items: start; }
     .grid.top-three { grid-template-columns: repeat(3,minmax(0,1fr)); }
-    .skill-card { overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); transition: border-color 160ms, background-color 160ms; }
-    .skill-card:hover { border-color: rgba(255,255,255,.14); }
+    .skill-card { overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); transition: border-color 160ms ease, background-color 160ms ease, transform 120ms var(--ease); }
+    .skill-card:active { transform: scale(.98); }
     .card-main { position: relative; display: block; width: 100%; padding: 24px 24px 20px; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; }
-    .card-main:hover { background: rgba(255,255,255,.018); }
     .card-main.has-rank .card-title-row { padding-right: 28px; }
     .skill-rank { position: absolute; top: 24px; right: 22px; width: 24px; height: 24px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; color: var(--tertiary); font: 510 11px var(--mono); }
     .skill-rank.first { border-color: var(--text); background: var(--text); color: var(--bg); }
-    .grid.rank-ghost .skill-rank { top: 17px; right: 20px; width: auto; height: auto; border: 0; background: transparent; color: var(--quiet); font: 400 31px/1 var(--mono); opacity: .48; }
-    .grid.rank-ghost .skill-rank.first { color: var(--text); opacity: .88; }
+    .grid.rank-ghost .card-main.has-rank .card-title-row { padding-right: 0; }
+    .grid.rank-ghost .skill-name { margin-right: 60px; }
+    .grid.rank-ghost .skill-rank { top: 15px; right: 22px; width: auto; height: auto; border: 0; background: transparent; color: var(--quiet); pointer-events: none; }
+    .grid.rank-ghost .skill-rank.first { color: var(--text); }
+    .grid.rank-ghost.ghost-georgia .skill-rank { top: 12px; right: 20px; font: italic 400 42px/1 Georgia, "Times New Roman", serif; letter-spacing: -.04em; opacity: .48; }
+    .grid.rank-ghost.ghost-georgia .skill-rank.first { opacity: .88; }
+    .grid.rank-ghost.ghost-sans .skill-rank { font: italic 400 42px/1 var(--sans); letter-spacing: -.03em; opacity: .36; }
+    .grid.rank-ghost.ghost-sans .skill-rank.first { opacity: .62; }
+    .grid.rank-ghost.ghost-mono .skill-rank { font: 400 40px/1 var(--mono); letter-spacing: -.04em; opacity: .42; }
+    .grid.rank-ghost.ghost-mono .skill-rank.first { opacity: .68; }
+    .grid.rank-ghost.ghost-quiet .skill-rank { font: 400 40px/1 var(--sans); letter-spacing: -.02em; opacity: .28; }
+    .grid.rank-ghost.ghost-quiet .skill-rank.first { opacity: .5; }
     .grid.rank-pill .skill-rank { top: 24px; right: 20px; width: auto; height: auto; padding: 4px 7px; border-radius: 5px; font-size: 9px; }
     .grid.rank-pill .skill-rank:before { content: "TOP "; }
     .grid.rank-editorial .skill-rank { top: 20px; right: 20px; width: 32px; height: auto; padding-top: 5px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--secondary); font: 510 18px/1.1 var(--mono); }
@@ -72,15 +86,15 @@
     .skill-desc { min-height: 62px; margin: 17px 0 0; color: var(--secondary); font-size: 13px; line-height: 1.58; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
     .usage { position: relative; height: 76px; overflow: hidden; border-top: 0; }
     .usage-chart { position: absolute; inset: 0; cursor: crosshair; touch-action: pan-y; }
-    .usage-chart svg { display: block; width: 100%; height: 100%; overflow: visible; opacity: .52; transition: opacity 160ms; }
-    .usage-chart:hover svg, .usage-chart:focus-visible svg { opacity: .82; }
+    .usage-chart svg { display: block; width: 100%; height: 100%; overflow: visible; opacity: .52; transition: opacity 160ms ease; }
+    .usage-chart:focus-visible svg { opacity: .82; }
     .usage-shade { display: none; }
     .usage-summary { position: absolute; top: 13px; left: 22px; z-index: 1; padding: 0 8px 4px 0; pointer-events: none; }
     .usage-label { display: flex; align-items: center; gap: 6px; color: var(--tertiary); font-size: 11px; }
     .usage-label svg { width: 11px; height: 11px; }
     .usage-total { margin-top: 4px; font: 510 11px var(--mono); }
     .usage-total span { color: var(--quiet); font-weight: 400; }
-    .usage-hover-value { position: absolute; top: 13px; right: 20px; z-index: 1; padding-left: 8px; pointer-events: none; color: var(--secondary); font: 10px var(--mono); opacity: 0; transition: opacity 120ms; }
+    .usage-hover-value { position: absolute; top: 13px; right: 20px; z-index: 1; padding-left: 8px; pointer-events: none; color: var(--secondary); font: 10px var(--mono); opacity: 0; transition: opacity 120ms ease; }
     .mini-chart { flex: 1; min-width: 60px; height: 36px; }
     .mini-chart svg { display: block; width: 100%; height: 100%; overflow: visible; }
     .chart-empty { display: grid; place-items: center; height: 100%; color: var(--quiet); font: 10px var(--mono); }
@@ -124,6 +138,11 @@
     .data-switch { position: fixed; z-index: 20; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; gap: 3px; padding: 4px; border: 1px solid #34363a; border-radius: 8px; background: #1b1d1f; box-shadow: 0 4px 8px rgba(0,0,0,.28); font: 11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
     .data-switch a { padding: 6px 10px; border-radius: 5px; color: #c4c7cc; text-decoration: none; white-space: nowrap; }
     .data-switch a.active { background: #d0d6e0; color: #08090a; }
+    @media (hover: hover) and (pointer: fine) {
+      .skill-card:hover { border-color: rgba(255,255,255,.14); }
+      .card-main:hover { background: rgba(255,255,255,.018); }
+      .usage-chart:hover svg { opacity: .82; }
+    }
     @media (max-width: 900px) {
       .shell { grid-template-columns: 1fr; }
       .sidebar { display: none; }
@@ -140,10 +159,12 @@
       .topbar { padding: 0 16px; }
       .preview-badge { display: none; }
       .rank-switch { position: static; flex-wrap: wrap; margin-bottom: 14px; }
+      .ghost-switch { position: static; flex-wrap: wrap; margin: -4px 0 16px; }
       .document { padding: 25px 22px; }
     }
     @media (prefers-reduced-motion: reduce) {
-      *, *:before, *:after { scroll-behavior: auto !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
+      *, *:before, *:after { scroll-behavior: auto !important; }
+      .skill-card { transform: none !important; transition: border-color 120ms ease, background-color 120ms ease; }
     }
   </style>
 </head>
@@ -174,6 +195,12 @@
               <a href="?data=demo&rank=ghost#/skills" data-rank-style="ghost">B · Ghost</a>
               <a href="?data=demo&rank=pill#/skills" data-rank-style="pill">C · Top pill</a>
               <a href="?data=demo&rank=editorial#/skills" data-rank-style="editorial">D · Editorial</a>
+            </nav>
+            <nav id="ghost-switch" class="ghost-switch" aria-label="Ghost numeral style" hidden>
+              <a href="?data=demo&rank=ghost&ghostStyle=georgia#/skills" data-ghost-style="georgia">G1 · Serif</a>
+              <a href="?data=demo&rank=ghost&ghostStyle=sans#/skills" data-ghost-style="sans">G2 · Sans italic</a>
+              <a href="?data=demo&rank=ghost&ghostStyle=mono#/skills" data-ghost-style="mono">G3 · Mono</a>
+              <a href="?data=demo&rank=ghost&ghostStyle=quiet#/skills" data-ghost-style="quiet">G4 · Quiet</a>
             </nav>
             <h1>Skills</h1>
             <p class="lede">Browse local capabilities and inspect how often they appear in your recorded coding sessions. Move across the background chart to inspect its twelve-week history.</p>
@@ -306,6 +333,8 @@
     const activeFixture = new URLSearchParams(location.search).get('data') || 'demo';
     const requestedRank = new URLSearchParams(location.search).get('rank') || 'ghost';
     const rankStyle = ['coin', 'ghost', 'pill', 'editorial'].includes(requestedRank) ? requestedRank : 'ghost';
+    const requestedGhostStyle = new URLSearchParams(location.search).get('ghostStyle') || 'sans';
+    const ghostStyle = ['georgia', 'sans', 'mono', 'quiet'].includes(requestedGhostStyle) ? requestedGhostStyle : 'sans';
     let skills = fixtures[activeFixture] || demoSkills;
     if (new URLSearchParams(location.search).get('zoom') === '200') {
       document.body.style.zoom = '200%';
@@ -384,8 +413,11 @@
       : skills;
     if (activeFixture === 'demo') {
       grid.classList.add('top-three', `rank-${rankStyle}`);
+      if (rankStyle === 'ghost') grid.classList.add(`ghost-${ghostStyle}`);
       document.querySelector('#rank-switch').hidden = false;
+      document.querySelector('#ghost-switch').hidden = rankStyle !== 'ghost';
       document.querySelector(`[data-rank-style="${rankStyle}"]`)?.classList.add('active');
+      document.querySelector(`[data-ghost-style="${ghostStyle}"]`)?.classList.add('active');
       document.querySelector('.page-head .lede').textContent = 'Your three most-used skills, ranked by recorded sessions. Move across a background chart to inspect its twelve-week history.';
     }
     const PAGE_SIZE = 50;

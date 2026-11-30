@@ -247,7 +247,7 @@ fn provider_env(p: QuotaProvider) -> &'static str {
 }
 
 pub fn is_valid_menubar_view(value: &str) -> bool {
-    matches!(value, "area" | "heatmap" | "quota")
+    matches!(value, "area" | "bars" | "heatmap" | "quota")
 }
 
 fn resolve_menubar_view(env: &dyn Fn(&str) -> Option<String>, file_value: Option<String>) -> ResolvedSetting<String> {
@@ -459,6 +459,17 @@ mod tests {
         let r = resolve_with(&AppSettingsFile::default(), &no_env);
         assert_eq!(r.menubar_view.value, "area");
         assert!(matches!(r.menubar_view.source, SettingSource::Default));
+    }
+
+    #[test]
+    fn menubar_view_accepts_bars_from_file_and_env() {
+        assert_eq!(
+            resolve_with(&file_with_view("bars"), &no_env).menubar_view.value,
+            "bars"
+        );
+        let r = resolve_with(&AppSettingsFile::default(), &env_with_view("bars"));
+        assert_eq!(r.menubar_view.value, "bars");
+        assert!(matches!(r.menubar_view.source, SettingSource::Env));
     }
 
     #[test]

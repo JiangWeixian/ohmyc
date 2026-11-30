@@ -28,9 +28,12 @@ const trend = [
 
 describe('SkillUsageChart', () => {
   it('renders an honest empty state without a slider', () => {
-    render(<SkillUsageChart trend={[]} uses={0} />)
+    const { container } = render(<SkillUsageChart trend={[]} uses={0} />)
 
+    // One label on the summary line, never a second centered label beneath it.
     expect(screen.getByText('No recorded activity')).toBeInTheDocument()
+    expect(screen.queryByText('recorded uses')).not.toBeInTheDocument()
+    expect(container.querySelector('[data-usage-empty] line')).toBeInTheDocument()
     expect(screen.queryByRole('slider')).not.toBeInTheDocument()
   })
 

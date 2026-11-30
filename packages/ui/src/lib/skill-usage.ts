@@ -59,6 +59,36 @@ export function formatEstimatedTokens(content: string): string {
   return `≈ ${compact(Math.ceil(content.length / 4))}`
 }
 
+interface UsageChartBox {
+  width: number
+  height: number
+  pad: number
+}
+
+/** Line/area paths for a weekly usage series inside a padded box; a single point draws as a flat line. */
+export function usageGeometry(trend: SkillUsagePoint[], { width, height, pad }: UsageChartBox) {
+  const max = Math.max(...trend.map(point => point.uses), 1)
+  const yFor = (uses: number) => height - pad - (uses / max) * (height - pad * 2)
+  if (trend.length === 1) {
+    const point = trend[0]
+    const y = yFor(point.uses)
+    return {
+      points: [{ x: width / 2, y, uses: point.uses }],
+      line: `M${pad},${y} L${width - pad},${y}`,
+      area: `M${pad},${y} L${width - pad},${y} L${width - pad},${height} L${pad},${height} Z`,
+    }
+  }
+  const step = (width - pad * 2) / (trend.length - 1)
+  const points = trend.map((point, index) => ({
+    x: pad + index * step,
+    y: yFor(point.uses),
+    uses: point.uses,
+  }))
+  const line = points.map((point, index) => `${index ? 'L' : 'M'}${point.x},${point.y}`).join(' ')
+  const area = `${line} L${points.at(-1)!.x},${height} L${points[0].x},${height} Z`
+  return { points, line, area }
+}
+
 export function formatUses(value: number): string {
   return `${numberFormatter.format(value)} ${value === 1 ? 'use' : 'uses'}`
 }

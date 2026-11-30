@@ -23,6 +23,7 @@ import { quotaSnapshots } from '@/stories/fixtures/quota'
 import { menubarSessions, menubarTokens } from '@/stories/fixtures/timeline'
 import { ThemeProvider } from '@/theme/theme-provider'
 
+import type { MenubarView } from '@/hooks/use-app-settings'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 
 function installGalleryHandlers() {
@@ -125,15 +126,15 @@ export const GalleryApply: Story = {
     const calls = (globalThis as { __galleryCalls?: unknown[] }).__galleryCalls!
     await canvas.findByRole('heading', { name: 'Menu bar' })
     fireEvent.click(canvas.getByRole('button', { name: 'Next layout' }))
-    await canvas.findByText('Bricks & Quota')
+    await canvas.findByText('Columns & Quota')
     expect(calls).toHaveLength(0)
-    fireEvent.click(canvas.getByRole('button', { name: 'Use Bricks & Quota' }))
+    fireEvent.click(canvas.getByRole('button', { name: 'Use Columns & Quota' }))
     await waitFor(() => expect(calls).toHaveLength(1))
-    expect((calls[0] as { patch: { menubar: { view: string } } }).patch.menubar.view).toBe('heatmap')
-    await canvas.findByRole('button', { name: 'Bricks & Quota selected' })
-    expect(canvas.queryByText('Applied: Bricks & Quota')).not.toBeInTheDocument()
+    expect((calls[0] as { patch: { menubar: { view: string } } }).patch.menubar.view).toBe('bars')
+    await canvas.findByRole('button', { name: 'Columns & Quota selected' })
+    expect(canvas.queryByText('Applied: Columns & Quota')).not.toBeInTheDocument()
     expect(canvas.queryByText('Changes the popover layout only. Quota polling stays on.')).not.toBeInTheDocument()
-    expect(canvas.queryByText('A denser activity pattern for spotting streaks and quiet days.')).not.toBeInTheDocument()
+    expect(canvas.queryByText('Every day as its own column, with spikes capped so quiet days stay readable.')).not.toBeInTheDocument()
 
     const preview = canvasElement.querySelector<HTMLElement>('[data-gallery-slide][data-position="active"] .menu-bar-preview')!
     fireEvent.pointerEnter(preview.closest('[data-gallery-slide]')!, { clientX: 800, clientY: 200, pointerType: 'mouse' })
@@ -143,6 +144,8 @@ export const GalleryApply: Story = {
     expect(getComputedStyle(preview, '::after').backgroundImage).toContain('radial-gradient')
     await waitFor(() => expect(Number(getComputedStyle(preview, '::before').opacity)).toBeGreaterThan(0.9))
 
+    fireEvent.keyDown(canvas.getByLabelText(/Available layouts/), { key: 'ArrowRight' })
+    await canvas.findByText('Bricks & Quota')
     fireEvent.keyDown(canvas.getByLabelText(/Available layouts/), { key: 'ArrowRight' })
     await canvas.findByText('Quota Focus')
     const region = canvas.getByRole('region', { name: 'Quota providers, scrollable' })
@@ -183,12 +186,12 @@ export const GalleryDuplicateApply: Story = {
     const canvas = within(canvasElement)
     const state = (globalThis as { __duplicateGallery?: { calls: () => number; finish: () => void } }).__duplicateGallery!
     fireEvent.click(await canvas.findByRole('button', { name: 'Next layout' }))
-    const apply = await canvas.findByRole('button', { name: 'Use Bricks & Quota' })
+    const apply = await canvas.findByRole('button', { name: 'Use Columns & Quota' })
     fireEvent.click(apply)
     fireEvent.click(apply)
     await waitFor(() => expect(state.calls()).toBe(1))
     state.finish()
-    await canvas.findByRole('button', { name: 'Bricks & Quota selected' })
+    await canvas.findByRole('button', { name: 'Columns & Quota selected' })
     delete (globalThis as { __duplicateGallery?: unknown }).__duplicateGallery
   },
 }
@@ -213,12 +216,12 @@ export const GalleryRejectedApply: Story = {
     const canvas = within(canvasElement)
     const attempts = (globalThis as { __rejectedGallery?: () => number }).__rejectedGallery!
     fireEvent.click(await canvas.findByRole('button', { name: 'Next layout' }))
-    fireEvent.click(canvas.getByRole('button', { name: 'Use Bricks & Quota' }))
+    fireEvent.click(canvas.getByRole('button', { name: 'Use Columns & Quota' }))
     await canvas.findByText("Couldn't save menu bar view. Try again.")
     expect(canvas.queryByText('Applied: Trend & Quota')).not.toBeInTheDocument()
     expect(attempts()).toBe(1)
-    fireEvent.click(canvas.getByRole('button', { name: 'Use Bricks & Quota' }))
-    await canvas.findByRole('button', { name: 'Bricks & Quota selected' })
+    fireEvent.click(canvas.getByRole('button', { name: 'Use Columns & Quota' }))
+    await canvas.findByRole('button', { name: 'Columns & Quota selected' })
     expect(attempts()).toBe(2)
     delete (globalThis as { __rejectedGallery?: unknown }).__rejectedGallery
   },
@@ -234,13 +237,13 @@ export const GalleryEnvOverride: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     fireEvent.click(await canvas.findByRole('button', { name: 'Next layout' }))
-    await canvas.findByText('Bricks & Quota')
-    expect(canvas.getByRole('button', { name: 'Use Bricks & Quota' })).toBeDisabled()
+    await canvas.findByText('Columns & Quota')
+    expect(canvas.getByRole('button', { name: 'Use Columns & Quota' })).toBeDisabled()
     await canvas.findByText(/OHMYC_MENUBAR_VIEW/)
   },
 }
 
-function galleryViewSettings(view: 'area' | 'heatmap' | 'quota') {
+function galleryViewSettings(view: MenubarView) {
   installGalleryHandlers()
   const resolved = defaultResolvedSettings()
   resolved.menubarView = { value: view, source: 'settings', envVar: null }
@@ -284,6 +287,6 @@ export const GalleryScrollFallback: Story = {
     carousel.addEventListener('scrollend', event => event.stopImmediatePropagation(), true)
     carousel.scrollLeft = second.offsetLeft - (carousel.clientWidth - second.clientWidth) / 2
     fireEvent.scroll(carousel)
-    await canvas.findByText('Bricks & Quota')
+    await canvas.findByText('Columns & Quota')
   },
 }
