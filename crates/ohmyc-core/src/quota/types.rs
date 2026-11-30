@@ -148,9 +148,8 @@ impl UsageSnapshot {
             windows,
             meters,
             identity,
-            // Every provider here talks to an undocumented endpoint; the enum
-            // variants exist so a future official API (or a local-estimate
-            // fallback) can be marked honestly.
+            // Providers using documented first-party APIs override this to
+            // OfficialEndpoint after constructing their snapshot.
             provenance: Provenance::Experimental,
             fetched_at: Utc::now(),
         }
