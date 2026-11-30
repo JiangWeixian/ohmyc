@@ -243,6 +243,7 @@ fn provider_env(p: QuotaProvider) -> &'static str {
         QuotaProvider::Kimi => "OHMYC_QUOTA_KIMI_ENABLED",
         QuotaProvider::OpenCodeGo => "OHMYC_QUOTA_OPENCODE_ENABLED",
         QuotaProvider::Glm => "OHMYC_QUOTA_GLM_ENABLED",
+        QuotaProvider::Antigravity => "OHMYC_QUOTA_ANTIGRAVITY_ENABLED",
     }
 }
 
@@ -305,7 +306,7 @@ pub fn resolve_with(file: &AppSettingsFile, env: &dyn Fn(&str) -> Option<String>
         .into_iter()
         .map(|p| {
             let file_value = provider_files.get(&p).and_then(|s| s.enabled);
-            let default = !matches!(p, QuotaProvider::Claude);
+            let default = !matches!(p, QuotaProvider::Claude | QuotaProvider::Antigravity);
             (p, pick_bool(env, provider_env(p), file_value, default))
         })
         .collect();
@@ -358,6 +359,7 @@ mod tests {
         let r = resolve_with(&AppSettingsFile::default(), &no_env);
         assert!(r.quota_enabled.value);
         assert!(!r.providers[&QuotaProvider::Claude].value);
+        assert!(!r.providers[&QuotaProvider::Antigravity].value);
         assert!(r.providers[&QuotaProvider::Codex].value);
         assert_eq!(r.quota_poll_secs.value, 300);
         assert!(r.menubar_icon_visible.value);

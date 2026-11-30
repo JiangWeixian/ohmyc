@@ -15,6 +15,7 @@ import {
 } from 'vitest'
 
 import { SkillsPage } from '@/routes/skills-page'
+import { useSources } from '@/state/sources'
 
 const navigate = vi.hoisted(() => vi.fn())
 const mockState = vi.hoisted(() => ({ skills: [] as unknown[], usage: [] as unknown[] }))
@@ -62,6 +63,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  useSources.getState().set(['codex', 'claude', 'opencode'])
   vi.useRealTimers()
 })
 
@@ -171,5 +173,15 @@ describe('SkillsPage', () => {
     render(<MemoryRouter><SkillsPage /></MemoryRouter>)
 
     expect(screen.getByText('No skills found')).toBeInTheDocument()
+  })
+
+  it('changes the selected agent through the Agent filter', () => {
+    render(<MemoryRouter><SkillsPage /></MemoryRouter>)
+
+    const select = screen.getByLabelText('Agent')
+    expect(select).toHaveValue('all')
+    fireEvent.change(select, { target: { value: 'claude' } })
+    expect(select).toHaveValue('claude')
+    expect(useSources.getState().selected).toEqual(new Set(['claude']))
   })
 })

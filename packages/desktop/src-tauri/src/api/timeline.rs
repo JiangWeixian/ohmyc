@@ -126,9 +126,17 @@ pub struct SkillUsageResponse {
 }
 
 #[tauri::command]
-pub fn timeline_skill_usage() -> Result<SkillUsageResponse, ApiError> {
+pub fn timeline_skill_usage(origins: Option<String>) -> Result<SkillUsageResponse, ApiError> {
     let conn = timeline::open_db(&db_path()?)?;
+    let agents = origins.map(|value| {
+        value
+            .split(',')
+            .map(str::trim)
+            .filter(|origin| !origin.is_empty())
+            .map(ToOwned::to_owned)
+            .collect::<Vec<_>>()
+    });
     Ok(SkillUsageResponse {
-        data: timeline::skill_usage(&conn)?,
+        data: timeline::skill_usage_for_agents(&conn, agents.as_deref())?,
     })
 }

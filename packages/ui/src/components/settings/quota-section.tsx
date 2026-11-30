@@ -1,4 +1,4 @@
-// Quota settings: master switch (text pill) + the eight provider cards.
+// Quota settings: master switch (text pill) + the nine provider cards.
 // A card toggles with a click anywhere; the top-right check marks "polled".
 // Env-overridden controls are disabled and name the variable instead.
 import {
@@ -19,7 +19,7 @@ import { cn } from '@/lib/utils'
 
 import type { ResolvedSetting } from '@/hooks/use-app-settings'
 
-const PROVIDER_IDS: QuotaProviderId[] = ['claude', 'codex', 'cursor', 'gemini', 'glm', 'grok', 'kimi', 'opencodeGo']
+const PROVIDER_IDS: QuotaProviderId[] = ['claude', 'codex', 'cursor', 'gemini', 'glm', 'grok', 'kimi', 'opencodeGo', 'antigravity']
 
 function snapshotText(snapshot: UsageSnapshot | undefined): string {
   if (!snapshot) {

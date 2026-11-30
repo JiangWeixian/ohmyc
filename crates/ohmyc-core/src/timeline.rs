@@ -585,12 +585,37 @@ pub fn session(conn: &Connection, session_id: &str) -> Result<Option<SessionDeta
 }
 
 pub fn skill_usage(conn: &Connection) -> Result<Vec<SkillUsage>, ApiError> {
+    skill_usage_for_agents(conn, None)
+}
+
+pub fn skill_usage_for_agents(conn: &Connection, agent_names: Option<&[String]>) -> Result<Vec<SkillUsage>, ApiError> {
+    if agent_names.is_some_and(|names| names.is_empty()) {
+        return Ok(Vec::new());
+    }
+    let agent_filter = agent_names
+        .map(|names| {
+            format!(
+                "AND s.agent_name IN ({})",
+                names.iter().map(|_| "?").collect::<Vec<_>>().join(",")
+            )
+        })
+        .unwrap_or_default();
+    let params: Vec<rusqlite::types::Value> = agent_names
+        .unwrap_or_default()
+        .iter()
+        .map(|name| rusqlite::types::Value::Text(name.clone()))
+        .collect();
+
     let mut usage = std::collections::BTreeMap::new();
+    let totals_sql = format!(
+        "SELECT ss.skill_name, COUNT(*) FROM session_skills ss \
+         JOIN sessions s ON s.session_id = ss.session_id WHERE 1 = 1 {agent_filter} GROUP BY ss.skill_name"
+    );
     let mut totals = conn
-        .prepare("SELECT skill_name, COUNT(*) FROM session_skills GROUP BY skill_name")
+        .prepare(&totals_sql)
         .map_err(|e| ApiError::Internal(format!("prepare skill usage totals: {e}")))?;
     let total_rows = totals
-        .query_map([], |row| {
+        .query_map(rusqlite::params_from_iter(params.clone()), |row| {
             Ok(SkillUsage {
                 name: row.get(0)?,
                 uses: row.get(1)?,
@@ -603,15 +628,16 @@ pub fn skill_usage(conn: &Connection) -> Result<Vec<SkillUsage>, ApiError> {
         usage.insert(item.name.clone(), item);
     }
 
+    let weekly_sql = format!(
+        "SELECT ss.skill_name, strftime('%G-W%V', s.started_at / 1000, 'unixepoch', 'localtime') AS week, COUNT(*) \
+         FROM session_skills ss JOIN sessions s ON s.session_id = ss.session_id \
+         WHERE 1 = 1 {agent_filter} GROUP BY ss.skill_name, week ORDER BY ss.skill_name, week"
+    );
     let mut weekly = conn
-        .prepare(
-            "SELECT ss.skill_name, strftime('%G-W%V', s.started_at / 1000, 'unixepoch', 'localtime') AS week, COUNT(*) \
-             FROM session_skills ss JOIN sessions s ON s.session_id = ss.session_id \
-             GROUP BY ss.skill_name, week ORDER BY ss.skill_name, week",
-        )
+        .prepare(&weekly_sql)
         .map_err(|e| ApiError::Internal(format!("prepare weekly skill usage: {e}")))?;
     let weekly_rows = weekly
-        .query_map([], |row| {
+        .query_map(rusqlite::params_from_iter(params), |row| {
             Ok((
                 row.get::<_, String>(0)?,
                 SkillUsagePoint {
@@ -1194,6 +1220,32 @@ mod tests {
         assert_eq!(usage[1].uses, 1);
         assert_eq!(usage[1].weekly[0].week, "2026-W01");
         assert_eq!(usage[1].weekly[0].uses, 1);
+    }
+
+    #[test]
+    fn skill_usage_filters_by_agent_name() {
+        let conn = empty_db();
+        for (id, agent, skill) in [
+            ("codex-1", "codex", "shared"),
+            ("claude-1", "claude", "shared"),
+            ("claude-2", "claude", "claude-only"),
+        ] {
+            insert_session(&conn, id, "p", date_ms("2026-01-05"), 1, 0, 0, 0);
+            conn.execute(
+                "UPDATE sessions SET agent_name = ?2 WHERE session_id = ?1",
+                rusqlite::params![id, agent],
+            )
+            .unwrap();
+            insert_skill(&conn, id, skill);
+        }
+
+        let usage = skill_usage_for_agents(&conn, Some(&["claude".to_string()])).unwrap();
+        assert_eq!(usage.len(), 2);
+        let shared = usage.iter().find(|item| item.name == "shared").unwrap();
+        assert_eq!(shared.uses, 1);
+        let claude_only = usage.iter().find(|item| item.name == "claude-only").unwrap();
+        assert_eq!(claude_only.uses, 1);
+        assert!(usage.iter().all(|item| item.weekly.iter().all(|point| point.uses == 1)));
     }
 
     #[test]

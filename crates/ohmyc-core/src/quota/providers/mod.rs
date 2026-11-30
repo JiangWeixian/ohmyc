@@ -4,6 +4,7 @@
 //! enforcing). All endpoints are undocumented and can drift at any time;
 //! each provider's response schema is pinned by a fixture test.
 
+pub mod antigravity;
 pub mod claude;
 pub mod codex;
 pub mod cursor;

@@ -6,11 +6,17 @@ import { SkillUsageLeaderboard } from '@/components/skill-usage-leaderboard'
 import { useSkillUsage } from '@/hooks/use-skill-usage'
 import { useSkills } from '@/hooks/use-skills'
 import { skillDetailPath } from '@/lib/skill-detail-route'
+import { REGISTERED_ORIGINS, useSources } from '@/state/sources'
+
+import type { Origin } from '@ohmyc/shared'
 
 export function SkillsPage() {
   const navigate = useNavigate()
   const { data: skills, isError: isSkillsError } = useSkills()
   const { data: usage, isError: isUsageError } = useSkillUsage()
+  const selectedOrigins = useSources(state => state.selected)
+  const setSelectedOrigins = useSources(state => state.set)
+  const selectedAgent = selectedOrigins.size === REGISTERED_ORIGINS.length ? 'all' : [...selectedOrigins][0]
 
   const usageByName = useMemo(
     () => new Map((usage ?? []).map(item => [item.name, item])),
@@ -39,11 +45,27 @@ export function SkillsPage() {
 
   return (
     <div>
-      <header className="mb-8">
-        <h1 className="deco-title-shadow font-display text-[31px] leading-[1.15] font-[510] tracking-[-0.02em] text-[var(--text-primary)]">Skills</h1>
-        <p className="mt-2 max-w-2xl text-[14px] leading-[1.65] text-[var(--text-tertiary)] text-pretty">
-          Your three most-used skills, ranked by recorded sessions, followed by every skill OhMyC found locally. Move across a chart to inspect its twelve-week history.
-        </p>
+      <header className="mb-8 flex items-start justify-between gap-4">
+        <div>
+          <h1 className="deco-title-shadow font-display text-[31px] leading-[1.15] font-[510] tracking-[-0.02em] text-[var(--text-primary)]">Skills</h1>
+          <p className="mt-2 max-w-2xl text-[14px] leading-[1.65] text-[var(--text-tertiary)] text-pretty">
+            Your three most-used skills, ranked by recorded sessions, followed by every skill OhMyC found locally. Move across a chart to inspect its twelve-week history.
+          </p>
+        </div>
+        <label className="flex shrink-0 items-center gap-2 font-mono text-[11px] text-[var(--text-tertiary)]">
+          Agent
+          <select
+            aria-label="Agent"
+            className="h-8 rounded-md border border-[var(--border-standard)] bg-[var(--surface-raised)] px-2 font-sans text-[12px] text-[var(--text-secondary)]"
+            value={selectedAgent}
+            onChange={event => setSelectedOrigins(event.target.value === 'all' ? [...REGISTERED_ORIGINS] : [event.target.value as Origin])}
+          >
+            <option value="all">All agents</option>
+            <option value="codex">Codex</option>
+            <option value="claude">Claude</option>
+            <option value="opencode">OpenCode</option>
+          </select>
+        </label>
       </header>
 
       {topSkills.length === 0

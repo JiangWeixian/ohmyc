@@ -15,6 +15,7 @@ import {
   latestFetchedAt,
   paceDelta,
   paceElapsed,
+  PROVIDER_META,
   windowTag,
   windowTagShort,
 } from '@/components/quota/format'
@@ -236,5 +237,30 @@ describe('computePressure', () => {
     expect(stats.peak).toBeNull()
     expect(stats.peakProvider).toBeNull()
     expect(stats.aboveHalf).toBe(0)
+  })
+
+  it('includes Antigravity family pools without admitting other model-specific windows', () => {
+    const stats = computePressure([
+      snap('antigravity', [
+        { kind: 'weekly', usedPercent: 50, windowSeconds: 604_800, model: 'Gemini' },
+        { kind: 'weekly', usedPercent: 75, windowSeconds: 604_800, model: 'Claude+GPT' },
+      ]),
+      snap('claude', [{ kind: 'weekly', usedPercent: 99, windowSeconds: 604_800, model: 'sonnet' }]),
+    ])
+    expect(stats.participating).toBe(1)
+    expect(stats.avg).toBe(75)
+    expect(stats.peak).toBe(75)
+    expect(stats.peakProvider).toBe('antigravity')
+  })
+})
+
+describe('Antigravity provider formatting', () => {
+  it('uses compact family tags and official CLI recovery metadata', () => {
+    expect(PROVIDER_META.antigravity.name).toBe('Antigravity')
+    expect(PROVIDER_META.antigravity.cli).toBe('agy')
+    expect(windowTagShort(windowWith({ windowSeconds: 18_000, model: 'Gemini' }))).toBe('G5')
+    expect(windowTagShort(windowWith({ windowSeconds: 604_800, model: 'Gemini' }))).toBe('GW')
+    expect(windowTagShort(windowWith({ windowSeconds: 18_000, model: 'Claude+GPT' }))).toBe('C5')
+    expect(windowTagShort(windowWith({ windowSeconds: 604_800, model: 'Claude+GPT' }))).toBe('CW')
   })
 })
