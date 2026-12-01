@@ -37,7 +37,7 @@ describe('useQuota', () => {
   it('loads snapshots through quota.list', async () => {
     setMockHandler('quota.list', async () => quotaSnapshots())
     const { result } = renderUseQuota()
-    await waitFor(() => expect(result.current.data?.length).toBe(8))
+    await waitFor(() => expect(result.current.data?.length).toBe(9))
   })
 
   it('applies a quota:changed array payload straight into the cache', async () => {
@@ -47,7 +47,7 @@ describe('useQuota', () => {
       return quotaSnapshots()
     })
     const { result } = renderUseQuota()
-    await waitFor(() => expect(result.current.data?.length).toBe(8))
+    await waitFor(() => expect(result.current.data?.length).toBe(9))
     expect(listCalls).toBe(1)
 
     // The backend pushes full snapshots on every poll — the cache must swap
@@ -64,7 +64,7 @@ describe('useQuota', () => {
       return quotaSnapshots()
     })
     const { result } = renderUseQuota()
-    await waitFor(() => expect(result.current.data?.length).toBe(8))
+    await waitFor(() => expect(result.current.data?.length).toBe(9))
     expect(listCalls).toBe(1)
 
     __emitForTests('quota:changed', null)

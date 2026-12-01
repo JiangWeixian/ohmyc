@@ -9,7 +9,7 @@ import { request } from '@/lib/transport'
 import type { QuotaProviderId } from './use-quota'
 
 export type SettingSource = 'default' | 'env' | 'settings'
-export type MenubarView = 'area' | 'heatmap' | 'quota'
+export type MenubarView = 'area' | 'bars' | 'heatmap' | 'quota'
 
 export interface ResolvedSetting<TValue> {
   value: TValue

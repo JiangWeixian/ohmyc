@@ -103,18 +103,23 @@ fn normalize_epoch_seconds(v: f64) -> f64 {
     }
 }
 
-/// Run a command with a hard timeout. Polls `try_wait` so a timeout kill
-/// targets the actual child handle — a pid-based kill could hit a recycled
-/// pid. Stdout drains on a reader thread (joined before return, never
-/// leaked) so a chatty child can't deadlock against a full pipe; stored
-/// output truncates at 64 KiB — our helpers (security, cursor-agent status)
-/// emit a few hundred bytes.
+/// Run a command with a hard timeout. Unix children get their own process
+/// group so timeout also reaches descendants. Stdout drains on a reader
+/// thread, but receiving the result is bounded even if a detached descendant
+/// keeps the pipe open. Stored output truncates at 64 KiB.
 fn run_with_timeout(mut command: Command, timeout: Duration) -> Option<Output> {
     const MAX_STDOUT: usize = 64 * 1024;
+    const READ_RESULT_TIMEOUT: Duration = Duration::from_millis(100);
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        command.process_group(0);
+    }
     command.stdout(Stdio::piped()).stderr(Stdio::null());
     let mut child = command.spawn().ok()?;
     let mut pipe = child.stdout.take()?;
-    let reader = std::thread::spawn(move || {
+    let (sender, receiver) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
         use std::io::Read as _;
         let mut kept = Vec::new();
         let mut buf = [0u8; 8192];
@@ -129,7 +134,7 @@ fn run_with_timeout(mut command: Command, timeout: Duration) -> Option<Output> {
                 }
             }
         }
-        kept
+        let _ = sender.send(kept);
     });
     let deadline = std::time::Instant::now() + timeout;
     let status = loop {
@@ -139,19 +144,33 @@ fn run_with_timeout(mut command: Command, timeout: Duration) -> Option<Output> {
                 std::thread::sleep(Duration::from_millis(10));
             }
             _ => {
-                let _ = child.kill();
+                kill_process_group(&mut child);
                 let _ = child.wait();
-                let _ = reader.join();
+                let _ = receiver.recv_timeout(READ_RESULT_TIMEOUT);
                 return None;
             }
         }
     };
-    let stdout = reader.join().unwrap_or_default();
+    let stdout = receiver.recv_timeout(READ_RESULT_TIMEOUT).unwrap_or_default();
     Some(Output {
         status,
         stdout,
         stderr: Vec::new(),
     })
+}
+
+#[cfg(unix)]
+fn kill_process_group(child: &mut std::process::Child) {
+    let group = child.id().to_string();
+    let _ = Command::new("/bin/kill")
+        .args(["-TERM", "--", &format!("-{group}")])
+        .status();
+    let _ = child.kill();
+}
+
+#[cfg(not(unix))]
+fn kill_process_group(child: &mut std::process::Child) {
+    let _ = child.kill();
 }
 
 fn find_on_path(names: &[&str]) -> Option<PathBuf> {
@@ -250,6 +269,59 @@ fn claude_keychain_blob() -> Option<String> {
     {
         None
     }
+}
+
+// ---------------------------------------------------------------------------
+// Antigravity CLI (`agy`)
+//
+// No credential files are read. The official CLI owns authentication and the
+// quota request. An explicit path is authoritative; automatic discovery uses
+// PATH and the standard per-user/Homebrew locations.
+// ---------------------------------------------------------------------------
+
+pub fn antigravity_cli() -> Option<PathBuf> {
+    if let Some(path) = env_path("ANTIGRAVITY_CLI_PATH") {
+        return executable_file(&path).then_some(path);
+    }
+    find_on_path(&["agy"]).or_else(|| {
+        [
+            home_join(".local/bin/agy"),
+            Some(PathBuf::from("/opt/homebrew/bin/agy")),
+            Some(PathBuf::from("/usr/local/bin/agy")),
+        ]
+        .into_iter()
+        .flatten()
+        .find(|path| executable_file(path))
+    })
+}
+
+fn executable_file(path: &std::path::Path) -> bool {
+    let Ok(metadata) = std::fs::metadata(path) else {
+        return false;
+    };
+    if !metadata.is_file() {
+        return false;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        metadata.permissions().mode() & 0o111 != 0
+    }
+    #[cfg(not(unix))]
+    {
+        true
+    }
+}
+
+pub fn run_antigravity_cli(binary: &std::path::Path, args: &[&str], timeout: Duration) -> Option<Output> {
+    let working = tempfile::tempdir().ok()?;
+    let mut command = Command::new(binary);
+    command
+        .args(args)
+        .current_dir(working.path())
+        .env("AGY_CLI_DISABLE_AUTO_UPDATE", "true")
+        .env("BROWSER", "ohmyc-disabled-browser");
+    run_with_timeout(command, timeout)
 }
 
 // ---------------------------------------------------------------------------
@@ -1448,6 +1520,16 @@ mod tests {
                 })
             );
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn run_with_timeout_kills_the_process_group_without_waiting_for_pipe_descendants() {
+        let mut command = Command::new("/bin/sh");
+        command.args(["-c", "sleep 3 & exec sleep 3"]);
+        let started = std::time::Instant::now();
+        assert!(run_with_timeout(command, Duration::from_millis(100)).is_none());
+        assert!(started.elapsed() < Duration::from_secs(2));
     }
 
     #[test]

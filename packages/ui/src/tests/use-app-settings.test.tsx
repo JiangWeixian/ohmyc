@@ -55,6 +55,7 @@ describe('useAppSettings', () => {
     const { result } = renderHook(() => useAppSettings(), { wrapper: createWrapper() })
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
     expect(result.current.data?.providers.claude.value).toBe(false)
+    expect(result.current.data?.providers.antigravity.value).toBe(false)
     expect(result.current.data?.providers.codex.value).toBe(true)
     expect(result.current.data?.quotaPollSecs.value).toBe(300)
     expect(result.current.data?.themeId.value).toBe('phosphor')

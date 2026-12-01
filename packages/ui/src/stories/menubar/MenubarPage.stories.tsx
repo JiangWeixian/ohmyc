@@ -1,6 +1,7 @@
 import {
   expect,
   fireEvent,
+  waitFor,
   within,
 } from 'storybook/test'
 
@@ -15,7 +16,12 @@ import {
   withQueryClient,
 } from '@/stories/decorators/storybook-decorators'
 import { quotaSnapshots } from '@/stories/fixtures/quota'
-import { menubarSessions, menubarTokens } from '@/stories/fixtures/timeline'
+import {
+  burstyMenubarSessions,
+  burstyMenubarTokens,
+  menubarSessions,
+  menubarTokens,
+} from '@/stories/fixtures/timeline'
 
 import type { MenubarView } from '@/hooks/use-app-settings'
 import type { Meta, StoryObj } from '@storybook/react-vite'
@@ -26,15 +32,15 @@ function useMenubarView(view: MenubarView) {
   setMockHandler('settings.get', async () => settings)
 }
 
-const populatedHandlers = () => {
+const populatedHandlers = (tokens = menubarTokens, sessions = menubarSessions) => {
   registerMockSettings()
   installTimelineHandlers({
     years: [2026],
     projects: ['ohmyc'],
     heatmapByMetric: {
-      tokens: menubarTokens,
-      sessions: menubarSessions,
-      event_sessions: menubarSessions,
+      tokens,
+      sessions,
+      event_sessions: sessions,
     },
     events: { days: [] },
     status: { sessionCount: 9, lastSyncAt: Date.UTC(2026, 5, 19, 12, 0, 0) },
@@ -88,6 +94,13 @@ export const AreaView: Story = {
   },
 }
 
+export const AreaViewBursty: Story = {
+  decorators: [withMockTransport(() => populatedHandlers(burstyMenubarTokens, burstyMenubarSessions))],
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(canvasElement.querySelector('path.recharts-area-curve')).toBeInTheDocument())
+  },
+}
+
 export const HeatmapView: Story = {
   decorators: [withMockTransport(() => {
     populatedHandlers()
@@ -98,6 +111,19 @@ export const HeatmapView: Story = {
     await canvas.findByText('GLM')
     expect(canvasElement.querySelectorAll('[data-heat-cell]').length).toBeGreaterThan(0)
     expect(canvas.queryByRole('tab', { name: 'Heatmap view' })).not.toBeInTheDocument()
+  },
+}
+
+export const ColumnsView: Story = {
+  decorators: [withMockTransport(() => {
+    populatedHandlers(burstyMenubarTokens, burstyMenubarSessions)
+    useMenubarView('bars')
+  })],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByText('GLM')
+    await waitFor(() => expect(canvasElement.querySelectorAll('[data-column="over-cap"]').length).toBeGreaterThan(0))
+    expect(canvasElement.querySelector('[data-cap-labels]')).toHaveTextContent('↑ 86M')
   },
 }
 

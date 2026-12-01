@@ -23,7 +23,8 @@ import { cn } from '@/lib/utils'
 import type { MenubarView, ResolvedSettings } from '@/hooks/use-app-settings'
 
 const PRESETS: { id: MenubarView; name: string; description: string }[] = [
-  { id: 'area', name: 'Trend & Quota', description: 'A sense of momentum, with subscription pressure close by.' },
+  { id: 'area', name: 'Trend & Quota', description: 'A smoothed sense of momentum, with subscription pressure close by.' },
+  { id: 'bars', name: 'Columns & Quota', description: 'Every day as its own column, with spikes capped so quiet days stay readable.' },
   { id: 'heatmap', name: 'Bricks & Quota', description: 'A denser activity pattern for spotting streaks and quiet days.' },
   { id: 'quota', name: 'Quota Focus', description: 'Subscription pressure only, with more room for each provider.' },
 ]

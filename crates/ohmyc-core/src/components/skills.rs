@@ -5,8 +5,8 @@ use serde_json::Value;
 
 use super::frontmatter;
 use super::{
-    is_safe_name, locator_id, read_md_or_skip, ComponentKind, ComponentMeta, ComponentSource, Origin, Scope,
-    SourceKind, SourceProvider,
+    is_safe_name, locator_id, read_md_or_skip, resolved_entries, ComponentKind, ComponentMeta, ComponentSource,
+    EntryKind, Origin, Scope, SourceKind, SourceProvider, Visited,
 };
 use crate::error::ApiError;
 
@@ -66,7 +66,9 @@ pub fn list_with_origins_and_meta(
     }
     let mut out: Vec<Skill> = Vec::new();
     let meta = ComponentMeta::new(source_provider, source, scope, source_kind, plugin_id.as_deref());
-    list_skill_dirs(dir, &mut out, &origins, meta)?;
+    let mut visited = Visited::default();
+    visited.first_visit(dir);
+    list_skill_dirs(dir, &mut out, &origins, meta, &mut visited)?;
     out.sort_by(|a, b| a.id.cmp(&b.id));
     Ok(out)
 }
@@ -76,19 +78,17 @@ fn list_skill_dirs(
     out: &mut Vec<Skill>,
     origins: &[Origin],
     meta: ComponentMeta<'_>,
+    visited: &mut Visited,
 ) -> Result<(), ApiError> {
-    for entry in std::fs::read_dir(dir).map_err(ApiError::from)? {
-        let entry = entry.map_err(ApiError::from)?;
-        let file_type = entry.file_type().map_err(ApiError::from)?;
-        let path = entry.path();
-        if file_type.is_symlink() || !file_type.is_dir() {
+    for (path, kind) in resolved_entries(dir)? {
+        if kind != EntryKind::Dir {
             continue;
         }
         let dir_name = match path.file_name().and_then(|s| s.to_str()) {
             Some(n) => n.to_string(),
             None => continue,
         };
-        if dir_name.starts_with('.') || dir_name == "node_modules" {
+        if dir_name.starts_with('.') || dir_name == "node_modules" || !visited.first_visit(&path) {
             continue;
         }
         let skill_path = path.join(SKILL_FILE);
@@ -98,7 +98,7 @@ fn list_skill_dirs(
                     out.push(skill);
                 }
             }
-            None => list_skill_dirs(&path, out, origins, meta)?,
+            None => list_skill_dirs(&path, out, origins, meta, visited)?,
         }
     }
     Ok(())
@@ -274,6 +274,33 @@ mod tests {
         let bravo = skills.iter().find(|s| s.id == "bravo").unwrap();
         assert_eq!(bravo.frontmatter["name"], "bravo");
         assert_eq!(bravo.frontmatter["description"], "");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn list_follows_symlinked_skill_dirs() {
+        let dir = seeded_dir();
+        let elsewhere = tempfile::tempdir().unwrap();
+        let linked = elsewhere.path().join("linked");
+        std::fs::create_dir(&linked).unwrap();
+        std::fs::write(linked.join("SKILL.md"), "---\nname: linked\n---\nbody").unwrap();
+        std::os::unix::fs::symlink(&linked, dir.path().join("linked")).unwrap();
+
+        let ids: Vec<String> = list(dir.path()).unwrap().into_iter().map(|s| s.id).collect();
+        assert_eq!(ids, vec!["alpha", "bravo", "linked"]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn list_survives_cycles_broken_links_and_duplicate_links() {
+        let dir = seeded_dir();
+        std::os::unix::fs::symlink(dir.path(), dir.path().join("loop")).unwrap();
+        std::os::unix::fs::symlink(dir.path().join("self"), dir.path().join("self")).unwrap();
+        std::os::unix::fs::symlink("/nonexistent/skill", dir.path().join("broken")).unwrap();
+        std::os::unix::fs::symlink(dir.path().join("alpha"), dir.path().join("alias")).unwrap();
+
+        let ids: Vec<String> = list(dir.path()).unwrap().into_iter().map(|s| s.id).collect();
+        assert_eq!(ids, vec!["alpha", "bravo"]);
     }
 
     #[test]
