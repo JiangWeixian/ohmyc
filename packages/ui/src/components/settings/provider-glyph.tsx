@@ -1,5 +1,6 @@
 // Map quota provider id → lobehub Mono brand glyph. Same icon family as
 // agent-glyph.tsx (claude/codex/opencode), extended to all nine providers.
+import Antigravity from '@lobehub/icons/es/Antigravity'
 import Claude from '@lobehub/icons/es/Claude'
 import Codex from '@lobehub/icons/es/Codex'
 import Cursor from '@lobehub/icons/es/Cursor'
@@ -20,7 +21,7 @@ const GLYPHS = {
   kimi: Kimi,
   opencodeGo: OpenCode,
   glm: Zhipu,
-  antigravity: Gemini,
+  antigravity: Antigravity,
 } as const
 
 export function ProviderGlyph({ id, size = 18, className }: { id: QuotaProviderId; size?: number; className?: string }) {
