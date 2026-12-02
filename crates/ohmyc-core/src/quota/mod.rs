@@ -15,13 +15,11 @@
 //!    `std::panic::catch_unwind` as a last-resort isolation layer.
 //! 3. **Honest empty states.** When a number is unknown, `used_percent` is
 //!    `None` and the UI renders "—". We never invent a 0%.
-//! 4. **All endpoints are undocumented and drift without notice.** Each
+//! 4. **Endpoint provenance is explicit.** Undocumented endpoints can drift
+//!    without notice and are marked `Provenance::Experimental`; documented
+//!    first-party APIs such as CC Host are marked `OfficialEndpoint`. Each
 //!    provider's response schema is pinned by a fixture JSON test, and each
-//!    provider file documents its endpoint, credential source, and known
-//!    traps in its header comment. `Provenance::Experimental` marks this
-//!    (OpenCode Go is the exception: first-party but undocumented, marked
-//!    `OfficialEndpoint`); the enum leaves room for official APIs or local
-//!    estimates later.
+//!    provider file documents its endpoint, credential source, and known traps.
 //! 5. **Providers can be gated.** Claude polling touches a ToS gray area, so
 //!    it is opt-in: `OHMYC_QUOTA_CLAUDE_ENABLED=1` enables it, otherwise the
 //!    provider reports `Unsupported` without any credential or network IO.
@@ -151,6 +149,11 @@ mod tests {
         home("OHMYC_QUOTA_PI_HOME");
         guards.push(EnvGuard::unset("CLAUDE_CODE_OAUTH_TOKEN"));
         guards.push(EnvGuard::set("ANTIGRAVITY_CLI_PATH", "/nonexistent/agy"));
+        guards.push(EnvGuard::unset("OHMYC_QUOTA_CCHOST_BASE_URL"));
+        guards.push(EnvGuard::unset("OHMYC_QUOTA_CCHOST_API_KEY"));
+        guards.push(EnvGuard::unset("ANTHROPIC_BASE_URL"));
+        guards.push(EnvGuard::unset("ANTHROPIC_AUTH_TOKEN"));
+        guards.push(EnvGuard::unset("ANTHROPIC_API_KEY"));
         guards.push(EnvGuard::unset("OPENCODE_API_KEY"));
         // Claude polling is opt-in; make the empty-home expectation immune to
         // a stray developer env enabling it.

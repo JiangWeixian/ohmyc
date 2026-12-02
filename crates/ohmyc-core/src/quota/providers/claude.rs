@@ -7,6 +7,10 @@
 //! `QuotaRegistry::fetch_all`: a disabled Claude is never fetched, so no
 //! credential resolution and no HTTP happen while disabled.
 //!
+//! When Claude Code is configured for CC Host, its documented
+//! `GET {ANTHROPIC_BASE_URL}/v1/usage` API is used instead. CC Host responses
+//! are marked `OfficialEndpoint`; the OAuth path below remains the fallback.
+//!
 //! - Endpoint: `GET {base}/api/oauth/usage`, default base
 //!   `https://api.anthropic.com` (override `OHMYC_QUOTA_CLAUDE_BASE_URL`).
 //! - Headers: `authorization: Bearer`, `anthropic-beta: oauth-2025-04-20`,
@@ -41,6 +45,9 @@ impl ClaudeQuota {
     }
 
     pub fn fetch(&self) -> UsageSnapshot {
+        if let Some(credential) = credentials::cchost() {
+            return super::cchost::fetch(&credential);
+        }
         let token = match credentials::claude() {
             CredentialOutcome::Token(token) => token,
             CredentialOutcome::NotLoggedIn => {
@@ -187,12 +194,17 @@ mod tests {
     /// Point every *other* provider's credential lookup at an empty home so a
     /// stray developer env cannot influence provider tests. Also opts Claude
     /// polling in — the network tests below exercise the enabled path.
-    fn claude_env(home: &tempfile::TempDir) -> (EnvGuard, EnvGuard, EnvGuard) {
-        (
+    fn claude_env(home: &tempfile::TempDir) -> Vec<EnvGuard> {
+        vec![
             EnvGuard::set("OHMYC_QUOTA_CLAUDE_HOME", home.path().to_str().unwrap()),
             EnvGuard::unset("CLAUDE_CODE_OAUTH_TOKEN"),
             EnvGuard::set("OHMYC_QUOTA_CLAUDE_ENABLED", "1"),
-        )
+            EnvGuard::unset("OHMYC_QUOTA_CCHOST_BASE_URL"),
+            EnvGuard::unset("OHMYC_QUOTA_CCHOST_API_KEY"),
+            EnvGuard::unset("ANTHROPIC_BASE_URL"),
+            EnvGuard::unset("ANTHROPIC_AUTH_TOKEN"),
+            EnvGuard::unset("ANTHROPIC_API_KEY"),
+        ]
     }
 
     fn write_claude_credentials(home: &tempfile::TempDir) {
