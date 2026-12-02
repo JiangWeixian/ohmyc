@@ -14,6 +14,7 @@ const PROVIDER_DEFAULTS: Record<string, boolean> = {
   grok: true,
   kimi: true,
   opencodeGo: true,
+  antigravity: false,
 }
 
 export function defaultResolvedSettings(): ResolvedSettings {

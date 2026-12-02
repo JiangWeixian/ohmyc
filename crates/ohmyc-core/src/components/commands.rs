@@ -5,8 +5,8 @@ use serde_json::Value;
 
 use super::frontmatter;
 use super::{
-    is_safe_name, locator_id, read_md_or_skip, ComponentKind, ComponentMeta, ComponentSource, Origin, Scope,
-    SourceKind, SourceProvider,
+    is_safe_name, locator_id, read_md_or_skip, resolved_entries, ComponentKind, ComponentMeta, ComponentSource,
+    EntryKind, Origin, Scope, SourceKind, SourceProvider, Visited,
 };
 use crate::error::ApiError;
 
@@ -59,7 +59,9 @@ pub fn list_with_meta(
     }
     let mut out: Vec<Command> = Vec::new();
     let meta = ComponentMeta::new(source_provider, source, scope, source_kind, plugin_id.as_deref());
-    list_command_files(dir, &mut out, origin, meta)?;
+    let mut visited = Visited::default();
+    visited.first_visit(dir);
+    list_command_files(dir, &mut out, origin, meta, &mut visited)?;
     out.sort_by(|a, b| a.id.cmp(&b.id));
     Ok(out)
 }
@@ -69,26 +71,21 @@ fn list_command_files(
     out: &mut Vec<Command>,
     origin: Origin,
     meta: ComponentMeta<'_>,
+    visited: &mut Visited,
 ) -> Result<(), ApiError> {
-    for entry in std::fs::read_dir(dir).map_err(ApiError::from)? {
-        let entry = entry.map_err(ApiError::from)?;
-        let file_type = entry.file_type().map_err(ApiError::from)?;
-        let path = entry.path();
-        if file_type.is_symlink() {
-            continue;
-        }
-        if file_type.is_dir() {
+    for (path, kind) in resolved_entries(dir)? {
+        if kind == EntryKind::Dir {
             let name = match path.file_name().and_then(|s| s.to_str()) {
                 Some(name) => name,
                 None => continue,
             };
-            if name.starts_with('.') || name == "node_modules" {
+            if name.starts_with('.') || name == "node_modules" || !visited.first_visit(&path) {
                 continue;
             }
-            list_command_files(&path, out, origin, meta)?;
+            list_command_files(&path, out, origin, meta, visited)?;
             continue;
         }
-        if path.extension().and_then(|s| s.to_str()) != Some("md") {
+        if path.extension().and_then(|s| s.to_str()) != Some("md") || !visited.first_visit(&path) {
             continue;
         }
         let filename = match path.file_name().and_then(|s| s.to_str()) {
@@ -326,6 +323,37 @@ pub fn command_from_opencode_config(id: &str, value: &Value, source_path: &Path,
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn list_follows_symlinked_files_and_dirs_without_looping() {
+        let dir = tempfile::tempdir().unwrap();
+        let elsewhere = tempfile::tempdir().unwrap();
+        std::fs::write(
+            elsewhere.path().join("linked.md"),
+            "---\nname: linked\ndescription: d\n---\nbody",
+        )
+        .unwrap();
+        std::fs::create_dir(elsewhere.path().join("group")).unwrap();
+        std::fs::write(
+            elsewhere.path().join("group/nested.md"),
+            "---\nname: nested\ndescription: d\n---\nbody",
+        )
+        .unwrap();
+        std::os::unix::fs::symlink(elsewhere.path().join("linked.md"), dir.path().join("linked.md")).unwrap();
+        std::os::unix::fs::symlink(elsewhere.path().join("linked.md"), dir.path().join("alias.md")).unwrap();
+        std::os::unix::fs::symlink(elsewhere.path().join("group"), dir.path().join("group")).unwrap();
+        std::os::unix::fs::symlink(dir.path(), dir.path().join("loop")).unwrap();
+
+        let mut ids: Vec<String> = list(dir.path())
+            .unwrap()
+            .into_iter()
+            .map(|command| command.id)
+            .collect();
+        ids.sort();
+        assert_eq!(ids.len(), 2, "{ids:?}");
+        assert!(ids.contains(&"nested".to_string()));
+    }
 
     fn seeded_dir() -> tempfile::TempDir {
         let dir = tempfile::tempdir().unwrap();

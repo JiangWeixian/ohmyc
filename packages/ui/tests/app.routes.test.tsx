@@ -28,6 +28,9 @@ vi.mock('@/routes/agents-page', () => ({
 vi.mock('@/routes/skills-page', () => ({
   SkillsPage: () => <div data-testid="explorer-route">skills</div>,
 }))
+vi.mock('@/routes/skill-detail-page', () => ({
+  SkillDetailPage: () => <div data-testid="skill-detail-route">skill detail</div>,
+}))
 vi.mock('@/routes/commands-page', () => ({
   CommandsPage: () => <div data-testid="explorer-route">commands</div>,
 }))
@@ -113,5 +116,11 @@ describe('App routes', () => {
       expect(screen.getByTestId('explorer-route')).toBeInTheDocument()
       unmount()
     }
+  })
+
+  it('routes a direct skill detail URL with its locator intact', () => {
+    renderWithProviders(<App />, { route: '/explore/skills/qa?locatorId=loc-1' })
+
+    expect(screen.getByTestId('skill-detail-route')).toBeInTheDocument()
   })
 })

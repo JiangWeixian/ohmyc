@@ -124,10 +124,24 @@ export function quotaSnapshots(): UsageSnapshot[] {
         { label: 'zread', value: 0, kind: 'count', currency: null },
       ],
     },
+    {
+      provider: 'antigravity',
+      status: 'ok',
+      identity: { email: null, plan: 'AI Pro' },
+      provenance: 'officialEndpoint',
+      fetchedAt: isoFromNow(-2 * MIN),
+      windows: [
+        { kind: 'session', label: '5h', usedPercent: 12, resetsAt: isoFromNow(110 * MIN), windowSeconds: 18_000, model: 'Gemini' },
+        { kind: 'weekly', label: 'Weekly', usedPercent: 22, resetsAt: isoFromNow(4100 * MIN), windowSeconds: 604_800, model: 'Gemini' },
+        { kind: 'session', label: '5h', usedPercent: 8, resetsAt: isoFromNow(90 * MIN), windowSeconds: 18_000, model: 'Claude+GPT' },
+        { kind: 'weekly', label: 'Weekly', usedPercent: 16, resetsAt: isoFromNow(3900 * MIN), windowSeconds: 604_800, model: 'Claude+GPT' },
+      ],
+      meters: [],
+    },
   ]
 }
 
-/** All eight providers logged out — the page shows its empty-state note. */
+/** All nine providers logged out — the page shows its empty-state note. */
 export function quotaSnapshotsLoggedOut(): UsageSnapshot[] {
   return ([
     'claude',
@@ -138,11 +152,12 @@ export function quotaSnapshotsLoggedOut(): UsageSnapshot[] {
     'kimi',
     'opencodeGo',
     'glm',
+    'antigravity',
   ] as const).map(provider => ({
     provider,
     status: 'notLoggedIn',
     identity: null,
-    provenance: provider === 'opencodeGo' ? 'officialEndpoint' : 'experimental',
+    provenance: provider === 'opencodeGo' || provider === 'antigravity' ? 'officialEndpoint' : 'experimental',
     fetchedAt: isoFromNow(-2 * MIN),
     windows: [],
     meters: [],

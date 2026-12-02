@@ -1,4 +1,4 @@
-//! Read-only credential resolution for the six quota providers.
+//! Read-only credential resolution for the quota providers.
 //!
 //! Hard rules:
 //! - **Never refresh or write back tokens.** Grok and Kimi rotate refresh
@@ -68,6 +68,12 @@ fn non_empty_str(value: Option<&Value>) -> Option<String> {
         .map(ToOwned::to_owned)
 }
 
+fn env_string(name: &str) -> Option<String> {
+    std::env::var(name)
+        .ok()
+        .and_then(|value| non_empty_str(Some(&Value::String(value))))
+}
+
 /// `now + margin >= expires` → treat as expired.
 fn epoch_expired(expires_epoch_seconds: f64, margin_seconds: i64) -> bool {
     let now = Utc::now().timestamp() as f64;
@@ -103,18 +109,23 @@ fn normalize_epoch_seconds(v: f64) -> f64 {
     }
 }
 
-/// Run a command with a hard timeout. Polls `try_wait` so a timeout kill
-/// targets the actual child handle — a pid-based kill could hit a recycled
-/// pid. Stdout drains on a reader thread (joined before return, never
-/// leaked) so a chatty child can't deadlock against a full pipe; stored
-/// output truncates at 64 KiB — our helpers (security, cursor-agent status)
-/// emit a few hundred bytes.
+/// Run a command with a hard timeout. Unix children get their own process
+/// group so timeout also reaches descendants. Stdout drains on a reader
+/// thread, but receiving the result is bounded even if a detached descendant
+/// keeps the pipe open. Stored output truncates at 64 KiB.
 fn run_with_timeout(mut command: Command, timeout: Duration) -> Option<Output> {
     const MAX_STDOUT: usize = 64 * 1024;
+    const READ_RESULT_TIMEOUT: Duration = Duration::from_millis(100);
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        command.process_group(0);
+    }
     command.stdout(Stdio::piped()).stderr(Stdio::null());
     let mut child = command.spawn().ok()?;
     let mut pipe = child.stdout.take()?;
-    let reader = std::thread::spawn(move || {
+    let (sender, receiver) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
         use std::io::Read as _;
         let mut kept = Vec::new();
         let mut buf = [0u8; 8192];
@@ -129,7 +140,7 @@ fn run_with_timeout(mut command: Command, timeout: Duration) -> Option<Output> {
                 }
             }
         }
-        kept
+        let _ = sender.send(kept);
     });
     let deadline = std::time::Instant::now() + timeout;
     let status = loop {
@@ -139,19 +150,33 @@ fn run_with_timeout(mut command: Command, timeout: Duration) -> Option<Output> {
                 std::thread::sleep(Duration::from_millis(10));
             }
             _ => {
-                let _ = child.kill();
+                kill_process_group(&mut child);
                 let _ = child.wait();
-                let _ = reader.join();
+                let _ = receiver.recv_timeout(READ_RESULT_TIMEOUT);
                 return None;
             }
         }
     };
-    let stdout = reader.join().unwrap_or_default();
+    let stdout = receiver.recv_timeout(READ_RESULT_TIMEOUT).unwrap_or_default();
     Some(Output {
         status,
         stdout,
         stderr: Vec::new(),
     })
+}
+
+#[cfg(unix)]
+fn kill_process_group(child: &mut std::process::Child) {
+    let group = child.id().to_string();
+    let _ = Command::new("/bin/kill")
+        .args(["-TERM", "--", &format!("-{group}")])
+        .status();
+    let _ = child.kill();
+}
+
+#[cfg(not(unix))]
+fn kill_process_group(child: &mut std::process::Child) {
+    let _ = child.kill();
 }
 
 fn find_on_path(names: &[&str]) -> Option<PathBuf> {
@@ -250,6 +275,110 @@ fn claude_keychain_blob() -> Option<String> {
     {
         None
     }
+}
+
+// ---------------------------------------------------------------------------
+// Antigravity CLI (`agy`)
+//
+// No credential files are read. The official CLI owns authentication and the
+// quota request. An explicit path is authoritative; automatic discovery uses
+// PATH and the standard per-user/Homebrew locations.
+// ---------------------------------------------------------------------------
+
+pub fn antigravity_cli() -> Option<PathBuf> {
+    if let Some(path) = env_path("ANTIGRAVITY_CLI_PATH") {
+        return executable_file(&path).then_some(path);
+    }
+    find_on_path(&["agy"]).or_else(|| {
+        [
+            home_join(".local/bin/agy"),
+            Some(PathBuf::from("/opt/homebrew/bin/agy")),
+            Some(PathBuf::from("/usr/local/bin/agy")),
+        ]
+        .into_iter()
+        .flatten()
+        .find(|path| executable_file(path))
+    })
+}
+
+fn executable_file(path: &std::path::Path) -> bool {
+    let Ok(metadata) = std::fs::metadata(path) else {
+        return false;
+    };
+    if !metadata.is_file() {
+        return false;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        metadata.permissions().mode() & 0o111 != 0
+    }
+    #[cfg(not(unix))]
+    {
+        true
+    }
+}
+
+pub fn run_antigravity_cli(binary: &std::path::Path, args: &[&str], timeout: Duration) -> Option<Output> {
+    let working = tempfile::tempdir().ok()?;
+    let mut command = Command::new(binary);
+    command
+        .args(args)
+        .current_dir(working.path())
+        .env("AGY_CLI_DISABLE_AUTO_UPDATE", "true")
+        .env("BROWSER", "ohmyc-disabled-browser");
+    run_with_timeout(command, timeout)
+}
+
+// ---------------------------------------------------------------------------
+// CC Host for Claude Code
+//
+// Claude Code's process environment wins over `<claude_home>/settings.json`.
+// Automatic detection is restricted to HTTPS cchost.ai hosts so other
+// Anthropic-compatible relays are never sent an unexpected `/v1/usage` request.
+// The OHMYC pair also supports an explicitly configured HTTPS-compatible host.
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CchostCredential {
+    pub base_url: String,
+    pub api_key: String,
+}
+
+pub fn cchost() -> Option<CchostCredential> {
+    if let (Some(base_url), Some(api_key)) = (
+        env_string("OHMYC_QUOTA_CCHOST_BASE_URL"),
+        env_string("OHMYC_QUOTA_CCHOST_API_KEY"),
+    ) {
+        if cfg!(any(test, debug_assertions)) || base_url.starts_with("https://") {
+            return Some(CchostCredential { base_url, api_key });
+        }
+    }
+
+    let settings = claude_home().and_then(|home| read_json(&home.join("settings.json")));
+    let settings_env = settings.as_ref().and_then(|json| json.get("env"));
+    let base_url = env_string("ANTHROPIC_BASE_URL")
+        .or_else(|| non_empty_str(settings_env.and_then(|env| env.get("ANTHROPIC_BASE_URL"))))?;
+    if !is_cchost_url(&base_url) {
+        return None;
+    }
+    let api_key = env_string("ANTHROPIC_AUTH_TOKEN")
+        .or_else(|| env_string("ANTHROPIC_API_KEY"))
+        .or_else(|| non_empty_str(settings_env.and_then(|env| env.get("ANTHROPIC_AUTH_TOKEN"))))
+        .or_else(|| non_empty_str(settings_env.and_then(|env| env.get("ANTHROPIC_API_KEY"))))?;
+    Some(CchostCredential { base_url, api_key })
+}
+
+fn is_cchost_url(base_url: &str) -> bool {
+    let Some(authority) = base_url
+        .trim()
+        .strip_prefix("https://")
+        .and_then(|rest| rest.split('/').next())
+    else {
+        return false;
+    };
+    let host = authority.split(':').next().unwrap_or("").trim_end_matches('.');
+    host.eq_ignore_ascii_case("cchost.ai") || host.to_ascii_lowercase().ends_with(".cchost.ai")
 }
 
 // ---------------------------------------------------------------------------
@@ -937,6 +1066,70 @@ mod tests {
         assert_eq!(claude(), CredentialOutcome::NotLoggedIn);
     }
 
+    fn cchost_env(home: &tempfile::TempDir) -> Vec<EnvGuard> {
+        vec![
+            EnvGuard::set("OHMYC_QUOTA_CLAUDE_HOME", home.path().to_str().unwrap()),
+            EnvGuard::unset("OHMYC_QUOTA_CCHOST_BASE_URL"),
+            EnvGuard::unset("OHMYC_QUOTA_CCHOST_API_KEY"),
+            EnvGuard::unset("ANTHROPIC_BASE_URL"),
+            EnvGuard::unset("ANTHROPIC_AUTH_TOKEN"),
+            EnvGuard::unset("ANTHROPIC_API_KEY"),
+        ]
+    }
+
+    #[test]
+    fn cchost_reads_claude_settings_env() {
+        let _lock = ENV_LOCK.lock().unwrap();
+        let home = tempfile::tempdir().unwrap();
+        let _env = cchost_env(&home);
+        write_file(
+            home.path(),
+            "settings.json",
+            r#"{"env":{"ANTHROPIC_BASE_URL":"https://cchost.ai","ANTHROPIC_AUTH_TOKEN":"cc-from-settings"}}"#,
+        );
+        assert_eq!(
+            cchost(),
+            Some(CchostCredential {
+                base_url: "https://cchost.ai".to_string(),
+                api_key: "cc-from-settings".to_string(),
+            })
+        );
+    }
+
+    #[test]
+    fn cchost_process_env_wins_over_settings() {
+        let _lock = ENV_LOCK.lock().unwrap();
+        let home = tempfile::tempdir().unwrap();
+        let _env = cchost_env(&home);
+        write_file(
+            home.path(),
+            "settings.json",
+            r#"{"env":{"ANTHROPIC_BASE_URL":"https://cchost.ai","ANTHROPIC_AUTH_TOKEN":"from-settings"}}"#,
+        );
+        let _base = EnvGuard::set("ANTHROPIC_BASE_URL", "https://api.cchost.ai/custom");
+        let _token = EnvGuard::set("ANTHROPIC_AUTH_TOKEN", "cc-from-env");
+        assert_eq!(
+            cchost(),
+            Some(CchostCredential {
+                base_url: "https://api.cchost.ai/custom".to_string(),
+                api_key: "cc-from-env".to_string(),
+            })
+        );
+    }
+
+    #[test]
+    fn cchost_does_not_claim_other_anthropic_relays() {
+        let _lock = ENV_LOCK.lock().unwrap();
+        let home = tempfile::tempdir().unwrap();
+        let _env = cchost_env(&home);
+        write_file(
+            home.path(),
+            "settings.json",
+            r#"{"env":{"ANTHROPIC_BASE_URL":"https://relay.example.com","ANTHROPIC_AUTH_TOKEN":"other-relay"}}"#,
+        );
+        assert_eq!(cchost(), None);
+    }
+
     #[test]
     fn codex_reads_tokens_and_account_id() {
         let _lock = ENV_LOCK.lock().unwrap();
@@ -1448,6 +1641,16 @@ mod tests {
                 })
             );
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn run_with_timeout_kills_the_process_group_without_waiting_for_pipe_descendants() {
+        let mut command = Command::new("/bin/sh");
+        command.args(["-c", "sleep 3 & exec sleep 3"]);
+        let started = std::time::Instant::now();
+        assert!(run_with_timeout(command, Duration::from_millis(100)).is_none());
+        assert!(started.elapsed() < Duration::from_secs(2));
     }
 
     #[test]

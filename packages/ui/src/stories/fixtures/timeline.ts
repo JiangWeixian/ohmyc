@@ -52,6 +52,33 @@ export const menubarTokens: HeatmapPoint[] = [
   { date: relativeDate(0), value: 15_000 },
 ]
 
+// 112 dense days of bursty usage: ordinary 0.5–5M days, idle weekends, and a
+// few 40–90M spikes — the shape that flattened the old linear area chart.
+const BURSTY_SPIKES = new Map([[88, 86e6], [66, 54e6], [32, 72e6], [17, 39e6], [9, 47e6]])
+
+function burstyDay(daysAgo: number): number {
+  const spike = BURSTY_SPIKES.get(daysAgo)
+  if (spike !== undefined) {
+    return spike
+  }
+  const weekday = new Date(`${relativeDate(daysAgo)}T00:00:00`).getDay()
+  if ((weekday === 0 || weekday === 6) && daysAgo % 3 !== 0) {
+    return 0
+  }
+  // Deterministic pseudo-random spread across roughly 0.5M–5M.
+  return Math.round(500_000 + (((daysAgo * 7919) % 97) / 97) ** 2 * 4_500_000)
+}
+
+export const burstyMenubarTokens: HeatmapPoint[] = Array.from({ length: 112 }, (_, index) => {
+  const daysAgo = 111 - index
+  return { date: relativeDate(daysAgo), value: burstyDay(daysAgo) }
+})
+
+export const burstyMenubarSessions: HeatmapPoint[] = burstyMenubarTokens.map(point => ({
+  date: point.date,
+  value: point.value === 0 ? 0 : Math.max(1, Math.round(Math.sqrt(point.value / 1e6) * 2)),
+}))
+
 export const menubarSessions: HeatmapPoint[] = [
   { date: relativeDate(4), value: 1 },
   { date: relativeDate(3), value: 3 },

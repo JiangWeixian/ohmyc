@@ -25,7 +25,7 @@ export default meta
 
 type Story = StoryObj<typeof meta>
 
-/** All seven providers: multi-window, hot pace window, meters, state cards. */
+/** All nine providers: multi-window, hot pace window, meters, state cards. */
 export const AllStates: Story = {
   decorators: [withMockTransport(() => installQuotaHandlers(quotaSnapshots()))],
   play: async ({ canvasElement }) => {
@@ -38,7 +38,7 @@ export const AllStates: Story = {
     const paceNotes = await canvas.findAllByText(/pace \+\d+% ahead — runs out before reset/)
     expect(paceNotes.length).toBeGreaterThan(0)
     // provenance markers
-    expect(canvas.getByText('official')).toBeInTheDocument()
+    expect(canvas.getAllByText('official')).toHaveLength(2)
     expect(canvas.getAllByText('experimental').length).toBeGreaterThan(1)
   },
 }
@@ -49,7 +49,7 @@ export const LoggedOut: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await canvas.findByText(/sign in to a CLI to see its quota/)
-    expect(canvas.getAllByText('not logged in')).toHaveLength(8)
+    expect(canvas.getAllByText('not logged in')).toHaveLength(9)
   },
 }
 

@@ -236,7 +236,7 @@ describe('MenubarPage (setup gate)', () => {
   })
 })
 
-describe.each(['area', 'heatmap'] as const)('MenubarPage %s event sessions', (view) => {
+describe.each(['area', 'bars', 'heatmap'] as const)('MenubarPage %s event sessions', (view) => {
   it('uses event sessions in chart tooltips and creation counts in the 16-week total', async () => {
     const today = new Date()
     const date = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-')
@@ -247,10 +247,10 @@ describe.each(['area', 'heatmap'] as const)('MenubarPage %s event sessions', (vi
     setMenubarView(view)
     const { container } = render(<MenubarPage />, { wrapper })
     await waitFor(() => expect(document.querySelector('[data-kpi="sessions"]')).toHaveTextContent('5'))
-    if (view === 'area') {
-      fireEvent.focus(container.querySelector('.recharts-surface')!)
-    } else {
+    if (view === 'heatmap') {
       fireEvent.mouseEnter(container.querySelectorAll('[data-heat-cell]')[111])
+    } else {
+      fireEvent.focus(container.querySelector('.recharts-surface')!)
     }
     expect(await screen.findByText('2 sessions · 15K tokens')).toBeInTheDocument()
     expect(document.querySelector('[data-kpi="sessions"]')).toHaveTextContent('5')
@@ -272,7 +272,7 @@ it('keeps Sessions visible when token queries fail', async () => {
   expect(await screen.findByText(/sessions · — tokens/)).toBeInTheDocument()
 })
 
-describe.each(['area', 'heatmap'] as const)('MenubarPage %s tooltip availability', (view) => {
+describe.each(['area', 'bars', 'heatmap'] as const)('MenubarPage %s tooltip availability', (view) => {
   it.each(['initial', 'refetch'] as const)('shows unavailable sessions on %s query failure without hiding tokens or the creation total', async (failure) => {
     const today = new Date()
     const date = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-')
@@ -288,10 +288,10 @@ describe.each(['area', 'heatmap'] as const)('MenubarPage %s tooltip availability
     setMenubarView(view)
     const { container } = render(<QueryClientProvider client={client}><MenubarPage /></QueryClientProvider>)
     await waitFor(() => expect(container.querySelector('[data-kpi="sessions"]')).toHaveTextContent('5'))
-    if (view === 'area') {
-      fireEvent.focus(container.querySelector('.recharts-surface')!)
-    } else {
+    if (view === 'heatmap') {
       fireEvent.mouseEnter(container.querySelectorAll('[data-heat-cell]')[111])
+    } else {
+      fireEvent.focus(container.querySelector('.recharts-surface')!)
     }
     if (failure === 'refetch') {
       expect(await screen.findByText('2 sessions · 15K tokens')).toBeInTheDocument()

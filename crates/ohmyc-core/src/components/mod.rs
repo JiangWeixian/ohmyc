@@ -200,6 +200,55 @@ pub fn read_md_or_skip(path: &std::path::Path) -> Result<Option<String>, ApiErro
     }
 }
 
+/// What a directory entry points at once symlinks are followed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum EntryKind {
+    Dir,
+    File,
+}
+
+/// A directory's entries with symlinks resolved to their targets: real entries
+/// first, then links, each sorted by name, so a real copy wins over a link to it.
+/// Broken and looping links are dropped instead of failing the listing.
+pub(crate) fn resolved_entries(dir: &std::path::Path) -> Result<Vec<(PathBuf, EntryKind)>, ApiError> {
+    let mut entries = Vec::new();
+    for entry in std::fs::read_dir(dir).map_err(ApiError::from)? {
+        let entry = entry.map_err(ApiError::from)?;
+        let file_type = entry.file_type().map_err(ApiError::from)?;
+        let is_link = file_type.is_symlink();
+        let target_type = if is_link {
+            match std::fs::metadata(entry.path()) {
+                Ok(metadata) => metadata.file_type(),
+                Err(_) => continue,
+            }
+        } else {
+            file_type
+        };
+        let kind = if target_type.is_dir() {
+            EntryKind::Dir
+        } else if target_type.is_file() {
+            EntryKind::File
+        } else {
+            continue;
+        };
+        entries.push((is_link, entry.file_name(), entry.path(), kind));
+    }
+    entries.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
+    Ok(entries.into_iter().map(|(_, _, path, kind)| (path, kind)).collect())
+}
+
+/// Real paths already walked during one listing, so symlink cycles and several
+/// links to the same target are each visited once.
+#[derive(Default)]
+pub(crate) struct Visited(std::collections::HashSet<PathBuf>);
+
+impl Visited {
+    /// True the first time `path`'s real location is seen; false for repeats and unresolvable paths.
+    pub(crate) fn first_visit(&mut self, path: &std::path::Path) -> bool {
+        path.canonicalize().is_ok_and(|real| self.0.insert(real))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
