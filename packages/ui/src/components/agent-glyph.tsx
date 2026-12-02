@@ -1,4 +1,5 @@
 // Map origin / agent_name → lobehub Mono icon.
+import Antigravity from '@lobehub/icons/es/Antigravity'
 import Claude from '@lobehub/icons/es/Claude'
 import Codex from '@lobehub/icons/es/Codex'
 import Grok from '@lobehub/icons/es/Grok'
@@ -33,6 +34,9 @@ export function AgentGlyph({
   }
   if (name === 'zcode') {
     return <ZAI size={size} className={className} />
+  }
+  if (name === 'antigravity' || name === 'agy') {
+    return <Antigravity size={size} className={className} />
   }
   return null
 }

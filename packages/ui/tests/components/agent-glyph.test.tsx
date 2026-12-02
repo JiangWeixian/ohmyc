@@ -13,4 +13,10 @@ describe('AgentGlyph', () => {
 
     expect(container.querySelector('svg')).not.toBeNull()
   })
+
+  it.each(['antigravity', 'agy'])('renders the Antigravity glyph for %s sessions', (name) => {
+    const { container } = render(<AgentGlyph name={name} />)
+
+    expect(container.querySelector('svg title')).toHaveTextContent('Antigravity')
+  })
 })
