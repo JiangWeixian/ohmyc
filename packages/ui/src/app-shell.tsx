@@ -17,11 +17,14 @@ import { useAgents } from './hooks/use-agents'
 import { useCommands } from './hooks/use-commands'
 import { useGlobalKeyboardShortcuts } from './hooks/use-keyboard-shortcuts'
 import { useSkills } from './hooks/use-skills'
+import { skillDetailPath } from './lib/skill-detail-route'
 import { AgentsPage } from './routes/agents-page'
 import { CommandsPage } from './routes/commands-page'
 import { MonitorPage } from './routes/monitor-page'
 import { PluginsPage } from './routes/plugins-page'
 import { QuotaPage } from './routes/quota-page'
+import { SettingsPage } from './routes/settings-page'
+import { SkillDetailPage } from './routes/skill-detail-page'
 import { SkillsPage } from './routes/skills-page'
 import { TimelinePage } from './routes/timeline-page'
 import { useThemeCommands } from './theme'
@@ -61,7 +64,7 @@ export function AppCommandPalette() {
         label: s.frontmatter.name as string,
         icon: <Search size={14} />,
         category: 'Search',
-        action: () => navigate('/explore/skills'),
+        action: () => navigate(skillDetailPath({ id: s.id, locatorId: s.locatorId })),
       })),
     ...(commands ?? [])
       .filter(c => c.frontmatter.name)
@@ -99,9 +102,11 @@ export function AppLayout() {
         <Route path="/explore/timeline" element={<ExplorerLayout><TimelinePage /></ExplorerLayout>} />
         <Route path="/explore/quota" element={<ExplorerLayout><QuotaPage /></ExplorerLayout>} />
         <Route path="/explore/agents" element={<ExplorerLayout><AgentsPage /></ExplorerLayout>} />
+        <Route path="/explore/skills/:skillName" element={<ExplorerLayout><SkillDetailPage /></ExplorerLayout>} />
         <Route path="/explore/skills" element={<ExplorerLayout><SkillsPage /></ExplorerLayout>} />
         <Route path="/explore/commands" element={<ExplorerLayout><CommandsPage /></ExplorerLayout>} />
         <Route path="/explore/plugins" element={<ExplorerLayout><PluginsPage /></ExplorerLayout>} />
+        <Route path="/explore/settings" element={<ExplorerLayout><SettingsPage /></ExplorerLayout>} />
 
         <Route path="/explore" element={<Navigate to="/explore/timeline" replace />} />
         <Route path="/explore/*" element={<Navigate to="/explore/timeline" replace />} />

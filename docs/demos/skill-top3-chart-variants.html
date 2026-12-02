@@ -1,0 +1,878 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Skill Top 3 Variants</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://rsms.me/inter/inter.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;510;590&family=Geist+Mono:wght@400;510;590&display=swap">
+  <style>
+    /* Tokens mirror packages/ui/src/globals.css (default monochrome theme). */
+    :root {
+      color-scheme: dark;
+      --bg: #08090a;
+      --panel: #0f1011;
+      --raised: #191a1b;
+      --hover: #28282c;
+      --t1: #f7f8f8;
+      --t2: #d0d6e0;
+      --t3: #8a8f98;
+      --t4: #62666d;
+      --line-subtle: rgba(255,255,255,.05);
+      --line: rgba(255,255,255,.08);
+      --line-hover: rgba(255,255,255,.12);
+      --accent: #f7f8f8;
+      --glow: rgba(247,248,248,.35);
+      --ease: cubic-bezier(.23,1,.32,1);
+      --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --display: Geist, Inter, -apple-system, sans-serif;
+      --mono: "Geist Mono", "SFMono-Regular", "JetBrains Mono", ui-monospace, monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--bg); color: var(--t1); }
+    body { font: 14px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+    button { font: inherit; color: inherit; }
+    :focus-visible { outline: 2px solid var(--t1); outline-offset: 3px; }
+    a { color: inherit; }
+
+    .page { max-width: 1240px; margin: 0 auto; padding: 56px 32px 120px; }
+    .eyebrow { font: 510 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--t4); }
+    .eyebrow b { color: var(--t3); font-weight: 510; }
+    h1 { margin: 10px 0 0; font: 510 31px/1.15 var(--display); letter-spacing: -.02em; }
+    .lede { max-width: 720px; margin: 12px 0 0; color: var(--t3); line-height: 1.65; text-wrap: pretty; }
+    .jump { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 22px; }
+    .jump a { padding: 7px 12px; border: 1px solid var(--line); border-radius: 6px; color: var(--t2); text-decoration: none; font: 510 12px var(--mono); }
+    .jump a:hover { border-color: var(--line-hover); color: var(--t1); }
+
+    section.block { margin-top: 72px; }
+    .block-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+    .block-head h2 { margin: 0; font: 510 21px/1.2 var(--display); letter-spacing: -.01em; }
+    .block-head p { margin: 6px 0 0; max-width: 660px; color: var(--t3); font-size: 13px; line-height: 1.6; }
+
+    .variant { padding: 40px 0 8px; }
+    .variant + .variant { border-top: 1px solid var(--line-subtle); margin-top: 32px; }
+    .vhead { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+    .vid { font: 590 11px var(--mono); color: var(--t3); letter-spacing: .06em; }
+    .vhead h3 { margin: 0; font: 590 16px var(--display); }
+    .flag { padding: 2px 8px; border: 1px solid var(--line-hover); border-radius: 99px; font: 510 10px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--t1); }
+    .vwhy { margin: 8px 0 0; max-width: 760px; color: var(--t2); font-size: 13px; line-height: 1.6; }
+    .vnotes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 28px; max-width: 900px; margin: 10px 0 22px; padding: 0; list-style: none; font-size: 12.5px; line-height: 1.55; color: var(--t3); }
+    .vnotes b { display: inline-block; min-width: 46px; font: 510 10px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--t4); }
+    .stage { max-width: 1080px; }
+
+    /* ── Shared card bits ─────────────────────────────────────────────── */
+    .card { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); transition: border-color 160ms ease, transform 120ms var(--ease); }
+    .card:hover { border-color: var(--line-hover); }
+    .card:active { transform: scale(.98); }
+    .hit { all: unset; position: relative; display: block; width: 100%; box-sizing: border-box; cursor: pointer; }
+    .hit:hover { background: rgba(255,255,255,.018); }
+    .icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 10px; background: var(--t1); color: var(--bg); }
+    .icon.sm { width: 28px; height: 28px; border-radius: 7px; }
+    .icon.sm svg { width: 14px; height: 14px; }
+    .name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 590 15px var(--display); color: var(--t1); }
+    .meta { margin-top: 4px; font: 400 10px var(--mono); color: var(--t4); }
+    .desc { margin: 16px 0 0; color: var(--t2); font-size: 13px; line-height: 1.58; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+    .clamp1 { -webkit-line-clamp: 1; } .clamp2 { -webkit-line-clamp: 2; } .clamp3 { -webkit-line-clamp: 3; }
+    .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+    .spark { position: relative; touch-action: pan-y; cursor: crosshair; }
+    .spark svg { display: block; overflow: visible; }
+    .spark .grid { stroke: var(--line-subtle); stroke-dasharray: 2 4; }
+    .spark .spark-body { opacity: .55; transition: opacity 150ms ease; }
+    .spark:hover .spark-body, .spark.bright .spark-body { opacity: .85; }
+    .spark .spark-line { fill: none; stroke: var(--t1); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    .spark .spark-end { fill: var(--t1); }
+    .spark .spark-ind line { stroke: var(--t4); }
+    .spark .spark-ind circle { fill: var(--t1); stroke: var(--raised); stroke-width: 3; }
+    .spark .bar { fill: var(--t1); opacity: .32; transition: opacity 120ms ease; }
+    .spark .bar.is-last { opacity: .8; }
+    .spark .bar.is-zero { fill: var(--t4); opacity: .6; }
+    .spark .bar.is-active { opacity: 1; }
+    .readout { pointer-events: none; font: 400 10px var(--mono); color: var(--t2); opacity: 0; transition: opacity 120ms ease; white-space: nowrap; }
+    .readout.on { opacity: 1; }
+
+    /* ── A0 current ───────────────────────────────────────────────────── */
+    .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+    .a0 .hit { padding: 24px 24px 20px; }
+    .a0 .ghost { position: absolute; top: 15px; right: 22px; pointer-events: none; font: 400 40px/1 var(--sans); letter-spacing: -.02em; color: var(--t4); opacity: .28; }
+    .a0 .ghost.r1 { color: var(--t1); opacity: .5; }
+    .a0 .top { display: flex; align-items: flex-start; gap: 14px; }
+    .a0 .top > div { min-width: 0; flex: 1; padding-top: 2px; }
+    .a0 .name { margin-right: 60px; }
+    .a0 .desc { min-height: 62px; }
+    .a0 .chart { position: relative; height: 76px; }
+    .a0 .chart-label { position: absolute; top: 13px; left: 22px; z-index: 1; pointer-events: none; }
+    .a0 .chart-label .l { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--t3); }
+    .a0 .chart-label .v { margin-top: 4px; font: 510 11px var(--mono); }
+    .a0 .chart-label .v span { font-weight: 400; color: var(--t4); }
+    .a0 .readout { position: absolute; top: 13px; right: 20px; z-index: 1; }
+    .a0 .spark { position: absolute; inset: 0; }
+
+    /* ── A1 leader + runners-up ───────────────────────────────────────── */
+    .a1 { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); grid-template-rows: 1fr 1fr; gap: 20px; }
+    .a1 .lead { grid-row: span 2; display: flex; flex-direction: column; }
+    .a1 .lead .hit { padding: 26px 28px 0; }
+    .a1 .rankline { display: flex; align-items: center; justify-content: space-between; font: 510 10px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--t4); }
+    .a1 .rankline b { color: var(--t1); font-weight: 510; }
+    .a1 .lead .top { display: flex; align-items: center; gap: 14px; margin-top: 18px; }
+    .a1 .lead .top > div { min-width: 0; }
+    .a1 .lead .name { font-size: 20px; letter-spacing: -.01em; }
+    .a1 .stats { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-top: 22px; }
+    .a1 .big { font: 510 36px/1 var(--mono); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+    .a1 .stats .cap { font: 400 11px var(--mono); color: var(--t4); }
+    .delta { font: 510 11px var(--mono); color: var(--t2); }
+    .delta.down { color: var(--t3); }
+    .a1 .lead .chart { position: relative; margin-top: auto; padding: 18px 0 0; }
+    .a1 .lead .readout { position: absolute; top: 0; right: 28px; }
+    .a1 .axis { display: flex; justify-content: space-between; padding: 6px 28px 14px; font: 400 10px var(--mono); color: var(--t4); }
+    .a1 .runner { display: flex; flex-direction: column; }
+    .a1 .runner .hit { padding: 20px 22px 0; }
+    .a1 .runner .row { display: flex; align-items: center; gap: 12px; }
+    .a1 .runner .rk { width: 26px; font: 400 20px/1 var(--sans); color: var(--t4); opacity: .6; letter-spacing: -.02em; }
+    .a1 .runner .row > div { min-width: 0; flex: 1; }
+    .a1 .runner .uses { text-align: right; }
+    .a1 .runner .uses .n { font: 510 20px/1 var(--mono); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+    .a1 .runner .uses .c { margin-top: 4px; font: 400 10px var(--mono); color: var(--t4); }
+    .a1 .runner .desc { margin-top: 10px; margin-left: 38px; }
+    .a1 .runner .chart { position: relative; margin-top: auto; padding-top: 12px; }
+    .a1 .runner .readout { position: absolute; top: 0; right: 22px; }
+
+    /* ── A2 leaderboard ──────────────────────────────────────────────── */
+    .board { border: 1px solid var(--line); border-radius: 8px; background: var(--raised); overflow: hidden; }
+    .board-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 16px 20px 12px; }
+    .board-head .t { font: 510 11px var(--mono); text-transform: uppercase; letter-spacing: .1em; color: var(--t2); }
+    .board-head .t::before { content: "// "; color: var(--t4); }
+    .board-head .s { font: 400 11px var(--mono); color: var(--t4); }
+    .board-cols, .board-row { display: grid; grid-template-columns: 44px minmax(0, 1.7fr) minmax(140px, 1fr) 148px 64px; align-items: center; gap: 20px; padding: 0 20px; }
+    .board-cols { height: 30px; border-top: 1px solid var(--line-subtle); font: 510 9.5px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--t4); }
+    .board-cols .r { text-align: right; }
+    .board-row { all: unset; display: grid; grid-template-columns: 44px minmax(0, 1.7fr) minmax(140px, 1fr) 148px 64px; align-items: center; gap: 20px; box-sizing: border-box; width: 100%; min-height: 72px; padding: 0 20px; border-top: 1px solid var(--line-subtle); cursor: pointer; transition: background-color 120ms ease; }
+    .board-row:hover { background: rgba(255,255,255,.025); }
+    .board-row:active { background: rgba(255,255,255,.04); }
+    .board-row .rk { font: 400 22px/1 var(--sans); letter-spacing: -.02em; color: var(--t4); }
+    .board-row:first-of-type .rk { color: var(--t1); opacity: .7; }
+    .board-row .who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .board-row .who > div { min-width: 0; }
+    .board-row .name { font-size: 14px; }
+    .board-row .d1 { margin-top: 3px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; color: var(--t3); }
+    .share { display: grid; gap: 6px; }
+    .share .track { position: relative; height: 4px; border-radius: 4px; background: rgba(255,255,255,.06); overflow: hidden; }
+    .share .fill { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--t1); opacity: .75; }
+    .share .lbl { font: 400 10px var(--mono); color: var(--t3); }
+    .share .lbl b { color: var(--t2); font-weight: 510; }
+    .board-row .trend { position: relative; }
+    .board-row .trend .readout { position: absolute; bottom: calc(100% + 4px); right: 0; }
+    .board-row .uses { text-align: right; font: 510 15px var(--mono); font-variant-numeric: tabular-nums; }
+
+    /* ── A3 share strip ─────────────────────────────────────────────── */
+    .strip { margin-bottom: 20px; }
+    .strip-head { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 10px; font: 400 11px var(--mono); color: var(--t4); }
+    .strip-head b { color: var(--t2); font-weight: 510; }
+    .bar-strip { display: flex; gap: 2px; height: 10px; }
+    .seg { height: 100%; border-radius: 2px; transition: opacity 120ms ease; }
+    .seg:first-child { border-radius: 4px 2px 2px 4px; }
+    .seg:last-child { border-radius: 2px 4px 4px 2px; }
+    .seg.s0 { background: rgba(247,248,248,.92); }
+    .seg.s1 { background: rgba(247,248,248,.56); }
+    .seg.s2 { background: rgba(247,248,248,.32); }
+    .seg.so { background: repeating-linear-gradient(135deg, rgba(255,255,255,.12) 0 2px, transparent 2px 5px); }
+    .bar-strip:hover .seg { opacity: .45; }
+    .bar-strip:hover .seg:hover { opacity: 1; }
+    .seg-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; font: 400 10.5px var(--mono); color: var(--t3); }
+    .seg-legend b { color: var(--t1); font-weight: 510; }
+    .sw.so { background: repeating-linear-gradient(135deg, rgba(255,255,255,.28) 0 1.5px, transparent 1.5px 3.5px); }
+    .sw { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 2px; vertical-align: 0; }
+    .sw.s0 { background: rgba(247,248,248,.92); } .sw.s1 { background: rgba(247,248,248,.56); } .sw.s2 { background: rgba(247,248,248,.32); }
+    .a3 .hit { padding: 20px 22px 0; }
+    .a3 .rankline { display: flex; align-items: center; justify-content: space-between; font: 400 10px var(--mono); color: var(--t4); }
+    .a3 .rankline .r { font-weight: 510; color: var(--t3); letter-spacing: .06em; }
+    .a3 .name { margin-top: 12px; }
+    .a3 .desc { margin-top: 8px; min-height: 41px; }
+    .a3 .foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 14px 22px 18px; }
+    .a3 .foot .n { font: 510 13px var(--mono); }
+    .a3 .foot .n span { font-weight: 400; color: var(--t4); }
+    .a3 .foot .spark { width: 112px; flex: none; }
+    .a3 .foot .readout { position: absolute; bottom: calc(100% + 2px); right: 0; }
+
+    /* ── A4 number-first ───────────────────────────────────────────── */
+    .a4 .hit { padding: 20px 22px 0; }
+    .a4 .rankline { display: flex; align-items: center; justify-content: space-between; font: 400 10px var(--mono); color: var(--t4); }
+    .a4 .rankline .r { font: 510 11px var(--mono); letter-spacing: .06em; color: var(--t3); }
+    .a4 .card.first .rankline .r { color: var(--t1); }
+    .a4 .figure { display: flex; align-items: baseline; gap: 10px; margin-top: 14px; }
+    .a4 .figure .big { font: 510 40px/1 var(--mono); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+    .a4 .figure .cap { font: 400 11px var(--mono); color: var(--t4); }
+    .a4 .delta { display: block; margin-top: 8px; }
+    .a4 .who { display: flex; align-items: center; gap: 10px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line-subtle); }
+    .a4 .who > div { min-width: 0; }
+    .a4 .desc { margin-top: 10px; min-height: 41px; }
+    .a4 .chart { position: relative; padding: 16px 22px 18px; }
+    .a4 .readout { position: absolute; top: 0; right: 22px; }
+
+    /* ── Popover (menubar) ─────────────────────────────────────────── */
+    .controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .controls .lbl { font: 510 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--t4); }
+    .seg-ctl { display: inline-flex; padding: 2px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); }
+    .seg-ctl button { padding: 6px 12px; border: 0; border-radius: 5px; background: transparent; color: var(--t3); font: 510 12px var(--mono); cursor: pointer; }
+    .seg-ctl button:hover { color: var(--t1); }
+    .seg-ctl button[aria-pressed="true"] { background: var(--hover); color: var(--t1); }
+    .diagnosis { margin-top: 20px; padding: 14px 16px; border: 1px solid var(--line); border-left: 2px solid var(--t3); border-radius: 6px; background: var(--panel); color: var(--t2); font-size: 13px; line-height: 1.6; }
+    .diagnosis .num { color: var(--t1); }
+
+    .pop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(384px, 100%), 1fr)); gap: 44px 32px; margin-top: 36px; }
+    .pop-cell { display: flex; flex-direction: column; min-width: 0; }
+    .pop-cell .vnotes { grid-template-columns: 1fr; margin-bottom: 16px; }
+    .pop-cell .pop { margin-top: auto; }
+    .pop { position: relative; width: 100%; max-width: 384px; overflow: hidden; padding: 18px 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--raised); }
+    .pop::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(to bottom, rgba(255,255,255,.015) 0, rgba(255,255,255,.015) 1px, transparent 1px, transparent 3px); mix-blend-mode: screen; }
+    .pop > * { position: relative; }
+    .pop-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .pop-title { font: 500 11px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--t2); }
+    .pop-title::before { content: "// "; color: var(--t4); }
+    .pop-tag { font: 500 9px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--t4); }
+    .pop-chart { position: relative; overflow: hidden; margin: 0 -4px; height: 168px; border-radius: 4px; background: linear-gradient(180deg, rgba(255,255,255,.02) 0%, transparent 100%); }
+    .pop-chart svg { display: block; }
+    .pop-chart .p-line { fill: none; stroke: var(--accent); stroke-width: 1.75; filter: drop-shadow(0 0 3px var(--glow)); }
+    .pop-chart .p-peak { fill: var(--accent); filter: drop-shadow(0 0 4px var(--glow)); }
+    .pop-chart .p-cursor { stroke: var(--line); }
+    .pop-chart .p-hover-dot { fill: var(--accent); stroke: var(--raised); stroke-width: 2; }
+    .pop-chart .p-bar { fill: var(--accent); opacity: .5; transition: opacity 100ms ease; }
+    .pop-chart .p-bar.is-peak { opacity: .95; filter: drop-shadow(0 0 3px var(--glow)); }
+    .pop-chart .p-bar.is-over { opacity: .85; }
+    .pop-chart .p-bar.is-zero { fill: var(--t4); opacity: .55; }
+    .pop-chart .p-bar.is-active { opacity: 1; }
+    .pop-chart .p-notch { fill: var(--raised); }
+    .pop-chart .p-cap { stroke: var(--t4); stroke-dasharray: 2 3; opacity: .7; }
+    .pop-chart .p-label { font: 500 9px var(--mono); fill: var(--t2); letter-spacing: .02em; paint-order: stroke; stroke: var(--raised); stroke-width: 3px; stroke-linejoin: round; }
+    .pop-chart .p-label.quiet { fill: var(--t4); }
+    .kpis { display: flex; margin-top: 14px; }
+    .kpis > div { display: flex; flex: 1; flex-direction: column; gap: 4px; padding: 0 14px; border-left: 1px solid var(--line-subtle); }
+    .kpis > div:first-child { padding-left: 0; border-left: 0; }
+    .kpis > div:last-child { padding-right: 0; }
+    .kpi-v { font: 500 22px/1 var(--mono); letter-spacing: -.5px; font-variant-numeric: tabular-nums; }
+    .kpi-v.peak { text-shadow: 0 0 6px var(--glow); }
+    .kpi-l, .pop-foot span { font: 500 9px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--t4); }
+    .pop-foot { display: flex; justify-content: space-between; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line-subtle); }
+    .pop-foot .open { color: var(--t2); }
+
+    .tip { position: fixed; top: 0; left: 0; z-index: 50; pointer-events: none; padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--raised); box-shadow: 0 6px 16px rgba(0,0,0,.45); font: 400 11px/1.45 var(--mono); color: var(--t1); white-space: nowrap; }
+    .tip .sub { font-size: 10px; color: var(--t3); }
+    .tip[hidden] { display: none; }
+
+    .note { margin-top: 28px; color: var(--t4); font: 400 11px/1.6 var(--mono); }
+
+    @media (max-width: 960px) {
+      .grid3 { grid-template-columns: 1fr; }
+      .a1 { grid-template-columns: 1fr; grid-template-rows: none; }
+      .a1 .lead { grid-row: auto; }
+      .board-cols, .board-row { grid-template-columns: 32px minmax(0, 1fr) 108px 52px; gap: 14px; }
+      .board-cols .c-share, .board-row .share { display: none; }
+      .vnotes { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .page { padding: 32px 16px 80px; }
+      .board-cols, .board-row { grid-template-columns: 28px minmax(0, 1fr) 52px; padding: 0 14px; }
+      .board-cols .c-trend, .board-row .trend { display: none; }
+      .pop-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .card:active { transform: none; }
+      * { transition-duration: 1ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <div class="eyebrow"><b>Design exploration</b> · feat/skill-usage-insights · 2026-11-29</div>
+      <h1>Skills Top 3 &amp; popover chart</h1>
+      <p class="lede">Variants for the Skills page Top 3 and the menu-bar popover's activity chart. Every variant uses the same mock data, and every chart responds to hover. Colors, type, and spacing follow the existing monochrome tokens. Only layout and data encoding change.</p>
+      <nav class="jump" aria-label="Sections">
+        <a href="#top3">A · Skills Top 3 (5)</a>
+        <a href="#chart">B · Popover activity chart (5)</a>
+      </nav>
+    </header>
+
+    <section class="block" id="top3">
+      <div class="block-head">
+        <div>
+          <h2>A · Skills Top 3</h2>
+          <p>Mock: <span class="num">412</span> recorded uses across <span class="num">38</span> skills over 12 weeks. The top three get 142, 87, and 41 uses. A0 is what ships today.</p>
+        </div>
+      </div>
+      <div id="top3-variants"></div>
+    </section>
+
+    <section class="block" id="chart">
+      <div class="block-head">
+        <div>
+          <h2>B · Popover activity chart</h2>
+          <p>A replica of the menu-bar popover's <code>area</code> view: 16 weeks of daily tokens, 352 × 168 plot, same KPI row and footer. The quota section is left out. Switch the data shape to see how each variant holds up.</p>
+        </div>
+        <div class="controls">
+          <span class="lbl">Data shape</span>
+          <div class="seg-ctl" role="group" aria-label="Data shape">
+            <button type="button" data-profile="bursty" aria-pressed="true">Bursty</button>
+            <button type="button" data-profile="sparse" aria-pressed="false">Sparse</button>
+            <button type="button" data-profile="steady" aria-pressed="false">Steady</button>
+          </div>
+        </div>
+      </div>
+      <div class="diagnosis" id="diagnosis"></div>
+      <div class="pop-grid" id="pop-variants"></div>
+      <p class="note">Implementation notes: B1–B4 drop the 14 empty "future" days that B0 pads onto the right edge. Each variant's tooltip still shows raw daily or weekly values. All of B1–B4 fit inside the existing Recharts <code>AreaTrendChart</code>, or a plain SVG like <code>skill-usage-chart.tsx</code>.</p>
+    </section>
+  </main>
+
+  <div class="tip" id="tip" role="tooltip" hidden></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+  <script>
+  (() => {
+    'use strict'
+
+    // ── Helpers ──────────────────────────────────────────────────────────
+    const DAY = 864e5
+    const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+    const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+    const TODAY = Date.UTC(2026, 10, 29) // Sunday
+    const numberFmt = new Intl.NumberFormat('en-US')
+    const shortDate = t => { const d = new Date(t); return `${MON[d.getUTCMonth()]} ${d.getUTCDate()}` }
+    const longDate = t => `${shortDate(t)}, ${new Date(t).getUTCFullYear()}`
+    const dayLabel = t => `${DOW[new Date(t).getUTCDay()]} ${shortDate(t)}`
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
+    const trim1 = x => (Math.round(x * 10) / 10).toFixed(1).replace(/\.0$/, '')
+    const fmtTokens = v => v >= 1e9 ? `${trim1(v / 1e9)}B` : v >= 1e6 ? `${trim1(v / 1e6)}M` : v >= 1e3 ? `${trim1(v / 1e3)}K` : String(Math.round(v))
+    const plural = (n, w) => `${numberFmt.format(n)} ${w}${n === 1 ? '' : 's'}`
+    let uidN = 0
+    const uid = () => `g${++uidN}`
+    const roundedTop = (x, y, w, h, r) => {
+      r = Math.max(0, Math.min(r, w / 2, h))
+      return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`
+    }
+
+    const tip = document.getElementById('tip')
+    function showTip(evt, html) {
+      tip.innerHTML = html
+      tip.hidden = false
+      const r = tip.getBoundingClientRect()
+      let x = evt.clientX + 14
+      let y = evt.clientY + 14
+      if (x + r.width > innerWidth - 8) x = evt.clientX - r.width - 14
+      if (y + r.height > innerHeight - 8) y = evt.clientY - r.height - 14
+      tip.style.transform = `translate(${x}px, ${y}px)`
+    }
+    const hideTip = () => { tip.hidden = true }
+
+    // Redraw on width change only.
+    function responsive(el, draw) {
+      let lastW = -1
+      const run = () => { const w = el.clientWidth; if (w && w !== lastW) { lastW = w; draw(w) } }
+      new ResizeObserver(run).observe(el)
+      run()
+      return () => { lastW = -1; run() }
+    }
+
+    const ICON_SPARKLES = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg>'
+    const ICON_ACTIVITY = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg>'
+
+    // ── A · Skills Top 3 ────────────────────────────────────────────────
+    const ALL_USES = 412
+    const ALL_SKILLS = 38
+    const WEEK0 = Date.UTC(2026, 10, 23) - 11 * 7 * DAY
+    const weekLabel = i => shortDate(WEEK0 + i * 7 * DAY)
+    const SKILLS = [
+      { name: 'brainstorming', scope: 'user', desc: 'You MUST use this before any creative work — creating features, building components, or modifying behavior. Explores intent, requirements and design before implementation.', weekly: [6, 9, 4, 12, 15, 11, 18, 14, 10, 16, 13, 14] },
+      { name: 'systematic-debugging', scope: 'plugin', desc: 'Use when encountering any bug, test failure, or unexpected behavior, before proposing fixes. Root cause first, then the smallest change that proves it.', weekly: [2, 5, 8, 3, 9, 12, 6, 4, 11, 7, 9, 11] },
+      { name: 'writing-plans', scope: 'project', desc: 'Use when you have a spec or requirements for a multi-step task, before touching code. Produces a bite-sized, test-first implementation plan.', weekly: [0, 0, 3, 1, 0, 6, 2, 8, 4, 7, 5, 5] },
+    ]
+    for (const s of SKILLS) {
+      s.uses = d3.sum(s.weekly)
+      const last4 = d3.sum(s.weekly.slice(8))
+      const prev4 = d3.sum(s.weekly.slice(4, 8))
+      s.delta = prev4 ? (last4 - prev4) / prev4 : null
+      s.share = s.uses / ALL_USES
+    }
+    const pct = x => `${Math.round(x * 100)}%`
+    const deltaHtml = s => s.delta == null
+      ? '<span class="delta">new</span>'
+      : `<span class="delta${s.delta < 0 ? ' down' : ''}">${s.delta < 0 ? '↓' : '↑'} ${pct(Math.abs(s.delta))} <span style="color:var(--t4);font-weight:400">last 4 wks vs prior 4</span></span>`
+    const spark = (i, kind, h, opts = '') => `<div class="spark" data-skill="${i}" data-kind="${kind}" data-h="${h}" ${opts} style="height:${h}px"></div>`
+
+    const TOP3 = [
+      {
+        id: 'A0', title: 'Three equal cards', flag: 'Current',
+        why: 'What ships today. Each card has a ghost rank, the full description, and a background sparkline with the count tucked into its overlay.',
+        gains: 'Calm, and consistent with the other Explorer cards.',
+        costs: 'All three cards weigh the same. The 142 / 87 / 41 gap sits in 11px mono, so you can’t read the ranking at a glance.',
+        html: () => `<div class="grid3 a0">${SKILLS.map((s, i) => `
+          <article class="card">
+            <button class="hit" type="button" aria-label="Open ${s.name}">
+              <span class="ghost${i === 0 ? ' r1' : ''}" aria-hidden="true">0${i + 1}</span>
+              <div class="top"><span class="icon">${ICON_SPARKLES}</span><div><div class="name">${s.name}</div><div class="meta">${s.scope} · skill</div></div></div>
+              <p class="desc clamp3">${s.desc}</p>
+            </button>
+            <div class="chart">
+              <div class="chart-label"><div class="l">${ICON_ACTIVITY} Usage</div><div class="v">${numberFmt.format(s.uses)} <span>recorded uses</span></div></div>
+              <div class="readout" id="ro-a0-${i}"></div>
+              ${spark(i, 'area', 76, `data-grid="1" data-readout="#ro-a0-${i}"`)}
+            </div>
+          </article>`).join('')}</div>`,
+      },
+      {
+        id: 'A1', title: 'Leader + runners-up',
+        why: 'The top skill gets a feature card with its count, momentum, and a full-width trend. The second and third skills stack beside it as compact cards.',
+        gains: 'The hierarchy is obvious. The leader’s trend is large enough to read week by week.',
+        costs: 'The second and third skills lose most of their description. Below lg widths this stacks into a tall column.',
+        html: () => {
+          const [a, b, c] = SKILLS
+          const runner = (s, i) => `
+            <article class="card runner">
+              <button class="hit" type="button" aria-label="Open ${s.name}">
+                <div class="row">
+                  <span class="rk" aria-label="Rank ${i + 1}">0${i + 1}</span>
+                  <div><div class="name">${s.name}</div><div class="meta">${s.scope} · skill</div></div>
+                  <div class="uses"><div class="n">${s.uses}</div><div class="c">uses</div></div>
+                </div>
+                <p class="desc clamp1">${s.desc}</p>
+              </button>
+              <div class="chart"><div class="readout" id="ro-a1-${i}"></div>${spark(i, 'area', 48, `data-readout="#ro-a1-${i}" data-pad="4"`)}</div>
+            </article>`
+          return `<div class="a1">
+            <article class="card lead">
+              <button class="hit" type="button" aria-label="Open ${a.name}">
+                <div class="rankline"><span><b>01</b> · Most used</span><span>${pct(a.share)} of all skill uses</span></div>
+                <div class="top"><span class="icon">${ICON_SPARKLES}</span><div><div class="name">${a.name}</div><div class="meta">${a.scope} · skill</div></div></div>
+                <p class="desc clamp2">${a.desc}</p>
+                <div class="stats"><span class="big">${a.uses}</span><span class="cap">uses · 12 wks</span>${deltaHtml(a)}</div>
+              </button>
+              <div class="chart"><div class="readout" id="ro-a1-0"></div>${spark(0, 'area', 112, 'data-grid="1" data-readout="#ro-a1-0" data-pad="8" data-inset="28"')}</div>
+              <div class="axis"><span>${weekLabel(0)}</span><span>${weekLabel(11)}</span></div>
+            </article>
+            ${runner(b, 1)}${runner(c, 2)}
+          </div>`
+        },
+      },
+      {
+        id: 'A2', title: 'Leaderboard rows', flag: 'My pick',
+        why: 'One panel with three ranked rows. Rank, skill, share of all uses, 12-week trend, and count sit in aligned columns, so the numbers compare directly.',
+        gains: 'You can read the ranking instantly from the aligned numbers and share bars. It is about 30% shorter than the cards and grows to a Top 5 without a redesign.',
+        costs: 'Less of a showcase. Descriptions truncate to one line (the full text is on the detail page).',
+        html: () => `<div class="board">
+          <div class="board-head"><span class="t">Most used · 12 weeks</span><span class="s">${ALL_USES} uses across ${ALL_SKILLS} skills</span></div>
+          <div class="board-cols"><span>#</span><span>Skill</span><span class="c-share">Share of all uses</span><span class="c-trend">Weekly trend</span><span class="r">Uses</span></div>
+          ${SKILLS.map((s, i) => `
+            <button class="board-row" type="button" aria-label="Open ${s.name}, rank ${i + 1}, ${s.uses} uses">
+              <span class="rk">0${i + 1}</span>
+              <span class="who"><span class="icon sm">${ICON_SPARKLES}</span><div><div class="name">${s.name}</div><div class="d1">${s.desc}</div></div></span>
+              <span class="share"><span class="track"><span class="fill" style="width:${(s.share * 100).toFixed(1)}%"></span></span><span class="lbl"><b>${pct(s.share)}</b> of ${ALL_USES}</span></span>
+              <span class="trend"><span class="readout" id="ro-a2-${i}"></span>${spark(i, 'area', 30, `data-readout="#ro-a2-${i}" data-pad="3" data-bright="1"`)}</span>
+              <span class="uses">${s.uses}</span>
+            </button>`).join('')}
+        </div>`,
+      },
+      {
+        id: 'A3', title: 'Share strip + slim cards',
+        why: 'A proportional bar first shows how much of all skill usage the top three cover. Slimmer cards below put the count and weekly bars in a footer.',
+        gains: 'It answers “how dominant are these?”, which no other variant shows. The total is computable from the existing usage list.',
+        costs: 'It adds an element, and the swatches are another encoding to learn. The bar only means something when the top three hold a real share of usage.',
+        html: () => {
+          const others = ALL_USES - d3.sum(SKILLS, s => s.uses)
+          const segs = [...SKILLS.map((s, i) => ({ k: `s${i}`, w: s.uses, label: `<b>${s.name}</b> ${pct(s.share)}` })), { k: 'so', w: others, label: `${ALL_SKILLS - 3} others ${pct(others / ALL_USES)}` }]
+          return `<div class="strip">
+            <div class="strip-head"><span>Share of <b>${ALL_USES}</b> recorded skill uses · 12 weeks</span><span>top 3 = <b>${pct(1 - others / ALL_USES)}</b></span></div>
+            <div class="bar-strip" role="img" aria-label="${segs.map(s => s.label.replace(/<[^>]+>/g, '')).join(', ')}">${segs.map(s => `<span class="seg ${s.k}" style="flex:${s.w}" title="${s.label.replace(/<[^>]+>/g, '')}"></span>`).join('')}</div>
+            <div class="seg-legend">${segs.map(s => `<span><span class="sw ${s.k}"></span>${s.label}</span>`).join('')}</div>
+          </div>
+          <div class="grid3 a3">${SKILLS.map((s, i) => `
+            <article class="card">
+              <button class="hit" type="button" aria-label="Open ${s.name}">
+                <div class="rankline"><span><span class="sw s${i}"></span><span class="r">0${i + 1}</span></span><span>${s.scope} · skill</span></div>
+                <div class="name">${s.name}</div>
+                <p class="desc clamp2">${s.desc}</p>
+              </button>
+              <div class="foot">
+                <span class="n">${s.uses} <span>uses · ${pct(s.share)}</span></span>
+                <span style="position:relative"><span class="readout" id="ro-a3-${i}"></span>${spark(i, 'bars', 26, `data-readout="#ro-a3-${i}"`)}</span>
+              </div>
+            </article>`).join('')}</div>`
+        },
+      },
+      {
+        id: 'A4', title: 'Number-first tiles',
+        why: 'The use count is the headline, with a 4-week momentum line. The area sparkline becomes 12 weekly bars, so a zero week shows as a gap instead of a dip.',
+        gains: 'You get counts and momentum at a glance, and the bars show empty weeks honestly (see writing-plans).',
+        costs: 'Busier cards. The delta is a new metric that needs a definition and tests, and the name becomes secondary.',
+        html: () => `<div class="grid3 a4">${SKILLS.map((s, i) => `
+          <article class="card${i === 0 ? ' first' : ''}">
+            <button class="hit" type="button" aria-label="Open ${s.name}">
+              <div class="rankline"><span class="r">0${i + 1}</span><span>${s.scope} · skill</span></div>
+              <div class="figure"><span class="big">${s.uses}</span><span class="cap">uses · 12 wks</span></div>
+              ${deltaHtml(s)}
+              <div class="who"><span class="icon sm">${ICON_SPARKLES}</span><div><div class="name">${s.name}</div></div></div>
+              <p class="desc clamp2">${s.desc}</p>
+            </button>
+            <div class="chart"><div class="readout" id="ro-a4-${i}"></div>${spark(i, 'bars', 40, `data-readout="#ro-a4-${i}"`)}</div>
+          </article>`).join('')}</div>`,
+      },
+    ]
+
+    const variantHead = v => `
+      <div class="vhead"><span class="vid">${v.id}</span><h3>${v.title}</h3>${v.flag ? `<span class="flag">${v.flag}</span>` : ''}</div>
+      <p class="vwhy">${v.why}</p>
+      <ul class="vnotes"><li><b>Gains</b> ${v.gains}</li><li><b>Costs</b> ${v.costs}</li></ul>`
+
+    document.getElementById('top3-variants').innerHTML = TOP3.map(v => `
+      <article class="variant">${variantHead(v)}<div class="stage">${v.html()}</div></article>`).join('')
+
+    function mountSpark(el) {
+      const s = SKILLS[+el.dataset.skill]
+      const vals = s.weekly
+      const kind = el.dataset.kind
+      const H = +el.dataset.h
+      const pad = +(el.dataset.pad ?? 7)
+      const inset = +(el.dataset.inset ?? 0)
+      const ro = el.dataset.readout ? document.querySelector(el.dataset.readout) : null
+      if (el.dataset.bright) el.classList.add('bright')
+      let setActive = () => {}
+      let indexAt = () => 0
+      responsive(el, (W) => {
+        el.innerHTML = ''
+        const svg = d3.select(el).append('svg').attr('width', W).attr('height', H).attr('aria-hidden', 'true')
+        const max = d3.max(vals) || 1
+        if (kind === 'area') {
+          const x = d3.scaleLinear([0, vals.length - 1], [pad + inset, W - pad - inset])
+          const y = d3.scaleLinear([0, max], [H - pad, pad])
+          if (el.dataset.grid) for (const f of [0.33, 0.67]) svg.append('line').attr('class', 'grid').attr('x1', 0).attr('x2', W).attr('y1', H * f).attr('y2', H * f)
+          const id = uid()
+          const lg = svg.append('defs').append('linearGradient').attr('id', id).attr('x1', 0).attr('y1', 0).attr('x2', 0).attr('y2', 1)
+          lg.append('stop').attr('offset', 0).attr('stop-color', 'var(--t1)').attr('stop-opacity', 0.15)
+          lg.append('stop').attr('offset', 1).attr('stop-color', 'var(--t1)').attr('stop-opacity', 0)
+          const body = svg.append('g').attr('class', 'spark-body')
+          body.append('path').attr('fill', `url(#${id})`).attr('d', d3.area().x((_, i) => x(i)).y0(H).y1(d => y(d))(vals))
+          body.append('path').attr('class', 'spark-line').attr('d', d3.line().x((_, i) => x(i)).y(d => y(d))(vals))
+          body.append('circle').attr('class', 'spark-end').attr('r', 2.5).attr('cx', x(vals.length - 1)).attr('cy', y(vals.at(-1)))
+          const ind = svg.append('g').attr('class', 'spark-ind').style('display', 'none')
+          const vl = ind.append('line').attr('y1', 2).attr('y2', H - 2)
+          const dot = ind.append('circle').attr('r', 4)
+          setActive = (i) => {
+            if (i == null) { ind.style('display', 'none'); return }
+            ind.style('display', null)
+            vl.attr('x1', x(i)).attr('x2', x(i))
+            dot.attr('cx', x(i)).attr('cy', y(vals[i]))
+          }
+          indexAt = px => clamp(Math.round(x.invert(px)), 0, vals.length - 1)
+        } else {
+          const x = d3.scaleBand(d3.range(vals.length), [0, W]).paddingInner(0.3)
+          const y = d3.scaleLinear([0, max], [H, 2])
+          const bw = x.bandwidth()
+          const bars = svg.selectAll('path').data(vals).join('path')
+            .attr('class', (d, i) => `bar${i === vals.length - 1 ? ' is-last' : ''}${d === 0 ? ' is-zero' : ''}`)
+            .attr('d', (d, i) => d ? roundedTop(x(i), y(d), bw, H - y(d), 2) : roundedTop(x(i), H - 1.5, bw, 1.5, 0))
+          setActive = i => bars.classed('is-active', (_, j) => j === i)
+          indexAt = px => clamp(Math.floor(px / (W / vals.length)), 0, vals.length - 1)
+        }
+      })
+      el.addEventListener('pointermove', (e) => {
+        const i = indexAt(e.clientX - el.getBoundingClientRect().left)
+        setActive(i)
+        if (ro) { ro.textContent = `${plural(vals[i], 'use')} · wk of ${weekLabel(i)}`; ro.classList.add('on') }
+      })
+      el.addEventListener('pointerleave', () => { setActive(null); ro?.classList.remove('on') })
+    }
+    document.querySelectorAll('.spark[data-skill]').forEach(mountSpark)
+
+    // ── B · Popover chart ───────────────────────────────────────────────
+    function rng(seed) {
+      return () => {
+        seed |= 0; seed = seed + 0x6D2B79F5 | 0
+        let t = Math.imul(seed ^ seed >>> 15, 1 | seed)
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t
+        return ((t ^ t >>> 14) >>> 0) / 4294967296
+      }
+    }
+    function gauss(r) { let u = 0; let v = 0; while (!u) u = r(); while (!v) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v) }
+
+    // 112 days ending today (Sun Nov 29) → starts Mon Aug 10, so weeks align Mon–Sun.
+    function makeDays(profile) {
+      const r = rng({ bursty: 11, sparse: 29, steady: 5 }[profile])
+      const days = []
+      for (let i = 0; i < 112; i++) {
+        const t = TODAY - (111 - i) * DAY
+        const dow = new Date(t).getUTCDay()
+        const weekend = dow === 0 || dow === 6
+        let v = 0
+        if (profile === 'bursty') {
+          if (weekend ? r() < 0.35 : r() < 0.86) v = Math.exp(14.6 + gauss(r) * 0.8)
+          if (i >= 57 && i <= 64) v = r() < 0.25 ? Math.exp(13.6 + gauss(r) * 0.5) : 0
+        } else if (profile === 'sparse') {
+          if (r() < (weekend ? 0.14 : 0.4)) v = Math.exp(14.9 + gauss(r) * 1.0)
+        } else {
+          if (!weekend) v = Math.exp(16.2 + gauss(r) * 0.3)
+          else if (r() < 0.45) v = Math.exp(15.1 + gauss(r) * 0.4)
+        }
+        days.push({ t, tokens: Math.round(v) })
+      }
+      const spikes = { bursty: [[23, 86e6], [45, 54e6], [79, 72e6], [94, 39e6], [102, 47e6]], sparse: [[38, 31e6], [88, 24e6]], steady: [] }[profile]
+      for (const [i, v] of spikes) days[i].tokens = Math.round(v * (0.92 + r() * 0.16))
+      for (const d of days) d.sessions = d.tokens ? Math.max(1, Math.round(Math.sqrt(d.tokens / 1e6) * 2.1 * (0.7 + r() * 0.6))) : 0
+      return days
+    }
+    function weeksOf(days) {
+      return d3.range(16).map(k => {
+        const slice = days.slice(k * 7, k * 7 + 7)
+        return { t: slice[0].t, days: slice.length, tokens: d3.sum(slice, d => d.tokens), sessions: d3.sum(slice, d => d.sessions) }
+      })
+    }
+    const peakOf = (arr, key = 'tokens') => arr.reduce((best, d, i) => (d[key] > (best ? arr[best.i][key] : -1) ? { i } : best), null)
+    const dayTip = d => `<div>${plural(d.sessions, 'session')} · ${fmtTokens(d.tokens)} tokens</div><div class="sub">${longDate(d.t)}</div>`
+
+    function svgFor(el, W, H) {
+      el.innerHTML = ''
+      return d3.select(el).append('svg').attr('width', W).attr('height', H).attr('role', 'img')
+    }
+    function areaFill(svg) {
+      const id = uid()
+      const lg = svg.append('defs').append('linearGradient').attr('id', id).attr('x1', 0).attr('y1', 0).attr('x2', 0).attr('y2', 1)
+      for (const [o, op] of [[0, 0.46], [0.62, 0.18], [1, 0.07]]) lg.append('stop').attr('offset', o).attr('stop-color', 'var(--accent)').attr('stop-opacity', op)
+      return `url(#${id})`
+    }
+    function clipTo(svg, W, H) {
+      const id = uid()
+      svg.select('defs').empty() && svg.append('defs')
+      svg.select('defs').append('clipPath').attr('id', id).append('rect').attr('width', W).attr('height', H)
+      return `url(#${id})`
+    }
+    // Crosshair + dot + tooltip over an area/line chart.
+    function crosshair(svg, W, H, { indexAt, xOf, yOf, html }) {
+      const ind = svg.append('g').style('display', 'none').attr('pointer-events', 'none')
+      const vl = ind.append('line').attr('class', 'p-cursor').attr('y1', 0).attr('y2', H)
+      const dot = ind.append('circle').attr('class', 'p-hover-dot').attr('r', 3.5)
+      svg.append('rect').attr('width', W).attr('height', H).attr('fill', 'transparent').style('cursor', 'crosshair')
+        .on('pointermove', (e) => {
+          const i = indexAt(d3.pointer(e)[0])
+          if (i == null) { ind.style('display', 'none'); hideTip(); return }
+          ind.style('display', null)
+          vl.attr('x1', xOf(i)).attr('x2', xOf(i))
+          dot.attr('cx', xOf(i)).attr('cy', yOf(i))
+          showTip(e, html(i))
+        })
+        .on('pointerleave', () => { ind.style('display', 'none'); hideTip() })
+    }
+    function barHover(svg, W, H, bars, { indexAt, html }) {
+      svg.append('rect').attr('width', W).attr('height', H).attr('fill', 'transparent')
+        .on('pointermove', (e) => {
+          const i = indexAt(d3.pointer(e)[0])
+          bars.classed('is-active', (_, j) => j === i)
+          showTip(e, html(i))
+        })
+        .on('pointerleave', () => { bars.classed('is-active', false); hideTip() })
+    }
+
+    const H = 168
+    const TOP = 8
+    const CHARTS = [
+      {
+        id: 'B0', title: 'Daily area, linear axis', flag: 'Current', tag: 'daily',
+        why: '112 daily totals drawn as a natural spline on a linear 0 → max axis, plus 14 empty “future” days on the right.',
+        gains: 'Day-level detail, and the theme stroke and glow tokens apply.',
+        costs: 'The spike days set the scale, so ordinary days flatten to a few pixels. The spline overshoots around spikes, and 11% of the width is empty padding.',
+        foot: days => `peak ${dayLabel(days[peakOf(days).i].t)}`,
+        draw(el, days, W) {
+          const svg = svgFor(el, W, H).attr('aria-label', 'Daily tokens, linear scale')
+          const fill = areaFill(svg)
+          const rows = [...days, ...d3.range(14).map(k => ({ t: days.at(-1).t + (k + 1) * DAY, tokens: null }))]
+          const x = d3.scaleLinear([0, rows.length - 1], [0, W])
+          const y = d3.scaleLinear([0, d3.max(days, d => d.tokens) || 1], [H, TOP])
+          const def = d => d.tokens != null
+          const g = svg.append('g').attr('clip-path', clipTo(svg, W, H))
+          g.append('path').attr('fill', fill).attr('d', d3.area().defined(def).x((_, i) => x(i)).y0(y(0)).y1(d => y(d.tokens)).curve(d3.curveNatural)(rows))
+          g.append('path').attr('class', 'p-line').attr('d', d3.line().defined(def).x((_, i) => x(i)).y(d => y(d.tokens)).curve(d3.curveNatural)(rows))
+          const p = peakOf(days).i
+          svg.append('circle').attr('class', 'p-peak').attr('r', 3).attr('cx', x(p)).attr('cy', y(days[p].tokens))
+          crosshair(svg, W, H, { indexAt: px => { const i = Math.round(x.invert(px)); return i < days.length ? clamp(i, 0, days.length - 1) : null }, xOf: x, yOf: i => y(days[i].tokens), html: i => dayTip(days[i]) })
+        },
+      },
+      {
+        id: 'B1', title: 'Weekly bars', tag: 'weekly', flag: 'My pick',
+        why: 'Sums each Mon–Sun week: 16 bars instead of 112 points. The peak week is labeled, and an in-progress week renders lighter.',
+        gains: 'Low days fold into their week, so the noisy floor disappears. The scale stays linear and honest, and the bars line up with the heatmap’s week columns.',
+        costs: 'Day resolution is gone (the heatmap view still has it). One giant day can still make its week tower over the rest.',
+        foot: days => { const w = weeksOf(days); return `peak wk of ${shortDate(w[peakOf(w).i].t)}` },
+        draw(el, days, W) {
+          const weeks = weeksOf(days)
+          const svg = svgFor(el, W, H).attr('aria-label', 'Weekly tokens')
+          const x = d3.scaleBand(d3.range(weeks.length), [0, W]).paddingInner(0.24).paddingOuter(0.1)
+          const max = d3.max(weeks, w => w.tokens) || 1
+          const y = d3.scaleLinear([0, max], [H, TOP + 16])
+          const p = peakOf(weeks).i
+          const bw = x.bandwidth()
+          svg.append('line').attr('x1', 0).attr('x2', W).attr('y1', H - 0.5).attr('y2', H - 0.5).attr('stroke', 'var(--line-subtle)')
+          const bars = svg.selectAll('path.p-bar').data(weeks).join('path')
+            .attr('class', (w, i) => `p-bar${i === p ? ' is-peak' : ''}${w.tokens === 0 ? ' is-zero' : ''}`)
+            .attr('opacity', w => w.days < 7 ? 0.28 : null)
+            .attr('d', (w, i) => w.tokens ? roundedTop(x(i), y(w.tokens), bw, H - y(w.tokens), 4) : roundedTop(x(i), H - 2, bw, 2, 0))
+          svg.append('text').attr('class', 'p-label').attr('text-anchor', 'middle').attr('x', x(p) + bw / 2).attr('y', y(weeks[p].tokens) - 6).text(fmtTokens(weeks[p].tokens))
+          barHover(svg, W, H, bars, {
+            indexAt: px => clamp(Math.floor(px / (W / weeks.length)), 0, weeks.length - 1),
+            html: i => `<div>${plural(weeks[i].sessions, 'session')} · ${fmtTokens(weeks[i].tokens)} tokens</div><div class="sub">Week of ${longDate(weeks[i].t)}${weeks[i].days < 7 ? ' · in progress' : ''}</div>`,
+          })
+        },
+      },
+      {
+        id: 'B2', title: '7-day smoothed trend', tag: 'smoothed',
+        why: 'Same area look and theme tokens, but each point is a centered 7-day weighted mean (1-2-3-4-3-2-1). A monotone curve replaces the natural spline, so nothing overshoots.',
+        gains: 'The smallest code change: keep the Recharts area and transform the data. The trend reads smoothly, and the glow and gradient theming carry over.',
+        costs: 'A spike spreads into a week-wide hill that still sets the scale, and the value under the cursor is an average, which the tooltip has to explain.',
+        foot: (days) => { const avg = rolling(days); const i = d3.maxIndex(avg); return `peak trend ${shortDate(days[i].t)}` },
+        draw(el, days, W) {
+          const avg = rolling(days)
+          const svg = svgFor(el, W, H).attr('aria-label', 'Tokens, 7-day smoothed')
+          const fill = areaFill(svg)
+          const x = d3.scaleLinear([0, days.length - 1], [0, W])
+          const y = d3.scaleLinear([0, (d3.max(avg) || 1) * 1.04], [H, TOP])
+          svg.append('path').attr('fill', fill).attr('d', d3.area().x((_, i) => x(i)).y0(H).y1(d => y(d)).curve(d3.curveMonotoneX)(avg))
+          svg.append('path').attr('class', 'p-line').attr('d', d3.line().x((_, i) => x(i)).y(d => y(d)).curve(d3.curveMonotoneX)(avg))
+          const p = d3.maxIndex(avg)
+          svg.append('circle').attr('class', 'p-peak').attr('r', 3).attr('cx', x(p)).attr('cy', y(avg[p]))
+          svg.append('text').attr('class', 'p-label quiet').attr('x', W - 4).attr('y', TOP + 6).attr('text-anchor', 'end').text('7-DAY SMOOTHED')
+          crosshair(svg, W, H, {
+            indexAt: px => clamp(Math.round(x.invert(px)), 0, days.length - 1), xOf: x, yOf: i => y(avg[i]),
+            html: i => `<div>~${fmtTokens(avg[i])}/day · smoothed</div><div class="sub">${longDate(days[i].t)} · that day ${fmtTokens(days[i].tokens)}</div>`,
+          })
+        },
+      },
+      {
+        id: 'B3', title: 'Capped daily columns', tag: 'daily · capped',
+        why: 'Daily bars on a scale capped at 4 × the 75th-percentile active day. Bars above the cap get a break notch, and only the biggest one is labeled.',
+        gains: 'Day resolution stays, and ordinary days become readable. Outliers stay visible and are clearly marked as off-scale. The cap only activates when spikes exist (try Steady).',
+        costs: 'Bars above the cap are not to scale, which is flagged but still a convention to learn. 112 thin bars look busier than B1 or B2.',
+        foot: days => `peak ${dayLabel(days[peakOf(days).i].t)}`,
+        draw(el, days, W) {
+          const svg = svgFor(el, W, H).attr('aria-label', 'Daily tokens, capped scale')
+          const active = days.map(d => d.tokens).filter(Boolean).sort(d3.ascending)
+          const max = d3.max(active) || 1
+          let cap = (d3.quantile(active, 0.75) || max) * 4
+          const capped = cap < max
+          if (!capped) cap = max
+          const capY = TOP + 14
+          const y = d3.scaleLinear([0, cap], [H, capY])
+          const pitch = W / days.length
+          const bw = Math.max(1.2, pitch - 1.1)
+          if (capped) {
+            svg.append('line').attr('class', 'p-cap').attr('x1', 0).attr('x2', W).attr('y1', capY - 0.5).attr('y2', capY - 0.5)
+          }
+          const bars = svg.selectAll('rect.p-bar').data(days).join('rect')
+            .attr('class', d => `p-bar${!d.tokens ? ' is-zero' : ''}${d.tokens > cap ? ' is-over' : ''}`)
+            .attr('x', (_, i) => i * pitch + (pitch - bw) / 2).attr('width', bw)
+            .attr('y', d => !d.tokens ? H - 1 : d.tokens > cap ? capY - 6 : y(d.tokens))
+            .attr('height', d => !d.tokens ? 1 : d.tokens > cap ? H - capY + 6 : H - y(d.tokens))
+          // Break notch on off-scale bars.
+          svg.selectAll('rect.p-notch').data(days.map((d, i) => ({ d, i })).filter(o => o.d.tokens > cap)).join('rect')
+            .attr('class', 'p-notch').attr('x', o => o.i * pitch - 0.5).attr('width', pitch + 1).attr('y', capY + 2).attr('height', 1.5)
+          if (capped) {
+            const p = peakOf(days).i
+            const lx = clamp(p * pitch + pitch / 2, 16, W - 16)
+            svg.append('text').attr('class', 'p-label').attr('text-anchor', 'middle').attr('x', lx).attr('y', capY - 10).text(`↑ ${fmtTokens(days[p].tokens)}`)
+            const right = lx < W / 2
+            svg.append('text').attr('class', 'p-label quiet').attr('text-anchor', right ? 'end' : 'start').attr('x', right ? W - 2 : 2).attr('y', capY - 4).text(`${fmtTokens(cap)} cap`)
+          }
+          barHover(svg, W, H, bars, {
+            indexAt: px => clamp(Math.floor(px / pitch), 0, days.length - 1),
+            html: i => dayTip(days[i]) + (days[i].tokens > cap ? '<div class="sub">above cap · not to scale</div>' : ''),
+          })
+        },
+      },
+      {
+        id: 'B4', title: 'Square-root scale', tag: 'daily · √',
+        why: 'The current daily area with a √ y-axis and a monotone curve, without the future padding.',
+        gains: 'A one-line scale change that lifts low days off the floor while keeping the area look.',
+        costs: 'Heights stop being proportional: a day with 4× the tokens draws only 2× as tall. On an unlabeled sparkline almost nobody notices, so it quietly misleads.',
+        foot: days => `peak ${dayLabel(days[peakOf(days).i].t)}`,
+        draw(el, days, W) {
+          const svg = svgFor(el, W, H).attr('aria-label', 'Daily tokens, square-root scale')
+          const fill = areaFill(svg)
+          const x = d3.scaleLinear([0, days.length - 1], [0, W])
+          const y = d3.scaleSqrt([0, d3.max(days, d => d.tokens) || 1], [H, TOP])
+          svg.append('path').attr('fill', fill).attr('d', d3.area().x((_, i) => x(i)).y0(H).y1(d => y(d.tokens)).curve(d3.curveMonotoneX)(days))
+          svg.append('path').attr('class', 'p-line').attr('d', d3.line().x((_, i) => x(i)).y(d => y(d.tokens)).curve(d3.curveMonotoneX)(days))
+          const p = peakOf(days).i
+          svg.append('circle').attr('class', 'p-peak').attr('r', 3).attr('cx', x(p)).attr('cy', y(days[p].tokens))
+          svg.append('text').attr('class', 'p-label quiet').attr('x', W - 4).attr('y', TOP + 6).attr('text-anchor', 'end').text('√ SCALE')
+          crosshair(svg, W, H, { indexAt: px => clamp(Math.round(x.invert(px)), 0, days.length - 1), xOf: x, yOf: i => y(days[i].tokens), html: i => dayTip(days[i]) })
+        },
+      },
+    ]
+    // Centered 7-day triangular kernel; weights renormalize at the edges.
+    function rolling(days) {
+      const w = [1, 2, 3, 4, 3, 2, 1]
+      return days.map((_, i) => {
+        let sum = 0
+        let wt = 0
+        for (let k = -3; k <= 3; k++) {
+          const d = days[i + k]
+          if (d) { sum += d.tokens * w[k + 3]; wt += w[k + 3] }
+        }
+        return sum / wt
+      })
+    }
+
+    const popRoot = document.getElementById('pop-variants')
+    popRoot.innerHTML = CHARTS.map(c => `
+      <article class="pop-cell" data-chart="${c.id}">
+        ${variantHead(c)}
+        <div class="pop">
+          <div class="pop-head"><span class="pop-title">Activity</span><span class="pop-tag">${c.tag}</span></div>
+          <div class="pop-chart"></div>
+          <div class="kpis">
+            <div><span class="kpi-v" data-k="tokens">—</span><span class="kpi-l">Tokens</span></div>
+            <div><span class="kpi-v" data-k="sessions">—</span><span class="kpi-l">Sessions</span></div>
+            <div><span class="kpi-v peak" data-k="peak">—</span><span class="kpi-l">Peak</span></div>
+          </div>
+          <div class="pop-foot"><span data-k="foot"></span><span class="open">Open OhMyC →</span></div>
+        </div>
+      </article>`).join('')
+
+    const state = { profile: 'bursty', days: makeDays('bursty') }
+    const redraws = []
+    for (const c of CHARTS) {
+      const cell = popRoot.querySelector(`[data-chart="${c.id}"]`)
+      const chartEl = cell.querySelector('.pop-chart')
+      const fill = () => {
+        const days = state.days
+        cell.querySelector('[data-k="tokens"]').textContent = fmtTokens(d3.sum(days, d => d.tokens))
+        cell.querySelector('[data-k="sessions"]').textContent = numberFmt.format(d3.sum(days, d => d.sessions))
+        cell.querySelector('[data-k="peak"]').textContent = fmtTokens(d3.max(days, d => d.tokens))
+        cell.querySelector('[data-k="foot"]').textContent = c.foot(days)
+      }
+      const redraw = responsive(chartEl, W => c.draw(chartEl, state.days, W))
+      fill()
+      redraws.push(() => { fill(); redraw() })
+    }
+
+    function diagnose() {
+      const days = state.days
+      const max = d3.max(days, d => d.tokens)
+      const median = d3.median(days.filter(d => d.tokens), d => d.tokens)
+      const low = days.filter(d => d.tokens < max * 0.1).length
+      const idle = days.filter(d => !d.tokens).length
+      const px = Math.round((median / max) * (H - TOP))
+      document.getElementById('diagnosis').innerHTML =
+        `<strong>Why B0 looks flat:</strong> <span class="num">${low}</span> of <span class="num">112</span> days are below 10% of the peak day (<span class="num">${fmtTokens(max)}</span>), and <span class="num">${idle}</span> are idle. `
+        + `A median active day (<span class="num">${fmtTokens(median)}</span>) draws <span class="num">${px}px</span> tall in a <span class="num">${H - TOP}px</span> plot, so the shape you see is really only the spikes.`
+    }
+    diagnose()
+
+    document.querySelectorAll('[data-profile]').forEach(btn => btn.addEventListener('click', () => {
+      state.profile = btn.dataset.profile
+      state.days = makeDays(state.profile)
+      document.querySelectorAll('[data-profile]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)))
+      diagnose()
+      redraws.forEach(fn => fn())
+    }))
+  })()
+  </script>
+</body>
+</html>

@@ -11,7 +11,11 @@ import { renderWithProviders } from '../../test/render-with-providers'
 import { QuotaView } from '@/components/quota/quota-view'
 import { __setTransportForTests } from '@/lib/transport'
 import { resetMock, setMockHandler } from '@/lib/transport/mock'
-import { quotaSnapshots, quotaSnapshotsLoggedOut } from '@/stories/fixtures/quota'
+import {
+  quotaSnapshots,
+  quotaSnapshotsDisabled,
+  quotaSnapshotsLoggedOut,
+} from '@/stories/fixtures/quota'
 
 describe('QuotaView', () => {
   beforeEach(() => {
@@ -40,9 +44,9 @@ describe('QuotaView', () => {
     expect(screen.getByText('grok')).toBeInTheDocument()
     expect(screen.getByText('gemini')).toBeInTheDocument()
 
-    // provenance markers render only on ok cards: one official (OpenCode Go),
-    // the other five healthy providers experimental; state cards show badges.
-    expect(screen.getByText('official')).toBeInTheDocument()
+    // provenance markers render only on ok cards: two official sources
+    // (OpenCode Go and Antigravity), five healthy providers experimental.
+    expect(screen.getAllByText('official')).toHaveLength(2)
     expect(screen.getAllByText('experimental')).toHaveLength(5)
 
     // header meta + legend.
@@ -50,10 +54,9 @@ describe('QuotaView', () => {
     expect(screen.getByText('pace = time elapsed')).toBeInTheDocument()
 
     // pressure band: big number = avg of billing windows (Claude WK 61,
-    // Codex WK 47, Cursor MO 53, Kimi MO 22, OpenCode MO 1, GLM WK 98 → 47),
-    // bar caption = peak with its owner (GLM WK 98; the mcp counter is
-    // model-tagged and never aggregates).
-    expect(screen.getByText('47%', { selector: '.font-display' })).toBeInTheDocument()
+    // Codex WK 47, Cursor MO 53, Kimi MO 22, OpenCode MO 1, GLM WK 98,
+    // Antigravity WK 22 → about 43), with GLM WK 98 as the peak.
+    expect(screen.getByText('43%', { selector: '.font-display' })).toBeInTheDocument()
     expect(screen.getByText(/avg across \d+ CLIs/i)).toBeInTheDocument()
     expect(screen.getByText(/PEAK 98% · GLM WEEK/)).toBeInTheDocument()
   })
@@ -63,7 +66,7 @@ describe('QuotaView', () => {
     renderWithProviders(<QuotaView />)
 
     await waitFor(() => expect(screen.getByText(/sign in to a CLI to see its quota/)).toBeInTheDocument())
-    expect(screen.getAllByText('not logged in')).toHaveLength(8)
+    expect(screen.getAllByText('not logged in')).toHaveLength(9)
   })
 
   it('quota.refresh re-fetches and replaces the snapshots', async () => {
@@ -75,7 +78,7 @@ describe('QuotaView', () => {
     })
     renderWithProviders(<QuotaView />)
 
-    await waitFor(() => expect(screen.getAllByText('not logged in')).toHaveLength(8))
+    await waitFor(() => expect(screen.getAllByText('not logged in')).toHaveLength(9))
     screen.getByRole('button', { name: /refresh/i }).click()
     await waitFor(() => expect(screen.getByText('OpenCode Go')).toBeInTheDocument())
   })
@@ -94,5 +97,14 @@ describe('QuotaView', () => {
     setMockHandler('quota.refresh', async () => quotaSnapshots())
     screen.getByRole('button', { name: /refresh/i }).click()
     await waitFor(() => expect(screen.queryByText(/Couldn’t load quota snapshots/)).not.toBeInTheDocument())
+  })
+
+  it('renders disabled providers as polling-off cards with a settings hint', async () => {
+    setMockHandler('quota.list', async () => quotaSnapshotsDisabled())
+    renderWithProviders(<QuotaView />)
+
+    await waitFor(() => expect(screen.getAllByText('Polling disabled').length).toBeGreaterThan(0))
+    expect(screen.getAllByText('Polling disabled')).toHaveLength(9)
+    expect(screen.getAllByText(/Enable it in Settings/).length).toBeGreaterThan(0)
   })
 })

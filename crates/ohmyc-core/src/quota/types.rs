@@ -4,7 +4,7 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum QuotaProvider {
     Claude,
@@ -18,11 +18,12 @@ pub enum QuotaProvider {
     OpenCodeGo,
     /// Zhipu GLM Coding Plan (Z.ai international / bigmodel.cn China).
     Glm,
+    Antigravity,
 }
 
 impl QuotaProvider {
     /// Fixed registry order: the order `fetch_all` returns snapshots in.
-    pub const ALL: [QuotaProvider; 8] = [
+    pub const ALL: [QuotaProvider; 9] = [
         QuotaProvider::Claude,
         QuotaProvider::Codex,
         QuotaProvider::Cursor,
@@ -31,6 +32,7 @@ impl QuotaProvider {
         QuotaProvider::Kimi,
         QuotaProvider::OpenCodeGo,
         QuotaProvider::Glm,
+        QuotaProvider::Antigravity,
     ];
 }
 
@@ -83,6 +85,9 @@ pub enum SnapshotStatus {
     Ok,
     /// No credential found on this machine.
     NotLoggedIn,
+    /// Polling is switched off in settings (master or per-provider); the
+    /// provider is never contacted.
+    Disabled,
     /// Credential exists but is expired; opening the official CLI once
     /// refreshes it (we never refresh tokens ourselves).
     TokenExpired,
@@ -145,9 +150,8 @@ impl UsageSnapshot {
             windows,
             meters,
             identity,
-            // Every provider here talks to an undocumented endpoint; the enum
-            // variants exist so a future official API (or a local-estimate
-            // fallback) can be marked honestly.
+            // Providers using documented first-party APIs override this to
+            // OfficialEndpoint after constructing their snapshot.
             provenance: Provenance::Experimental,
             fetched_at: Utc::now(),
         }
@@ -249,6 +253,7 @@ mod tests {
     fn provider_serializes_to_frontend_contract_names() {
         assert_eq!(serde_json::to_value(QuotaProvider::Claude).unwrap(), "claude");
         assert_eq!(serde_json::to_value(QuotaProvider::OpenCodeGo).unwrap(), "opencodeGo");
+        assert_eq!(serde_json::to_value(QuotaProvider::Antigravity).unwrap(), "antigravity");
         assert_eq!(
             serde_json::from_value::<QuotaProvider>(serde_json::json!("opencodeGo")).unwrap(),
             QuotaProvider::OpenCodeGo

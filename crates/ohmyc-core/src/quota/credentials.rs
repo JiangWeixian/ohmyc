@@ -1,4 +1,4 @@
-//! Read-only credential resolution for the six quota providers.
+//! Read-only credential resolution for the quota providers.
 //!
 //! Hard rules:
 //! - **Never refresh or write back tokens.** Grok and Kimi rotate refresh
@@ -68,6 +68,12 @@ fn non_empty_str(value: Option<&Value>) -> Option<String> {
         .map(ToOwned::to_owned)
 }
 
+fn env_string(name: &str) -> Option<String> {
+    std::env::var(name)
+        .ok()
+        .and_then(|value| non_empty_str(Some(&Value::String(value))))
+}
+
 /// `now + margin >= expires` → treat as expired.
 fn epoch_expired(expires_epoch_seconds: f64, margin_seconds: i64) -> bool {
     let now = Utc::now().timestamp() as f64;
@@ -103,18 +109,23 @@ fn normalize_epoch_seconds(v: f64) -> f64 {
     }
 }
 
-/// Run a command with a hard timeout. Polls `try_wait` so a timeout kill
-/// targets the actual child handle — a pid-based kill could hit a recycled
-/// pid. Stdout drains on a reader thread (joined before return, never
-/// leaked) so a chatty child can't deadlock against a full pipe; stored
-/// output truncates at 64 KiB — our helpers (security, cursor-agent status)
-/// emit a few hundred bytes.
+/// Run a command with a hard timeout. Unix children get their own process
+/// group so timeout also reaches descendants. Stdout drains on a reader
+/// thread, but receiving the result is bounded even if a detached descendant
+/// keeps the pipe open. Stored output truncates at 64 KiB.
 fn run_with_timeout(mut command: Command, timeout: Duration) -> Option<Output> {
     const MAX_STDOUT: usize = 64 * 1024;
+    const READ_RESULT_TIMEOUT: Duration = Duration::from_millis(100);
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        command.process_group(0);
+    }
     command.stdout(Stdio::piped()).stderr(Stdio::null());
     let mut child = command.spawn().ok()?;
     let mut pipe = child.stdout.take()?;
-    let reader = std::thread::spawn(move || {
+    let (sender, receiver) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
         use std::io::Read as _;
         let mut kept = Vec::new();
         let mut buf = [0u8; 8192];
@@ -129,7 +140,7 @@ fn run_with_timeout(mut command: Command, timeout: Duration) -> Option<Output> {
                 }
             }
         }
-        kept
+        let _ = sender.send(kept);
     });
     let deadline = std::time::Instant::now() + timeout;
     let status = loop {
@@ -139,19 +150,33 @@ fn run_with_timeout(mut command: Command, timeout: Duration) -> Option<Output> {
                 std::thread::sleep(Duration::from_millis(10));
             }
             _ => {
-                let _ = child.kill();
+                kill_process_group(&mut child);
                 let _ = child.wait();
-                let _ = reader.join();
+                let _ = receiver.recv_timeout(READ_RESULT_TIMEOUT);
                 return None;
             }
         }
     };
-    let stdout = reader.join().unwrap_or_default();
+    let stdout = receiver.recv_timeout(READ_RESULT_TIMEOUT).unwrap_or_default();
     Some(Output {
         status,
         stdout,
         stderr: Vec::new(),
     })
+}
+
+#[cfg(unix)]
+fn kill_process_group(child: &mut std::process::Child) {
+    let group = child.id().to_string();
+    let _ = Command::new("/bin/kill")
+        .args(["-TERM", "--", &format!("-{group}")])
+        .status();
+    let _ = child.kill();
+}
+
+#[cfg(not(unix))]
+fn kill_process_group(child: &mut std::process::Child) {
+    let _ = child.kill();
 }
 
 fn find_on_path(names: &[&str]) -> Option<PathBuf> {
@@ -250,6 +275,110 @@ fn claude_keychain_blob() -> Option<String> {
     {
         None
     }
+}
+
+// ---------------------------------------------------------------------------
+// Antigravity CLI (`agy`)
+//
+// No credential files are read. The official CLI owns authentication and the
+// quota request. An explicit path is authoritative; automatic discovery uses
+// PATH and the standard per-user/Homebrew locations.
+// ---------------------------------------------------------------------------
+
+pub fn antigravity_cli() -> Option<PathBuf> {
+    if let Some(path) = env_path("ANTIGRAVITY_CLI_PATH") {
+        return executable_file(&path).then_some(path);
+    }
+    find_on_path(&["agy"]).or_else(|| {
+        [
+            home_join(".local/bin/agy"),
+            Some(PathBuf::from("/opt/homebrew/bin/agy")),
+            Some(PathBuf::from("/usr/local/bin/agy")),
+        ]
+        .into_iter()
+        .flatten()
+        .find(|path| executable_file(path))
+    })
+}
+
+fn executable_file(path: &std::path::Path) -> bool {
+    let Ok(metadata) = std::fs::metadata(path) else {
+        return false;
+    };
+    if !metadata.is_file() {
+        return false;
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        metadata.permissions().mode() & 0o111 != 0
+    }
+    #[cfg(not(unix))]
+    {
+        true
+    }
+}
+
+pub fn run_antigravity_cli(binary: &std::path::Path, args: &[&str], timeout: Duration) -> Option<Output> {
+    let working = tempfile::tempdir().ok()?;
+    let mut command = Command::new(binary);
+    command
+        .args(args)
+        .current_dir(working.path())
+        .env("AGY_CLI_DISABLE_AUTO_UPDATE", "true")
+        .env("BROWSER", "ohmyc-disabled-browser");
+    run_with_timeout(command, timeout)
+}
+
+// ---------------------------------------------------------------------------
+// CC Host for Claude Code
+//
+// Claude Code's process environment wins over `<claude_home>/settings.json`.
+// Automatic detection is restricted to HTTPS cchost.ai hosts so other
+// Anthropic-compatible relays are never sent an unexpected `/v1/usage` request.
+// The OHMYC pair also supports an explicitly configured HTTPS-compatible host.
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CchostCredential {
+    pub base_url: String,
+    pub api_key: String,
+}
+
+pub fn cchost() -> Option<CchostCredential> {
+    if let (Some(base_url), Some(api_key)) = (
+        env_string("OHMYC_QUOTA_CCHOST_BASE_URL"),
+        env_string("OHMYC_QUOTA_CCHOST_API_KEY"),
+    ) {
+        if cfg!(any(test, debug_assertions)) || base_url.starts_with("https://") {
+            return Some(CchostCredential { base_url, api_key });
+        }
+    }
+
+    let settings = claude_home().and_then(|home| read_json(&home.join("settings.json")));
+    let settings_env = settings.as_ref().and_then(|json| json.get("env"));
+    let base_url = env_string("ANTHROPIC_BASE_URL")
+        .or_else(|| non_empty_str(settings_env.and_then(|env| env.get("ANTHROPIC_BASE_URL"))))?;
+    if !is_cchost_url(&base_url) {
+        return None;
+    }
+    let api_key = env_string("ANTHROPIC_AUTH_TOKEN")
+        .or_else(|| env_string("ANTHROPIC_API_KEY"))
+        .or_else(|| non_empty_str(settings_env.and_then(|env| env.get("ANTHROPIC_AUTH_TOKEN"))))
+        .or_else(|| non_empty_str(settings_env.and_then(|env| env.get("ANTHROPIC_API_KEY"))))?;
+    Some(CchostCredential { base_url, api_key })
+}
+
+fn is_cchost_url(base_url: &str) -> bool {
+    let Some(authority) = base_url
+        .trim()
+        .strip_prefix("https://")
+        .and_then(|rest| rest.split('/').next())
+    else {
+        return false;
+    };
+    let host = authority.split(':').next().unwrap_or("").trim_end_matches('.');
+    host.eq_ignore_ascii_case("cchost.ai") || host.to_ascii_lowercase().ends_with(".cchost.ai")
 }
 
 // ---------------------------------------------------------------------------
@@ -591,34 +720,158 @@ pub fn kimi() -> CredentialOutcome {
 // ---------------------------------------------------------------------------
 // OpenCode Go (opencode's subscription product)
 //
-// Chain: env `OPENCODE_API_KEY` → `<opencode data home>/auth.json`, where the
-// data home is `OHMYC_QUOTA_OPENCODE_HOME` → `$XDG_DATA_HOME/opencode` →
-// `~/.local/share/opencode`. Note this is the XDG **data** home, distinct
-// from `crate::providers::paths::opencode_home` (the XDG **config** home).
-// Entries look like `{"opencode-go": {"type": "api", "key": "..."}}`; Go and
-// Zen share one key, so `opencode-go` is preferred with an `opencode`
-// fallback. There is no expiry field → no precheck; a dead key surfaces as
-// 401 → TokenExpired at fetch time.
+// Chain: env `OPENCODE_API_KEY` → v2's `<opencode data home>/opencode.db`
+// `credential` table → v1's `auth.json`. The data home is
+// `OHMYC_QUOTA_OPENCODE_HOME` → `$XDG_DATA_HOME/opencode` →
+// `~/.local/share/opencode`; `OPENCODE_DB` can select another database.
+// Note this is the XDG **data** home, distinct from
+// `crate::providers::paths::opencode_home` (the XDG **config** home).
+//
+// V2 activates one `opencode-go` or generic `opencode` credential. OAuth
+// carries an access token, millisecond expiry and workspace metadata. Once a
+// modern credential table exists, stale legacy keys must never be resurrected.
+// Reads are read-only; renewal remains the official CLI's responsibility.
 // ---------------------------------------------------------------------------
 
-pub fn opencode_go() -> CredentialOutcome {
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OpenCodeGoCredential {
+    pub token: String,
+    pub workspace_id: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum OpenCodeGoOutcome {
+    Credential(OpenCodeGoCredential),
+    NotLoggedIn,
+    Expired,
+    Error,
+}
+
+pub fn opencode_go() -> OpenCodeGoOutcome {
     if let Ok(key) = std::env::var("OPENCODE_API_KEY") {
         if let Some(key) = non_empty_str(Some(&Value::String(key))) {
-            return CredentialOutcome::Token(key);
+            return OpenCodeGoOutcome::Credential(OpenCodeGoCredential {
+                token: key,
+                workspace_id: None,
+            });
         }
     }
-    let Some(path) = opencode_data_home().map(|h| h.join("auth.json")) else {
-        return CredentialOutcome::NotLoggedIn;
+    let Some(data_home) = opencode_data_home() else {
+        return OpenCodeGoOutcome::NotLoggedIn;
     };
-    let Some(json) = read_json(&path) else {
-        return CredentialOutcome::NotLoggedIn;
+    if let Some(outcome) = opencode_go_from_modern_db(&data_home) {
+        return outcome;
+    }
+    opencode_go_from_legacy_json(&data_home)
+}
+
+fn opencode_database_path(data_home: &std::path::Path) -> Option<PathBuf> {
+    match std::env::var("OPENCODE_DB").ok().filter(|v| !v.trim().is_empty()) {
+        Some(filename) if filename == ":memory:" => None,
+        Some(filename) => {
+            let path = PathBuf::from(filename);
+            Some(if path.is_absolute() { path } else { data_home.join(path) })
+        }
+        None => Some(data_home.join("opencode.db")),
+    }
+}
+
+fn opencode_go_from_modern_db(data_home: &std::path::Path) -> Option<OpenCodeGoOutcome> {
+    if std::env::var("OPENCODE_DB").is_ok_and(|v| v == ":memory:") {
+        return Some(OpenCodeGoOutcome::NotLoggedIn);
+    }
+    let database = opencode_database_path(data_home)?;
+    if !database.is_file() {
+        return None;
+    }
+    match read_opencode_go_database(&database) {
+        Ok(outcome) => outcome,
+        Err(()) => Some(OpenCodeGoOutcome::Error),
+    }
+}
+
+/// `Ok(None)` means an older database without the v2 credential table; only
+/// that case may fall back to legacy auth.json.
+fn read_opencode_go_database(database: &std::path::Path) -> Result<Option<OpenCodeGoOutcome>, ()> {
+    let conn =
+        rusqlite::Connection::open_with_flags(database, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(|_| ())?;
+    conn.busy_timeout(Duration::from_millis(250)).map_err(|_| ())?;
+    let has_credential_table: bool = conn
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'credential')",
+            [],
+            |row| row.get(0),
+        )
+        .map_err(|_| ())?;
+    if !has_credential_table {
+        return Ok(None);
+    }
+    let mut statement = conn
+        .prepare(
+            "SELECT integration_id, value FROM credential \
+             WHERE active = 1 AND integration_id IN ('opencode-go', 'opencode')",
+        )
+        .map_err(|_| ())?;
+    let rows = statement
+        .query_map([], |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)))
+        .map_err(|_| ())?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|_| ())?;
+    if rows.is_empty() {
+        return Ok(Some(OpenCodeGoOutcome::NotLoggedIn));
+    }
+    let selected_integration = if rows.iter().any(|(id, _)| id == "opencode-go") {
+        "opencode-go"
+    } else {
+        "opencode"
+    };
+    let mut selected = rows.into_iter().filter(|(id, _)| id == selected_integration);
+    let Some((_, value)) = selected.next() else {
+        return Ok(Some(OpenCodeGoOutcome::NotLoggedIn));
+    };
+    if selected.next().is_some() {
+        return Ok(Some(OpenCodeGoOutcome::Error));
+    }
+    Ok(Some(parse_opencode_go_credential(&value)))
+}
+
+fn parse_opencode_go_credential(value: &str) -> OpenCodeGoOutcome {
+    let Some(json) = serde_json::from_str::<Value>(value).ok() else {
+        return OpenCodeGoOutcome::Expired;
+    };
+    let workspace_id = non_empty_str(json.get("configuration").and_then(|metadata| metadata.get("orgID")))
+        .or_else(|| non_empty_str(json.get("metadata").and_then(|metadata| metadata.get("orgID"))));
+    let token = match json.get("type").and_then(Value::as_str) {
+        Some("key") => non_empty_str(json.get("key")),
+        Some("oauth") => {
+            match json.get("expires").and_then(Value::as_f64) {
+                Some(0.0) => {}
+                Some(expires) if expires > 0.0 && !epoch_millis_expired(expires) => {}
+                _ => return OpenCodeGoOutcome::Expired,
+            }
+            non_empty_str(json.get("access"))
+        }
+        _ => return OpenCodeGoOutcome::Expired,
+    };
+    match token {
+        Some(token) => OpenCodeGoOutcome::Credential(OpenCodeGoCredential { token, workspace_id }),
+        None => OpenCodeGoOutcome::Expired,
+    }
+}
+
+fn opencode_go_from_legacy_json(data_home: &std::path::Path) -> OpenCodeGoOutcome {
+    let Some(json) = read_json(&data_home.join("auth.json")) else {
+        return OpenCodeGoOutcome::NotLoggedIn;
     };
     let key = ["opencode-go", "opencode"]
         .iter()
         .find_map(|name| non_empty_str(json.get(*name).and_then(|entry| entry.get("key"))));
     match key {
-        Some(key) => CredentialOutcome::Token(key),
-        None => CredentialOutcome::NotLoggedIn,
+        Some(token) => OpenCodeGoOutcome::Credential(OpenCodeGoCredential {
+            token,
+            workspace_id: None,
+        }),
+        None => OpenCodeGoOutcome::NotLoggedIn,
     }
 }
 
@@ -811,6 +1064,70 @@ mod tests {
         let _home = EnvGuard::set("OHMYC_QUOTA_CLAUDE_HOME", home.path().to_str().unwrap());
         let _token = EnvGuard::unset("CLAUDE_CODE_OAUTH_TOKEN");
         assert_eq!(claude(), CredentialOutcome::NotLoggedIn);
+    }
+
+    fn cchost_env(home: &tempfile::TempDir) -> Vec<EnvGuard> {
+        vec![
+            EnvGuard::set("OHMYC_QUOTA_CLAUDE_HOME", home.path().to_str().unwrap()),
+            EnvGuard::unset("OHMYC_QUOTA_CCHOST_BASE_URL"),
+            EnvGuard::unset("OHMYC_QUOTA_CCHOST_API_KEY"),
+            EnvGuard::unset("ANTHROPIC_BASE_URL"),
+            EnvGuard::unset("ANTHROPIC_AUTH_TOKEN"),
+            EnvGuard::unset("ANTHROPIC_API_KEY"),
+        ]
+    }
+
+    #[test]
+    fn cchost_reads_claude_settings_env() {
+        let _lock = ENV_LOCK.lock().unwrap();
+        let home = tempfile::tempdir().unwrap();
+        let _env = cchost_env(&home);
+        write_file(
+            home.path(),
+            "settings.json",
+            r#"{"env":{"ANTHROPIC_BASE_URL":"https://cchost.ai","ANTHROPIC_AUTH_TOKEN":"cc-from-settings"}}"#,
+        );
+        assert_eq!(
+            cchost(),
+            Some(CchostCredential {
+                base_url: "https://cchost.ai".to_string(),
+                api_key: "cc-from-settings".to_string(),
+            })
+        );
+    }
+
+    #[test]
+    fn cchost_process_env_wins_over_settings() {
+        let _lock = ENV_LOCK.lock().unwrap();
+        let home = tempfile::tempdir().unwrap();
+        let _env = cchost_env(&home);
+        write_file(
+            home.path(),
+            "settings.json",
+            r#"{"env":{"ANTHROPIC_BASE_URL":"https://cchost.ai","ANTHROPIC_AUTH_TOKEN":"from-settings"}}"#,
+        );
+        let _base = EnvGuard::set("ANTHROPIC_BASE_URL", "https://api.cchost.ai/custom");
+        let _token = EnvGuard::set("ANTHROPIC_AUTH_TOKEN", "cc-from-env");
+        assert_eq!(
+            cchost(),
+            Some(CchostCredential {
+                base_url: "https://api.cchost.ai/custom".to_string(),
+                api_key: "cc-from-env".to_string(),
+            })
+        );
+    }
+
+    #[test]
+    fn cchost_does_not_claim_other_anthropic_relays() {
+        let _lock = ENV_LOCK.lock().unwrap();
+        let home = tempfile::tempdir().unwrap();
+        let _env = cchost_env(&home);
+        write_file(
+            home.path(),
+            "settings.json",
+            r#"{"env":{"ANTHROPIC_BASE_URL":"https://relay.example.com","ANTHROPIC_AUTH_TOKEN":"other-relay"}}"#,
+        );
+        assert_eq!(cchost(), None);
     }
 
     #[test]
@@ -1041,6 +1358,29 @@ mod tests {
         assert_eq!(flexible_expiry_epoch_seconds(&Value::Null), None);
     }
 
+    fn opencode_credential(token: &str, workspace_id: Option<&str>) -> OpenCodeGoOutcome {
+        OpenCodeGoOutcome::Credential(OpenCodeGoCredential {
+            token: token.to_string(),
+            workspace_id: workspace_id.map(ToOwned::to_owned),
+        })
+    }
+
+    fn write_opencode_credential_db(home: &tempfile::TempDir, rows: &[(&str, bool, &str)]) {
+        let conn = rusqlite::Connection::open(home.path().join("opencode.db")).unwrap();
+        conn.execute(
+            "CREATE TABLE credential (integration_id TEXT, value TEXT, active INTEGER)",
+            [],
+        )
+        .unwrap();
+        for (integration, active, value) in rows {
+            conn.execute(
+                "INSERT INTO credential (integration_id, value, active) VALUES (?1, ?2, ?3)",
+                rusqlite::params![integration, value, active],
+            )
+            .unwrap();
+        }
+    }
+
     #[test]
     fn opencode_env_key_wins_over_file() {
         let _lock = ENV_LOCK.lock().unwrap();
@@ -1052,7 +1392,8 @@ mod tests {
         );
         let _home = EnvGuard::set("OHMYC_QUOTA_OPENCODE_HOME", home.path().to_str().unwrap());
         let _env = EnvGuard::set("OPENCODE_API_KEY", "oc-from-env");
-        assert_eq!(opencode_go(), CredentialOutcome::Token("oc-from-env".to_string()));
+        let _db = EnvGuard::unset("OPENCODE_DB");
+        assert_eq!(opencode_go(), opencode_credential("oc-from-env", None));
     }
 
     #[test]
@@ -1066,7 +1407,8 @@ mod tests {
         );
         let _home = EnvGuard::set("OHMYC_QUOTA_OPENCODE_HOME", home.path().to_str().unwrap());
         let _env = EnvGuard::unset("OPENCODE_API_KEY");
-        assert_eq!(opencode_go(), CredentialOutcome::Token("go-key".to_string()));
+        let _db = EnvGuard::unset("OPENCODE_DB");
+        assert_eq!(opencode_go(), opencode_credential("go-key", None));
     }
 
     #[test]
@@ -1080,7 +1422,85 @@ mod tests {
         );
         let _home = EnvGuard::set("OHMYC_QUOTA_OPENCODE_HOME", home.path().to_str().unwrap());
         let _env = EnvGuard::unset("OPENCODE_API_KEY");
-        assert_eq!(opencode_go(), CredentialOutcome::Token("zen-key".to_string()));
+        let _db = EnvGuard::unset("OPENCODE_DB");
+        assert_eq!(opencode_go(), opencode_credential("zen-key", None));
+    }
+
+    #[test]
+    fn opencode_v2_active_oauth_beats_stale_legacy_key() {
+        let _lock = ENV_LOCK.lock().unwrap();
+        let home = tempfile::tempdir().unwrap();
+        write_file(
+            home.path(),
+            "auth.json",
+            r#"{"opencode-go":{"type":"api","key":"stale-legacy"}}"#,
+        );
+        let oauth = format!(
+            r#"{{"type":"oauth","access":"v2-access","refresh":"unused","expires":{},"metadata":{{"orgID":"wrk-current"}}}}"#,
+            future_epoch_ms()
+        );
+        write_opencode_credential_db(&home, &[("opencode", true, &oauth)]);
+        let _home = EnvGuard::set("OHMYC_QUOTA_OPENCODE_HOME", home.path().to_str().unwrap());
+        let _env = EnvGuard::unset("OPENCODE_API_KEY");
+        let _db = EnvGuard::unset("OPENCODE_DB");
+        assert_eq!(opencode_go(), opencode_credential("v2-access", Some("wrk-current")));
+    }
+
+    #[test]
+    fn opencode_v2_specific_go_credential_wins_over_generic_console() {
+        let _lock = ENV_LOCK.lock().unwrap();
+        let home = tempfile::tempdir().unwrap();
+        let oauth = format!(
+            r#"{{"type":"oauth","access":"console-access","expires":{}}}"#,
+            future_epoch_ms()
+        );
+        write_opencode_credential_db(
+            &home,
+            &[
+                ("opencode", true, &oauth),
+                ("opencode-go", true, r#"{"type":"key","key":"go-v2-key"}"#),
+            ],
+        );
+        let _home = EnvGuard::set("OHMYC_QUOTA_OPENCODE_HOME", home.path().to_str().unwrap());
+        let _env = EnvGuard::unset("OPENCODE_API_KEY");
+        let _db = EnvGuard::unset("OPENCODE_DB");
+        assert_eq!(opencode_go(), opencode_credential("go-v2-key", None));
+    }
+
+    #[test]
+    fn opencode_v2_without_active_credential_never_revives_legacy_key() {
+        let _lock = ENV_LOCK.lock().unwrap();
+        let home = tempfile::tempdir().unwrap();
+        write_file(
+            home.path(),
+            "auth.json",
+            r#"{"opencode-go":{"type":"api","key":"stale-legacy"}}"#,
+        );
+        write_opencode_credential_db(&home, &[("opencode", false, r#"{"type":"key","key":"inactive"}"#)]);
+        let _home = EnvGuard::set("OHMYC_QUOTA_OPENCODE_HOME", home.path().to_str().unwrap());
+        let _env = EnvGuard::unset("OPENCODE_API_KEY");
+        let _db = EnvGuard::unset("OPENCODE_DB");
+        assert_eq!(opencode_go(), OpenCodeGoOutcome::NotLoggedIn);
+    }
+
+    #[test]
+    fn opencode_v2_expired_oauth_never_revives_legacy_key() {
+        let _lock = ENV_LOCK.lock().unwrap();
+        let home = tempfile::tempdir().unwrap();
+        write_file(
+            home.path(),
+            "auth.json",
+            r#"{"opencode-go":{"type":"api","key":"stale-legacy"}}"#,
+        );
+        let oauth = format!(
+            r#"{{"type":"oauth","access":"expired-access","expires":{}}}"#,
+            past_epoch_ms()
+        );
+        write_opencode_credential_db(&home, &[("opencode", true, &oauth)]);
+        let _home = EnvGuard::set("OHMYC_QUOTA_OPENCODE_HOME", home.path().to_str().unwrap());
+        let _env = EnvGuard::unset("OPENCODE_API_KEY");
+        let _db = EnvGuard::unset("OPENCODE_DB");
+        assert_eq!(opencode_go(), OpenCodeGoOutcome::Expired);
     }
 
     #[test]
@@ -1089,7 +1509,8 @@ mod tests {
         let home = tempfile::tempdir().unwrap();
         let _home = EnvGuard::set("OHMYC_QUOTA_OPENCODE_HOME", home.path().to_str().unwrap());
         let _env = EnvGuard::unset("OPENCODE_API_KEY");
-        assert_eq!(opencode_go(), CredentialOutcome::NotLoggedIn);
+        let _db = EnvGuard::unset("OPENCODE_DB");
+        assert_eq!(opencode_go(), OpenCodeGoOutcome::NotLoggedIn);
     }
 
     // GLM ----------------------------------------------------------------
@@ -1220,6 +1641,16 @@ mod tests {
                 })
             );
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn run_with_timeout_kills_the_process_group_without_waiting_for_pipe_descendants() {
+        let mut command = Command::new("/bin/sh");
+        command.args(["-c", "sleep 3 & exec sleep 3"]);
+        let started = std::time::Instant::now();
+        assert!(run_with_timeout(command, Duration::from_millis(100)).is_none());
+        assert!(started.elapsed() < Duration::from_secs(2));
     }
 
     #[test]

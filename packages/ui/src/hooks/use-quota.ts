@@ -7,7 +7,7 @@ import { useEffect } from 'react'
 import { request } from '@/lib/transport'
 
 export type QuotaProviderId
-  = | 'claude' | 'codex' | 'cursor' | 'gemini' | 'glm' | 'grok' | 'kimi' | 'opencodeGo'
+  = | 'antigravity' | 'claude' | 'codex' | 'cursor' | 'gemini' | 'glm' | 'grok' | 'kimi' | 'opencodeGo'
 
 export type WindowKind = 'daily' | 'monthly' | 'other' | 'session' | 'weekly'
 
@@ -34,7 +34,7 @@ export interface UsageMeter {
 }
 
 export type SnapshotStatus
-  = { status: 'error'; message?: string } | { status: 'notLoggedIn' } | { status: 'ok' } | { status: 'rateLimited'; retryAfterSeconds?: number | null } | { status: 'tokenExpired' } | { status: 'unsupported'; message?: string | null }
+  = { status: 'disabled' } | { status: 'error'; message?: string } | { status: 'notLoggedIn' } | { status: 'ok' } | { status: 'rateLimited'; retryAfterSeconds?: number | null } | { status: 'tokenExpired' } | { status: 'unsupported'; message?: string | null }
 
 export type Provenance = 'experimental' | 'localEstimate' | 'officialEndpoint'
 

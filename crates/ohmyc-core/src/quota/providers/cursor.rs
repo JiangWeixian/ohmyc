@@ -182,7 +182,7 @@ mod tests {
         let server = MiniServer::respond(200, &[], FIXTURE);
         let _base = EnvGuard::set("OHMYC_QUOTA_CURSOR_BASE_URL", &server.url);
         let snapshot = CursorQuota::new().fetch();
-        assert!(matches!(snapshot.status, SnapshotStatus::Ok));
+        assert!(matches!(snapshot.status, SnapshotStatus::Ok), "{:?}", snapshot.status);
         assert_eq!(snapshot.windows.len(), 1);
         assert_eq!(snapshot.meters.len(), 1);
     }

@@ -54,6 +54,7 @@ impl ProviderRegistry {
                 .with_project_root(self.project_root.clone())
                 .agents()?,
         );
+        let mut out = dedupe_by_real_path(out, |agent| agent.source_path.as_deref(), |agent| &mut agent.origins);
         out.retain(|agent| matches_origin_filter(origins, &agent.origins));
         out.sort_by(|a, b| a.id.cmp(&b.id).then_with(|| a.locator_id.cmp(&b.locator_id)));
         Ok(out)
@@ -82,6 +83,7 @@ impl ProviderRegistry {
                 .with_project_root(self.project_root.clone())
                 .skills()?,
         );
+        let mut out = dedupe_by_real_path(out, |skill| skill.source_path.as_deref(), |skill| &mut skill.origins);
         out.retain(|skill| matches_origin_filter(origins, &skill.origins));
         out.sort_by(|a, b| a.id.cmp(&b.id).then_with(|| a.locator_id.cmp(&b.locator_id)));
         Ok(out)
@@ -106,6 +108,11 @@ impl ProviderRegistry {
             opencode::OpenCodeProvider::new()?
                 .with_project_root(self.project_root.clone())
                 .commands()?,
+        );
+        let mut out = dedupe_by_real_path(
+            out,
+            |command| command.source_path.as_deref(),
+            |command| &mut command.origins,
         );
         out.retain(|command| matches_origin_filter(origins, &command.origins));
         out.sort_by(|a, b| a.id.cmp(&b.id).then_with(|| a.locator_id.cmp(&b.locator_id)));
@@ -136,6 +143,41 @@ impl ProviderRegistry {
     }
 }
 
+/// Keeps one entry per real file when symlinks expose the same resource from
+/// several roots. The copy at its real location wins (else the first found),
+/// and it inherits every origin so origin filters still match it.
+fn dedupe_by_real_path<T>(
+    items: Vec<T>,
+    source_path: impl Fn(&T) -> Option<&str>,
+    origins: impl Fn(&mut T) -> &mut Vec<Origin>,
+) -> Vec<T> {
+    let mut out: Vec<T> = Vec::with_capacity(items.len());
+    let mut index_by_real = std::collections::HashMap::new();
+    for mut item in items {
+        let Some(real) = source_path(&item).and_then(|path| std::path::Path::new(path).canonicalize().ok()) else {
+            out.push(item);
+            continue;
+        };
+        let Some(&index) = index_by_real.get(&real) else {
+            index_by_real.insert(real, out.len());
+            out.push(item);
+            continue;
+        };
+        let at_real = |entry: &T| source_path(entry).is_some_and(|path| std::path::Path::new(path) == real);
+        if at_real(&item) && !at_real(&out[index]) {
+            std::mem::swap(&mut out[index], &mut item);
+        }
+        let dropped = origins(&mut item).clone();
+        let kept = origins(&mut out[index]);
+        for origin in dropped {
+            if !kept.contains(&origin) {
+                kept.push(origin);
+            }
+        }
+    }
+    out
+}
+
 pub fn matches_origin_filter(filter: Option<&[Origin]>, resource_origins: &[Origin]) -> bool {
     let Some(filter) = filter else {
         return true;
@@ -151,6 +193,47 @@ mod tests {
     use std::sync::Mutex;
 
     static ENV_LOCK: Mutex<()> = Mutex::new(());
+
+    struct Linked {
+        path: Option<String>,
+        origins: Vec<Origin>,
+    }
+
+    fn dedupe(items: Vec<Linked>) -> Vec<Linked> {
+        dedupe_by_real_path(items, |item| item.path.as_deref(), |item| &mut item.origins)
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn dedupe_keeps_the_real_copy_and_merges_origins_from_links() {
+        let root = tempfile::tempdir().unwrap();
+        let root = root.path().canonicalize().unwrap();
+        std::fs::create_dir_all(root.join("codex/review")).unwrap();
+        std::fs::write(root.join("codex/review/SKILL.md"), "body").unwrap();
+        std::fs::create_dir(root.join("agents")).unwrap();
+        std::os::unix::fs::symlink(root.join("codex/review"), root.join("agents/review")).unwrap();
+        let path = |p: &str| Some(root.join(p).to_string_lossy().to_string());
+
+        let out = dedupe(vec![
+            Linked {
+                path: path("agents/review/SKILL.md"),
+                origins: vec![Origin::Codex, Origin::Opencode],
+            },
+            Linked {
+                path: None,
+                origins: vec![Origin::Claude],
+            },
+            Linked {
+                path: path("codex/review/SKILL.md"),
+                origins: vec![Origin::Codex],
+            },
+        ]);
+
+        assert_eq!(out.len(), 2);
+        assert_eq!(out[0].path, path("codex/review/SKILL.md"));
+        assert_eq!(out[0].origins, vec![Origin::Codex, Origin::Opencode]);
+        assert_eq!(out[1].origins, vec![Origin::Claude]);
+    }
 
     #[test]
     fn origin_filter_matches_resources_with_any_selected_origin() {

@@ -1,0 +1,48 @@
+{
+  "nodes": [
+    {
+      "accountType": "claude",
+      "fetchedAt": "2026-11-26T10:00:00Z",
+      "usage": {
+        "fiveHour": { "utilization": 42.0, "resetsAt": "2026-11-26T13:00:00Z" },
+        "sevenDay": { "utilization": 38.0, "resetsAt": "2026-11-30T00:00:00Z" },
+        "sevenDayOpus": null,
+        "sevenDaySonnet": { "utilization": 12.0, "resetsAt": "2026-11-30T00:00:00Z" },
+        "extraUsage": {
+          "isEnabled": true,
+          "usedCredits": 7.25,
+          "monthlyLimit": 50.0,
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "accountType": "claude-self-hosted",
+      "fetchedAt": "2026-11-26T10:01:00Z",
+      "usage": {
+        "fiveHour": { "utilization": 67.0, "resetsAt": "2026-11-26T14:00:00Z" },
+        "sevenDay": { "utilization": 54.0, "resetsAt": "2026-12-01T00:00:00Z" },
+        "sevenDayOpus": { "utilization": 5.0, "resetsAt": "2026-12-01T00:00:00Z" },
+        "sevenDaySonnet": null,
+        "extraUsage": {
+          "isEnabled": true,
+          "usedCredits": 2.75,
+          "monthlyLimit": 25.0,
+          "currency": "USD"
+        }
+      }
+    },
+    {
+      "accountType": "codex",
+      "fetchedAt": "2026-11-26T10:02:00Z",
+      "usage": {
+        "fiveHour": { "utilization": 99.0, "resetsAt": "2026-11-26T15:00:00Z" },
+        "sevenDay": null,
+        "sevenDayOpus": null,
+        "sevenDaySonnet": null,
+        "extraUsage": null
+      }
+    }
+  ],
+  "summary": { "maxUtilization": 99.0 }
+}
