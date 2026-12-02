@@ -29,6 +29,7 @@ export const PROVIDER_META: Record<QuotaProviderId, ProviderMeta> = {
   kimi: { name: 'Kimi', cli: 'kimi', expiredHint: 'Access tokens live ~15 min and the kimi CLI renews them on use — quota returns automatically on the next poll.' },
   opencodeGo: { name: 'OpenCode Go', cli: 'opencode' },
   glm: { name: 'GLM', cli: 'opencode auth login' },
+  antigravity: { name: 'Antigravity', cli: 'agy' },
 }
 
 /**
@@ -71,6 +72,12 @@ export function windowTag(window: UsageWindow): string {
 /** Two-character tag for the menubar popover rows. */
 export function windowTagShort(window: UsageWindow): string {
   const tag = windowTag(window)
+  if (window.model === 'Gemini') {
+    return tag === 'WEEK' ? 'GW' : 'G5'
+  }
+  if (window.model === 'Claude+GPT') {
+    return tag === 'WEEK' ? 'CW' : 'C5'
+  }
   if (tag === 'WEEK') {
     return 'WK'
   }
@@ -285,7 +292,7 @@ export function computePressure(snapshots: UsageSnapshot[]): PressureStats {
     let maxWindow: UsageWindow | null = null
     let budget: { rank: number; value: number } | null = null
     for (const window of snapshot.windows) {
-      if (window.model != null || window.usedPercent == null) {
+      if ((window.model != null && snapshot.provider !== 'antigravity') || window.usedPercent == null) {
         continue
       }
       if (max == null || window.usedPercent > max) {

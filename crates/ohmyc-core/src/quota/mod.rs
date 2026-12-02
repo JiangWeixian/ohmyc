@@ -49,6 +49,7 @@ pub struct QuotaRegistry {
     kimi: providers::kimi::KimiQuota,
     opencode_go: providers::opencode::OpenCodeGoQuota,
     glm: providers::glm::GlmQuota,
+    antigravity: providers::antigravity::AntigravityQuota,
 }
 
 impl QuotaRegistry {
@@ -104,6 +105,7 @@ impl QuotaRegistry {
             QuotaProvider::Kimi => self.kimi.fetch(),
             QuotaProvider::OpenCodeGo => self.opencode_go.fetch(),
             QuotaProvider::Glm => self.glm.fetch(),
+            QuotaProvider::Antigravity => self.antigravity.fetch(),
         }));
         result.unwrap_or_else(|_| {
             UsageSnapshot::with_status(
@@ -146,6 +148,7 @@ mod tests {
         home("OHMYC_QUOTA_GLM_CONFIG_HOME");
         home("OHMYC_QUOTA_PI_HOME");
         guards.push(EnvGuard::unset("CLAUDE_CODE_OAUTH_TOKEN"));
+        guards.push(EnvGuard::set("ANTIGRAVITY_CLI_PATH", "/nonexistent/agy"));
         guards.push(EnvGuard::unset("OHMYC_QUOTA_CCHOST_BASE_URL"));
         guards.push(EnvGuard::unset("OHMYC_QUOTA_CCHOST_API_KEY"));
         guards.push(EnvGuard::unset("ANTHROPIC_BASE_URL"));
@@ -172,11 +175,11 @@ mod tests {
     }
 
     #[test]
-    fn fetch_all_returns_eight_snapshots_in_fixed_order() {
+    fn fetch_all_returns_nine_snapshots_in_fixed_order() {
         let _lock = ENV_LOCK.lock().unwrap();
         let _homes = empty_homes();
         let snapshots = QuotaRegistry::new().fetch_all(&|_| true);
-        assert_eq!(snapshots.len(), 8);
+        assert_eq!(snapshots.len(), 9);
         let order: Vec<QuotaProvider> = snapshots.iter().map(|s| s.provider).collect();
         assert_eq!(
             order,
@@ -189,6 +192,7 @@ mod tests {
                 QuotaProvider::Kimi,
                 QuotaProvider::OpenCodeGo,
                 QuotaProvider::Glm,
+                QuotaProvider::Antigravity,
             ]
         );
         for snapshot in &snapshots {
@@ -208,7 +212,7 @@ mod tests {
         let _lock = ENV_LOCK.lock().unwrap();
         let _homes = empty_homes();
         let snapshots = QuotaRegistry::new().fetch_all(&|_| false);
-        assert_eq!(snapshots.len(), 8);
+        assert_eq!(snapshots.len(), 9);
         for snapshot in &snapshots {
             assert!(
                 matches!(snapshot.status, SnapshotStatus::Disabled),
@@ -238,6 +242,38 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn registry_tests_never_invoke_a_real_antigravity_cli() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let _lock = ENV_LOCK.lock().unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let cli = dir.path().join("agy");
+        std::fs::write(
+            &cli,
+            format!(
+                "#!/bin/sh\nif [ \"$1\" = \"--version\" ]; then\n  printf 'agy 1.2.2\\n'\n  exit 0\nfi\nprintf 'touched\\n' >> '{}'\ncat '{}'\n",
+                dir.path().join("calls.log").display(),
+                std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/quota/fixtures/antigravity_usage.json").display()
+            ),
+        )
+        .unwrap();
+        let mut permissions = std::fs::metadata(&cli).unwrap().permissions();
+        permissions.set_mode(0o755);
+        std::fs::set_permissions(&cli, permissions).unwrap();
+        let _path = EnvGuard::set("ANTIGRAVITY_CLI_PATH", cli.to_str().unwrap());
+        let _homes = empty_homes();
+
+        let snapshots = QuotaRegistry::new().fetch_all(&|_| true);
+        let antigravity = snapshots
+            .iter()
+            .find(|snapshot| snapshot.provider == QuotaProvider::Antigravity)
+            .unwrap();
+        assert!(matches!(antigravity.status, SnapshotStatus::NotLoggedIn));
+        assert!(!dir.path().join("calls.log").exists());
     }
 
     #[test]

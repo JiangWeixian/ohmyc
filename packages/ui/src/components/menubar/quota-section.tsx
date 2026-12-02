@@ -22,7 +22,7 @@ import type { UsageSnapshot, UsageWindow } from '@/hooks/use-quota'
 import type { KeyboardEvent } from 'react'
 
 function accountWindows(snapshot: UsageSnapshot): UsageWindow[] {
-  return snapshot.windows.filter(window => window.model == null)
+  return snapshot.windows.filter(window => window.model == null || snapshot.provider === 'antigravity')
 }
 
 /** Max used% across account-level windows; unknown percents rank lowest. */

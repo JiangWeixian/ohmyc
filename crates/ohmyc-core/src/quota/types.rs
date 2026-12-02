@@ -18,11 +18,12 @@ pub enum QuotaProvider {
     OpenCodeGo,
     /// Zhipu GLM Coding Plan (Z.ai international / bigmodel.cn China).
     Glm,
+    Antigravity,
 }
 
 impl QuotaProvider {
     /// Fixed registry order: the order `fetch_all` returns snapshots in.
-    pub const ALL: [QuotaProvider; 8] = [
+    pub const ALL: [QuotaProvider; 9] = [
         QuotaProvider::Claude,
         QuotaProvider::Codex,
         QuotaProvider::Cursor,
@@ -31,6 +32,7 @@ impl QuotaProvider {
         QuotaProvider::Kimi,
         QuotaProvider::OpenCodeGo,
         QuotaProvider::Glm,
+        QuotaProvider::Antigravity,
     ];
 }
 
@@ -251,6 +253,7 @@ mod tests {
     fn provider_serializes_to_frontend_contract_names() {
         assert_eq!(serde_json::to_value(QuotaProvider::Claude).unwrap(), "claude");
         assert_eq!(serde_json::to_value(QuotaProvider::OpenCodeGo).unwrap(), "opencodeGo");
+        assert_eq!(serde_json::to_value(QuotaProvider::Antigravity).unwrap(), "antigravity");
         assert_eq!(
             serde_json::from_value::<QuotaProvider>(serde_json::json!("opencodeGo")).unwrap(),
             QuotaProvider::OpenCodeGo

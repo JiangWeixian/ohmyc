@@ -4,6 +4,7 @@
 //! enforcing). Undocumented endpoints can drift at any time; each provider's
 //! response schema is pinned by a fixture test and marked with its provenance.
 
+pub mod antigravity;
 pub mod cchost;
 pub mod claude;
 pub mod codex;
