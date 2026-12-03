@@ -5,6 +5,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { AgentGlyph } from './agent-glyph'
 import { RenderBadgeView } from './render-badge'
 import { SkillUsageChart } from './skill-usage-chart'
+import { frontmatterText, readRenderBadges } from '@/lib/frontmatter'
 import { buildUsageSeries } from '@/lib/skill-usage'
 
 import type { SkillUsage } from '@/lib/skill-usage'
@@ -25,8 +26,9 @@ interface SkillLibraryCardProperties {
 }
 
 function SkillLibraryCard({ skill, usage, now, onOpen }: SkillLibraryCardProperties) {
-  const name = (typeof skill.frontmatter.name === 'string' && skill.frontmatter.name) || skill.id
-  const description = (typeof skill.frontmatter.description === 'string' && skill.frontmatter.description) || 'No description provided.'
+  const name = frontmatterText(skill.frontmatter, 'name') || skill.id
+  const description = frontmatterText(skill.frontmatter, 'description') || 'No description provided.'
+  const badges = readRenderBadges(skill.badges)
 
   return (
     <article className="overflow-hidden rounded-lg border border-[var(--border-standard)] bg-[var(--surface-raised)] transition-[border-color_160ms_ease,background-color_160ms_ease,transform_120ms_cubic-bezier(.23,1,.32,1)] pointer-fine:hover:border-[var(--border-hover)] active:scale-[0.98] motion-reduce:transform-none motion-reduce:transition-[border-color_120ms_ease,background-color_120ms_ease]">
@@ -42,7 +44,7 @@ function SkillLibraryCard({ skill, usage, now, onOpen }: SkillLibraryCardPropert
           </span>
           <div className="min-w-0 flex-1 pt-0.5">
             <div className="truncate font-display text-[15px] font-[590] text-[var(--text-primary)]" title={name}>{name}</div>
-            {(skill.origins?.length || skill.badges?.length)
+            {(skill.origins?.length || badges.length > 0)
               ? (
                   // Same origin glyphs and provider badges as EntityCard.
                   <div className="mt-1 flex flex-wrap items-center gap-1.5">
@@ -51,7 +53,7 @@ function SkillLibraryCard({ skill, usage, now, onOpen }: SkillLibraryCardPropert
                         <AgentGlyph name={origin} size={12} />
                       </span>
                     ))}
-                    {skill.badges?.map((badge, index) => (
+                    {badges.map((badge, index) => (
                       <RenderBadgeView key={`${badge.kind}-${badge.label}-${index}`} badge={badge} />
                     ))}
                   </div>

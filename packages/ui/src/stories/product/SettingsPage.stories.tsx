@@ -37,7 +37,7 @@ function installGalleryHandlers() {
       event_sessions: menubarSessions,
     },
     events: { days: [] },
-    status: { sessionCount: 9, lastSyncAt: Date.UTC(2026, 5, 19, 12, 0, 0) },
+    status: { session_count: 9, last_sync_at: Date.UTC(2026, 5, 19, 12, 0, 0) },
   })
   installQuotaHandlers(quotaSnapshots())
 }

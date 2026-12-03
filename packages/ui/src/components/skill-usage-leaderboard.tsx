@@ -1,6 +1,7 @@
 import { Sparkles } from 'lucide-react'
 import { useId, useState } from 'react'
 
+import { frontmatterText } from '@/lib/frontmatter'
 import {
   buildUsageSeries,
   formatUses,
@@ -41,7 +42,7 @@ const RANK_SHADES = [0.92, 0.56, 0.32]
 const OTHERS_HATCH = 'repeating-linear-gradient(135deg, var(--text-quaternary) 0 1.5px, transparent 1.5px 4px)'
 
 function skillName(skill: Skill): string {
-  return (typeof skill.frontmatter.name === 'string' && skill.frontmatter.name) || skill.id
+  return frontmatterText(skill.frontmatter, 'name') || skill.id
 }
 
 function entryKey(skill: Skill): string {
@@ -185,7 +186,7 @@ interface LeaderboardRowProperties extends LeaderboardEntry {
 function LeaderboardRow({ skill, usage, rank, shade, totalUses, now, onOpen }: LeaderboardRowProperties) {
   const detailId = useId()
   const name = skillName(skill)
-  const description = (typeof skill.frontmatter.description === 'string' && skill.frontmatter.description) || 'No description provided.'
+  const description = frontmatterText(skill.frontmatter, 'description') || 'No description provided.'
   const uses = usage?.uses ?? 0
   const share = totalUses > 0 ? uses / totalUses : 0
   const trend = usage ? buildUsageSeries(usage.weekly, now) : []

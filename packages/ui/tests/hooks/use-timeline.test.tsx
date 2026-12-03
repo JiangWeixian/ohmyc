@@ -63,24 +63,33 @@ describe('useTimelineProjects', () => {
 })
 
 describe('useTimelineStatus', () => {
-  it('normalizes camelCase keys from the TS server', async () => {
+  it('returns status fields without renaming them', async () => {
     setMockHandler('timeline.status', async () => ({
-      sessionCount: 7,
-      lastSyncAt: 1_700_000_000_000,
+      session_count: 7,
+      usage_mode: 'session',
+      usage_incomplete: 0,
+      last_sync_at: 1_700_000_000_000,
     }))
     const { result } = renderHook(() => useTimelineStatus(), { wrapper: wrapper() })
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
-    expect(result.current.data).toEqual({ usageMode: 'session', usageIncomplete: 0, sessionCount: 7, lastSyncAt: 1_700_000_000_000 })
+    expect(result.current.data).toEqual({
+      session_count: 7,
+      usage_mode: 'session',
+      usage_incomplete: 0,
+      last_sync_at: 1_700_000_000_000,
+    })
   })
 
-  it('normalizes snake_case keys from the Rust backend', async () => {
+  it('returns all fields supplied by the Rust backend', async () => {
     setMockHandler('timeline.status', async () => ({
+      usage_mode: 'events',
+      usage_incomplete: 2,
       session_count: 9,
       last_sync_at: 1_700_000_000_001,
     }))
     const { result } = renderHook(() => useTimelineStatus(), { wrapper: wrapper() })
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
-    expect(result.current.data).toEqual({ usageMode: 'session', usageIncomplete: 0, sessionCount: 9, lastSyncAt: 1_700_000_000_001 })
+    expect(result.current.data).toEqual({ usage_mode: 'events', usage_incomplete: 2, session_count: 9, last_sync_at: 1_700_000_000_001 })
   })
 })
 
@@ -140,7 +149,7 @@ describe('useTimelineHeatmapRange', () => {
 })
 
 describe('useTimelineEvents', () => {
-  it('normalizes snake_case project_groups from Rust to camelCase', async () => {
+  it('returns Rust project groups and cursor fields', async () => {
     setMockHandler('timeline.events', async () => ({
       days: [
         {
@@ -164,22 +173,22 @@ describe('useTimelineEvents', () => {
     }))
     const { result } = renderHook(() => useTimelineEvents({}), { wrapper: wrapper() })
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
-    expect(result.current.data?.days[0].projectGroups).toHaveLength(1)
-    expect(result.current.data?.nextCursor).toBe('2026-05-01')
+    expect(result.current.data?.days[0].project_groups).toHaveLength(1)
+    expect(result.current.data?.next_cursor).toBe('2026-05-01')
   })
 
-  it('accepts camelCase from the TS server unchanged', async () => {
+  it('accepts the event response shape returned by the backend', async () => {
     setMockHandler('timeline.events', async () => ({
       days: [
         {
           day: '2026-05-01',
-          projectGroups: [],
+          project_groups: [],
           session_count: 0,
           turn_count: 0,
           token_count: 0,
         },
       ],
-      nextCursor: undefined,
+      next_cursor: undefined,
     }))
     const { result } = renderHook(() => useTimelineEvents({}), { wrapper: wrapper() })
     await waitFor(() => expect(result.current.isSuccess).toBe(true))

@@ -8,6 +8,7 @@ import {
   it,
 } from 'vitest'
 
+import { commandFixture } from '../test/fixtures'
 import { useCommand, useCommands } from '@/hooks/use-commands'
 import { __setTransportForTests, resetTransportForTests } from '@/lib/transport'
 import { resetMock, setMockHandler } from '@/lib/transport/mock'
@@ -35,12 +36,12 @@ afterEach(() => {
 describe('useCommands', () => {
   it('returns the commands array unwrapped from the response envelope', async () => {
     setMockHandler('commands.list', async () => ({
-      commands: [{ id: 'c1', frontmatter: { name: 'build', description: 'Build' }, content: '', raw: '', filename: 'build.md', source: 'local' }],
+      commands: [commandFixture({ id: 'c1', frontmatter: { name: 'build', description: 'Build' }, filename: 'build.md' })],
     }))
     const { result } = renderHook(() => useCommands(), { wrapper: wrapper() })
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
     expect(result.current.data).toHaveLength(1)
-    expect(result.current.data?.[0].frontmatter.name).toBe('build')
+    expect(result.current.data?.[0].frontmatter).toMatchObject({ name: 'build' })
   })
 
   it('does not pass origins when all sources are selected', async () => {
@@ -69,19 +70,17 @@ describe('useCommands', () => {
 
 describe('useCommand', () => {
   it('returns the command unwrapped from the response envelope', async () => {
-    setMockHandler('commands.get', async () => ({
-      command: { id: 'x', frontmatter: { name: 'x', description: 'd' }, content: '', raw: '', filename: 'x.md', source: 'local' },
-    }))
+    setMockHandler('commands.get', async () => ({ command: commandFixture() }))
     const { result } = renderHook(() => useCommand({ name: 'x' }), { wrapper: wrapper() })
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
     expect(result.current.data?.id).toBe('x')
   })
 
-  it('forwards locator fields as args', async () => {
+  it('forwards only the locator id alongside the name', async () => {
     let captured: unknown = null
     setMockHandler('commands.get', async (args) => {
       captured = args
-      return { command: { id: 'x', frontmatter: { name: 'x', description: 'd' }, content: '', raw: '', filename: 'x.md', source: 'local' } }
+      return { command: commandFixture() }
     })
     renderHook(
       () => useCommand({ name: 'x', locatorId: 'commands:opencode:local:global:none:x:abc', source: 'plugin', pluginId: 'p1', scope: 'project' }),
@@ -91,9 +90,6 @@ describe('useCommand', () => {
     expect(captured).toEqual({
       name: 'x',
       locator_id: 'commands:opencode:local:global:none:x:abc',
-      source: 'plugin',
-      pluginId: 'p1',
-      scope: 'project',
     })
   })
 

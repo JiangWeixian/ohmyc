@@ -12,6 +12,7 @@ use crate::error::ApiError;
 
 const SKILL_FILE: &str = "SKILL.md";
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Debug, Clone, Serialize)]
 pub struct Skill {
     pub id: String,
@@ -27,12 +28,14 @@ pub struct Skill {
     #[serde(rename = "locatorId")]
     pub locator_id: String,
     #[serde(rename = "sourcePath", skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub source_path: Option<String>,
     #[serde(rename = "sourceProvider")]
     pub source_provider: SourceProvider,
     #[serde(rename = "sourceKind")]
     pub source_kind: SourceKind,
     #[serde(rename = "pluginId", skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub plugin_id: Option<String>,
 }
 

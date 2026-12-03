@@ -152,10 +152,10 @@ export function QuotaSection() {
           <ProviderCard
             key={id}
             id={id}
-            setting={settings.providers[id]}
+            setting={settings.providers[id]!}
             snapshot={snapshots?.find(s => s.provider === id)}
             masterOff={masterOff}
-            onToggle={() => update({ quota: { providers: { [id]: { enabled: !settings.providers[id].value } } } }).catch(() => {})}
+            onToggle={() => update({ quota: { providers: { [id]: { enabled: !settings.providers[id]!.value } } } }).catch(() => {})}
           />
         ))}
       </div>

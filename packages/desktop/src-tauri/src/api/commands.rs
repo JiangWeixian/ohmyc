@@ -2,11 +2,13 @@ use ohmyc_core::components::commands::Command;
 use ohmyc_core::error::ApiError;
 use serde::Serialize;
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Serialize)]
 pub struct CommandsResponse {
     pub commands: Vec<Command>,
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Serialize)]
 pub struct CommandResponse {
     pub command: Option<Command>,

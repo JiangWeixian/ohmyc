@@ -17,7 +17,7 @@ const populatedHandlers = () => installTimelineHandlers({
     turns: timelineHeatmap,
   },
   events: timelineEventsResponse,
-  status: { sessionCount: 3, lastSyncAt: Date.now() - 3 * 60_000 },
+  status: { session_count: 3, last_sync_at: Date.now() - 3 * 60_000 },
 })
 
 const meta = {

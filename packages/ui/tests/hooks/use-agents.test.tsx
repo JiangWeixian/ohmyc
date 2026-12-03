@@ -8,6 +8,7 @@ import {
   it,
 } from 'vitest'
 
+import { agentFixture } from '../test/fixtures'
 import { useAgent, useAgents } from '@/hooks/use-agents'
 import { __setTransportForTests, resetTransportForTests } from '@/lib/transport'
 import { resetMock, setMockHandler } from '@/lib/transport/mock'
@@ -35,7 +36,7 @@ afterEach(() => {
 describe('useAgents', () => {
   it('returns the agents array unwrapped from the response envelope', async () => {
     setMockHandler('agents.list', async () => ({
-      agents: [{ id: 'a1', frontmatter: { name: 'a1', description: 'd' }, content: '', raw: '', filename: 'a1.md', source: 'local' }],
+      agents: [agentFixture({ id: 'a1', frontmatter: { name: 'a1', description: 'd' }, filename: 'a1.md' })],
     }))
     const { result } = renderHook(() => useAgents(), { wrapper: wrapper() })
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
@@ -73,9 +74,7 @@ describe('useAgents', () => {
 
 describe('useAgent', () => {
   it('returns the agent unwrapped from the response envelope', async () => {
-    setMockHandler('agents.get', async () => ({
-      agent: { id: 'x', frontmatter: { name: 'x', description: 'd' }, content: '', raw: '', filename: 'x.md', source: 'local' },
-    }))
+    setMockHandler('agents.get', async () => ({ agent: agentFixture() }))
     const { result } = renderHook(
       () => useAgent({ name: 'x' }),
       { wrapper: wrapper() },
@@ -84,11 +83,11 @@ describe('useAgent', () => {
     expect(result.current.data?.id).toBe('x')
   })
 
-  it('forwards locator fields (locatorId, source, pluginId, scope) as args', async () => {
+  it('forwards only the locator id alongside the name', async () => {
     let captured: unknown = null
     setMockHandler('agents.get', async (args) => {
       captured = args
-      return { agent: { id: 'x', frontmatter: { name: 'x', description: 'd' }, content: '', raw: '', filename: 'x.md', source: 'local' } }
+      return { agent: agentFixture() }
     })
     renderHook(
       () => useAgent({ name: 'x', locatorId: 'agents:claude:local:global:none:x:abc', source: 'plugin', pluginId: 'p1', scope: 'global' }),
@@ -98,9 +97,6 @@ describe('useAgent', () => {
     expect(captured).toEqual({
       name: 'x',
       locator_id: 'agents:claude:local:global:none:x:abc',
-      source: 'plugin',
-      pluginId: 'p1',
-      scope: 'global',
     })
   })
 

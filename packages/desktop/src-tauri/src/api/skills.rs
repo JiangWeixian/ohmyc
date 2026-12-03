@@ -2,11 +2,13 @@ use ohmyc_core::components::skills::Skill;
 use ohmyc_core::error::ApiError;
 use serde::Serialize;
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Serialize)]
 pub struct SkillsResponse {
     pub skills: Vec<Skill>,
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Serialize)]
 pub struct SkillResponse {
     pub skill: Option<Skill>,

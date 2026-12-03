@@ -128,7 +128,7 @@ export const timelineProjectGroups: ProjectGroup[] = [
 export const timelineDays: DayEvents[] = [
   {
     day: '2026-06-19',
-    projectGroups: timelineProjectGroups,
+    project_groups: timelineProjectGroups,
     session_count: 3,
     turn_count: 29,
     token_count: 54_600,
@@ -156,7 +156,7 @@ const longProjectSessions = [
 export const longProjectTimelineDays: DayEvents[] = [
   {
     day: '2026-06-19',
-    projectGroups: [
+    project_groups: [
       {
         project: longProjectName,
         sessions: longProjectSessions,

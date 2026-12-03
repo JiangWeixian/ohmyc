@@ -14,6 +14,7 @@ use crate::quota::types::QuotaProvider;
 
 pub const DEFAULT_POLL_SECS: u64 = 300;
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum SettingSource {
@@ -22,6 +23,29 @@ pub enum SettingSource {
     Default,
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum MenubarView {
+    Area,
+    Bars,
+    Heatmap,
+    Quota,
+}
+
+impl MenubarView {
+    fn parse(value: &str) -> Option<Self> {
+        match value {
+            "area" => Some(Self::Area),
+            "bars" => Some(Self::Bars),
+            "heatmap" => Some(Self::Heatmap),
+            "quota" => Some(Self::Quota),
+            _ => None,
+        }
+    }
+}
+
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ResolvedSetting<T> {
@@ -30,13 +54,16 @@ pub struct ResolvedSetting<T> {
     pub env_var: Option<&'static str>,
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ResolvedSettings {
     pub quota_enabled: ResolvedSetting<bool>,
+    #[cfg_attr(feature = "ts", ts(type = "ResolvedSetting<number>"))]
     pub quota_poll_secs: ResolvedSetting<u64>,
     pub providers: BTreeMap<QuotaProvider, ResolvedSetting<bool>>,
     pub menubar_icon_visible: ResolvedSetting<bool>,
+    #[cfg_attr(feature = "ts", ts(as = "ResolvedSetting<MenubarView>"))]
     pub menubar_view: ResolvedSetting<String>,
     pub theme_id: ResolvedSetting<String>,
     pub theme_intensity: ResolvedSetting<String>,
@@ -50,10 +77,13 @@ impl ResolvedSettings {
     }
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[cfg_attr(feature = "ts", ts(optional_fields))]
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AppSettingsFile {
     #[serde(default = "schema_version")]
+    #[cfg_attr(feature = "ts", ts(type = "number", optional = nullable))]
     pub version: u32,
     pub quota: Option<QuotaSettings>,
     pub menubar: Option<MenubarSettings>,
@@ -68,27 +98,37 @@ fn schema_version() -> u32 {
 /// the present fields are merged into the existing file.
 pub type SettingsPatch = AppSettingsFile;
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[cfg_attr(feature = "ts", ts(optional_fields))]
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct QuotaSettings {
     pub enabled: Option<bool>,
+    #[cfg_attr(feature = "ts", ts(type = "number", optional = nullable))]
     pub poll_secs: Option<u64>,
     pub providers: Option<BTreeMap<QuotaProvider, ProviderSettings>>,
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[cfg_attr(feature = "ts", ts(optional_fields))]
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ProviderSettings {
     pub enabled: Option<bool>,
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[cfg_attr(feature = "ts", ts(optional_fields))]
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MenubarSettings {
     pub icon_visible: Option<bool>,
+    #[cfg_attr(feature = "ts", ts(as = "MenubarView", optional = nullable))]
     pub view: Option<String>,
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[cfg_attr(feature = "ts", ts(optional_fields))]
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ThemeSettings {
@@ -248,7 +288,7 @@ fn provider_env(p: QuotaProvider) -> &'static str {
 }
 
 pub fn is_valid_menubar_view(value: &str) -> bool {
-    matches!(value, "area" | "bars" | "heatmap" | "quota")
+    MenubarView::parse(value).is_some()
 }
 
 fn resolve_menubar_view(env: &dyn Fn(&str) -> Option<String>, file_value: Option<String>) -> ResolvedSetting<String> {
