@@ -3,7 +3,7 @@
 > **Status:** Approved design, pending implementation plan.
 > **Date:** 2026-06-23
 > **Branch:** `hotfix/geek-design`
-> **Reference prototype:** `.superpowers/brainstorm/83382-1782215878/content/island-stage-manager-v2.html`
+> **Reference prototype:** [`.superpowers/brainstorm/83382-1782215878/content/island-stage-manager-v2.html`](https://github.com/JiangWeixian/ohmyc/blob/e9c4d2a004e713848f9315ba0daf0483454d9939/.superpowers/brainstorm/83382-1782215878/content/island-stage-manager-v2.html)
 
 ## Context
 
