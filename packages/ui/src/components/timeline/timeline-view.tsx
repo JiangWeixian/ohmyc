@@ -174,7 +174,7 @@ export function TimelineView() {
           <h3 className="text-sm font-[590] tracking-normal text-[var(--text-primary)]">
             Recent activity
           </h3>
-          {events?.nextCursor && (
+          {events?.next_cursor && (
             <span
               className="text-xs text-[var(--text-quaternary)]"
               style={{ fontFamily: 'var(--font-mono)' }}

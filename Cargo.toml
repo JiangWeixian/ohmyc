@@ -17,3 +17,4 @@ thiserror = "1"
 dirs = "5"
 tempfile = "3"
 rstest = "0.21"
+ts-rs = { version = "12.0.1", features = ["chrono-impl", "serde-json-impl"] }

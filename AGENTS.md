@@ -81,3 +81,8 @@ local unit/build shortcuts:
 - Rust changes: `cargo clippy --all-targets --all-features -- -D warnings`
 - TypeScript or UI changes: `pnpm build`
 - UI story changes or copy changes used by stories: `pnpm --filter @ohmyc/ui test:storybook`
+
+## IPC wire types
+
+- Wire types are generated from Rust with `ts-rs`. Do not hand-edit `packages/shared/src/generated/**`.
+- Run `scripts/gen-ipc-types.sh` after changing a Rust wire type.

@@ -4,6 +4,7 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum QuotaProvider {
@@ -36,6 +37,7 @@ impl QuotaProvider {
     ];
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum WindowKind {
@@ -46,6 +48,7 @@ pub enum WindowKind {
     Other,
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UsageWindow {
@@ -57,11 +60,13 @@ pub struct UsageWindow {
     pub resets_at: Option<DateTime<Utc>>,
     /// 18000 = 5h, 604800 = 7d. The UI derives labels from this instead of
     /// guessing from free text.
+    #[cfg_attr(feature = "ts", ts(type = "number | null"))]
     pub window_seconds: Option<u64>,
     /// Model-specific window (Claude sonnet/opus weekly caps, Gemini buckets).
     pub model: Option<String>,
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum MeterKind {
@@ -70,6 +75,7 @@ pub enum MeterKind {
     Percent,
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UsageMeter {
@@ -79,6 +85,7 @@ pub struct UsageMeter {
     pub currency: Option<String>,
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "status", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum SnapshotStatus {
@@ -92,6 +99,7 @@ pub enum SnapshotStatus {
     /// refreshes it (we never refresh tokens ourselves).
     TokenExpired,
     RateLimited {
+        #[cfg_attr(feature = "ts", ts(type = "number | null"))]
         retry_after_seconds: Option<u64>,
     },
     /// The provider cannot or should not report quota on this machine.
@@ -106,6 +114,7 @@ pub enum SnapshotStatus {
     },
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Provenance {
@@ -114,6 +123,7 @@ pub enum Provenance {
     LocalEstimate,
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Identity {
@@ -121,6 +131,7 @@ pub struct Identity {
     pub plan: Option<String>,
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UsageSnapshot {

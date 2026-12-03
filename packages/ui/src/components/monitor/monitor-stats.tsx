@@ -41,7 +41,7 @@ export function useMonitorStats(): {
   const isError = statusError || eventsError
   const isEmpty = !isLoading
     && !isError
-    && (status?.sessionCount ?? 0) === 0
+    && (status?.session_count ?? 0) === 0
     && (events?.days ?? []).length === 0
 
   return {

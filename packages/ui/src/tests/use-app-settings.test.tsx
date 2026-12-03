@@ -32,8 +32,8 @@ function Demo() {
   const update = useUpdateSettings()
   return (
     <div>
-      <span data-testid="claude">{settings.data ? String(settings.data.providers.claude.value) : 'loading'}</span>
-      <span data-testid="source">{settings.data?.providers.claude.source}</span>
+      <span data-testid="claude">{settings.data ? String(settings.data.providers.claude!.value) : 'loading'}</span>
+      <span data-testid="source">{settings.data?.providers.claude!.source}</span>
       <span data-testid="menubar-view">{settings.data?.menubarView.value}</span>
       <span data-testid="menubar-view-source">{settings.data?.menubarView.source}</span>
       <button onClick={() => update({ quota: { providers: { claude: { enabled: true } } } })}>enable</button>
@@ -54,9 +54,9 @@ describe('useAppSettings', () => {
   it('returns defaults from settings.get', async () => {
     const { result } = renderHook(() => useAppSettings(), { wrapper: createWrapper() })
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
-    expect(result.current.data?.providers.claude.value).toBe(false)
-    expect(result.current.data?.providers.antigravity.value).toBe(false)
-    expect(result.current.data?.providers.codex.value).toBe(true)
+    expect(result.current.data?.providers.claude!.value).toBe(false)
+    expect(result.current.data?.providers.antigravity!.value).toBe(false)
+    expect(result.current.data?.providers.codex!.value).toBe(true)
     expect(result.current.data?.quotaPollSecs.value).toBe(300)
     expect(result.current.data?.themeId.value).toBe('phosphor')
     expect(result.current.data?.quotaEnabled.value).toBe(true)

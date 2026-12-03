@@ -9,6 +9,7 @@ use crate::timeline;
 
 /// Stable setup readiness state serialized to the frontend as a tagged union:
 /// `{ state: "ready" }`, `{ state: "missing_store" }`, etc.
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case", tag = "state")]
 pub enum SetupStatus {
@@ -16,10 +17,12 @@ pub enum SetupStatus {
     MissingStore,
     UnreadableStore {
         #[serde(skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional))]
         reason: Option<String>,
     },
     InternalError {
         #[serde(skip_serializing_if = "Option::is_none")]
+        #[cfg_attr(feature = "ts", ts(optional))]
         reason: Option<String>,
     },
 }

@@ -1,57 +1,23 @@
 // React Query hook for subscription quota snapshots — one cache entry shared
-// by the Quota page and the menubar popover. Types mirror the serde camelCase
-// contract of `ohmyc_core::quota::types` exactly; keep them in sync.
+// by the Quota page and the menubar popover.
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 
 import { request } from '@/lib/transport'
 
-export type QuotaProviderId
-  = | 'antigravity' | 'claude' | 'codex' | 'cursor' | 'gemini' | 'glm' | 'grok' | 'kimi' | 'opencodeGo'
+import type { UsageSnapshot } from '@ohmyc/shared'
 
-export type WindowKind = 'daily' | 'monthly' | 'other' | 'session' | 'weekly'
-
-export interface UsageWindow {
-  kind: WindowKind
-  label: string
-  /** 0–100; null means unknown — render "—", never a fabricated 0%. */
-  usedPercent: number | null
-  /** ISO-8601 instant. */
-  resetsAt: string | null
-  /** 18000 = 5h, 604800 = 7d; null when the window length is not fixed. */
-  windowSeconds: number | null
-  /** Model-specific window (e.g. Claude's sonnet weekly). */
-  model: string | null
-}
-
-export type MeterKind = 'count' | 'dollars' | 'percent'
-
-export interface UsageMeter {
-  label: string
-  value: number
-  kind: MeterKind
-  currency: string | null
-}
-
-export type SnapshotStatus
-  = { status: 'disabled' } | { status: 'error'; message?: string } | { status: 'notLoggedIn' } | { status: 'ok' } | { status: 'rateLimited'; retryAfterSeconds?: number | null } | { status: 'tokenExpired' } | { status: 'unsupported'; message?: string | null }
-
-export type Provenance = 'experimental' | 'localEstimate' | 'officialEndpoint'
-
-export interface Identity {
-  email: string | null
-  plan: string | null
-}
-
-export type UsageSnapshot = SnapshotStatus & {
-  provider: QuotaProviderId
-  windows: UsageWindow[]
-  meters: UsageMeter[]
-  identity: Identity | null
-  provenance: Provenance
-  /** ISO-8601 instant. */
-  fetchedAt: string
-}
+export type {
+  Identity,
+  MeterKind,
+  Provenance,
+  QuotaProviderId,
+  SnapshotStatus,
+  UsageMeter,
+  UsageSnapshot,
+  UsageWindow,
+  WindowKind,
+} from '@ohmyc/shared'
 
 export const QUOTA_QUERY_KEY = ['quota'] as const
 
@@ -168,7 +134,7 @@ export function useQuota() {
     // unreliable there. A 60s interval makes any visible surface self-heal:
     // the command just re-reads the poller's shared cache, no network cost.
     refetchInterval: 60_000,
-    queryFn: () => request<UsageSnapshot[]>('quota.list', {}),
+    queryFn: () => request('quota.list', {}),
   })
 }
 
@@ -176,7 +142,7 @@ export function useQuota() {
 export function useQuotaRefresh() {
   const qc = useQueryClient()
   return async () => {
-    const snapshots = await request<UsageSnapshot[]>('quota.refresh', {})
+    const snapshots = await request('quota.refresh', {})
     qc.setQueryData(QUOTA_QUERY_KEY, snapshots)
     return snapshots
   }

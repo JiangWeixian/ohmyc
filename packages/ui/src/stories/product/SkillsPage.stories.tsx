@@ -39,9 +39,13 @@ function installSkillHandlers() {
       content: '',
       raw: '',
       filename: `${item.name}/SKILL.md`,
+      dirName: item.name,
       source: 'local',
-      scope: 'user',
+      scope: 'global',
       origins: item.name.startsWith('s') ? ['claude'] : ['codex', 'opencode'],
+      badges: [],
+      sourceProvider: 'claude',
+      sourceKind: 'global',
     })),
   }))
   setMockHandler('timeline.skill_usage', async () => ({

@@ -37,8 +37,10 @@ afterEach(() => {
 describe('MonitorSpikeView', () => {
   it('renders the WebGL scene stats from timeline data instead of spike constants', async () => {
     setMockHandler('timeline.status', async () => ({
-      sessionCount: 842,
-      lastSyncAt: Date.UTC(2026, 5, 20, 11, 57, 0),
+      session_count: 842,
+      usage_mode: 'session',
+      usage_incomplete: 0,
+      last_sync_at: Date.UTC(2026, 5, 20, 11, 57, 0),
     }))
     setMockHandler('timeline.events', async () => ({
       days: [
