@@ -5,7 +5,6 @@ import { request } from '../lib/transport'
 
 import type {
   InstalledPlugin,
-  Marketplace,
   PluginInstall,
   PluginManifest,
 } from '@ohmyc/shared'
@@ -49,7 +48,7 @@ export function usePlugins() {
   return useQuery({
     queryKey: ['plugins'],
     queryFn: async () => {
-      const data = await request<{ plugins?: InstalledPlugin[] }>('plugins.list', {})
+      const data = await request('plugins.list', {})
       return Array.isArray(data.plugins) ? data.plugins.map(plugin => normalizePlugin(plugin)) : []
     },
   })
@@ -60,7 +59,7 @@ export function useMarketplaces() {
   return useQuery({
     queryKey: ['marketplaces'],
     queryFn: async () => {
-      const data = await request<{ marketplaces?: Marketplace[] }>('marketplaces.list', {})
+      const data = await request('marketplaces.list', {})
       return Array.isArray(data.marketplaces) ? data.marketplaces : []
     },
   })

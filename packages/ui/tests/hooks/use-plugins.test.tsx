@@ -8,6 +8,7 @@ import {
   it,
 } from 'vitest'
 
+import { pluginFixture } from '../test/fixtures'
 import { useMarketplaces, usePlugins } from '@/hooks/use-plugins'
 import {
   __setTransportForTests,
@@ -15,6 +16,12 @@ import {
   resetTransportForTests,
 } from '@/lib/transport'
 import { resetMock, setMockHandler } from '@/lib/transport/mock'
+
+import type { MarketplacesResponse, PluginsResponse } from '@ohmyc/shared'
+
+function malformedResponse<TResponse>(value: unknown): TResponse {
+  return value as TResponse
+}
 
 function wrapper() {
   const client = new QueryClient({
@@ -38,11 +45,9 @@ describe('usePlugins', () => {
   it('unwraps the plugins envelope and normalizes component counts', async () => {
     setMockHandler('plugins.list', async () => ({
       plugins: [
-        {
+        pluginFixture({
           id: 'gitlab@m',
           name: 'gitlab',
-          marketplace: 'm',
-          enabled: true,
           installs: [{ version: '1', installedAt: '', lastUpdated: '', installPath: '/p', scope: 'user' }],
           manifest: { name: 'gitlab', description: 'd' },
           components: {
@@ -53,7 +58,7 @@ describe('usePlugins', () => {
             mcpServers: null,
             lspServers: null,
           },
-        },
+        }),
       ],
     }))
     const { result } = renderHook(() => usePlugins(), { wrapper: wrapper() })
@@ -67,14 +72,14 @@ describe('usePlugins', () => {
   })
 
   it('returns an empty array when the wire response has no plugins field', async () => {
-    setMockHandler('plugins.list', async () => ({}))
+    setMockHandler('plugins.list', async () => malformedResponse<PluginsResponse>({}))
     const { result } = renderHook(() => usePlugins(), { wrapper: wrapper() })
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
     expect(result.current.data).toEqual([])
   })
 
   it('tolerates a plugin with missing components/manifest', async () => {
-    setMockHandler('plugins.list', async () => ({
+    setMockHandler('plugins.list', async () => malformedResponse<PluginsResponse>({
       plugins: [
         { id: 'bare@m', name: 'bare', marketplace: 'm', enabled: false, installs: [] },
       ],
@@ -105,7 +110,7 @@ describe('useMarketplaces', () => {
     setMockHandler('marketplaces.list', async () => ({
       marketplaces: [
         { id: 'm1', source: { source: 'git', url: 'https://x' }, installLocation: '/m1' },
-        { id: 'm2', source: { source: 'git' }, installLocation: '/m2' },
+        { id: 'm2', source: { source: 'git', url: null }, installLocation: '/m2' },
       ],
     }))
     const { result } = renderHook(() => useMarketplaces(), { wrapper: wrapper() })
@@ -115,7 +120,7 @@ describe('useMarketplaces', () => {
   })
 
   it('returns empty when wire response has no marketplaces field', async () => {
-    setMockHandler('marketplaces.list', async () => ({}))
+    setMockHandler('marketplaces.list', async () => malformedResponse<MarketplacesResponse>({}))
     const { result } = renderHook(() => useMarketplaces(), { wrapper: wrapper() })
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
     expect(result.current.data).toEqual([])
@@ -131,17 +136,9 @@ describe('get-by-id wire contract', () => {
     let capturedArgs: unknown = null
     setMockHandler('plugins.get', async (args) => {
       capturedArgs = args
-      return {
-        plugin: {
-          id: 'gitlab@m',
-          name: 'gitlab',
-          marketplace: 'm',
-          enabled: false,
-          installs: [],
-        },
-      }
+      return { plugin: pluginFixture({ id: 'gitlab@m', name: 'gitlab', enabled: false }) }
     })
-    const result = await request<{ plugin: { id: string } }>('plugins.get', { id: 'gitlab@m' })
+    const result = await request('plugins.get', { id: 'gitlab@m' })
     expect(capturedArgs).toEqual({ id: 'gitlab@m' })
     expect(result.plugin.id).toBe('gitlab@m')
   })

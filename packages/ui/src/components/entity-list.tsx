@@ -17,6 +17,12 @@ import {
 } from './entity-config'
 import { EntityDetail } from './entity-detail'
 import { SectionHeader } from './section-header'
+import {
+  frontmatterRecord,
+  frontmatterText,
+  readProvenance,
+  readRenderBadges,
+} from '@/lib/frontmatter'
 
 import type { ItemLocator } from '@/hooks/use-agents'
 import type {
@@ -58,7 +64,7 @@ const SECTION_EMPTY_MESSAGES: Record<EntitySection, { body: string }> = {
 
 /** Builds the metadata rows for the detail panel by flattening frontmatter. */
 function buildMeta(entity: Agent | Command | Skill): { label: string; value: string }[] {
-  const fm = entity.frontmatter as Record<string, unknown>
+  const fm = frontmatterRecord(entity.frontmatter)
   const meta: { label: string; value: string }[] = []
 
   if (entity.scope) {
@@ -94,13 +100,14 @@ function buildMeta(entity: Agent | Command | Skill): { label: string; value: str
       }
     }
   }
-  if (entity.provenance?.importPath) {
-    const date = entity.provenance.importedAt
-      ? new Date(entity.provenance.importedAt).toISOString().slice(0, 10)
+  const provenance = readProvenance(entity)
+  if (provenance) {
+    const date = provenance.importedAt
+      ? new Date(provenance.importedAt).toISOString().slice(0, 10)
       : null
     meta.push({
       label: 'imported',
-      value: date ? `${date} from ${entity.provenance.importPath}` : entity.provenance.importPath,
+      value: date ? `${date} from ${provenance.importPath}` : provenance.importPath,
     })
   }
 
@@ -131,9 +138,8 @@ export function EntityList({
 
   // Detail panel: a resolved entity is selected.
   if (selectedEntity) {
-    const fm = selectedEntity.frontmatter as Record<string, unknown>
-    const displayName = (typeof fm.name === 'string' && fm.name) || selectedEntity.id
-    const entityDescription = typeof fm.description === 'string' ? fm.description : undefined
+    const displayName = frontmatterText(selectedEntity.frontmatter, 'name') || selectedEntity.id
+    const entityDescription = frontmatterText(selectedEntity.frontmatter, 'description')
 
     return (
       <EntityDetail
@@ -175,7 +181,7 @@ export function EntityList({
               title={entityConfig.getTitle(entity as never) || ''}
               description={entityConfig.getDescription(entity as never) || ''}
               origins={entity.origins}
-              renderBadges={entity.badges}
+              renderBadges={readRenderBadges(entity.badges)}
               onClick={() =>
                 onSelectItem({
                   name: entity.id,

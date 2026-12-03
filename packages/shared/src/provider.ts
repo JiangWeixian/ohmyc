@@ -1,10 +1,9 @@
-import { z } from 'zod'
-
 import type { AgentFrontmatter } from './agent-schema'
 import type { CommandFrontmatter } from './command-schema'
+import type { Origin } from './generated'
 import type { SkillFrontmatter } from './skill-schema'
 
-export type Origin = 'claude' | 'codex' | 'opencode'
+export type { JsonValue, Origin } from './generated'
 
 export interface ParsedAgent {
   id: string
@@ -58,11 +57,3 @@ export interface ConfigProvider {
   agentBadges: (agent: ParsedAgent) => RenderBadge[]
   commandBadges: (cmd: ParsedCommand) => RenderBadge[]
 }
-
-export const RenderBadgeSchema = z.object({
-  kind: z.enum(['mono', 'pill']),
-  label: z.string(),
-  tone: z.enum(['neutral', 'warn']).optional(),
-})
-
-export const OriginEnum = z.enum(['codex', 'claude', 'opencode'])

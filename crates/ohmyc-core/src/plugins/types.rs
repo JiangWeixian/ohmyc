@@ -6,6 +6,7 @@ use crate::components::{Origin, SourceKind, SourceProvider};
 /// One install record from `installed_plugins.json`. Known fields are
 /// surfaced; arbitrary extras (passthrough on the TS side) ride in
 /// `extra` so JSON round-trips don't lose data.
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginInstall {
@@ -31,6 +32,7 @@ pub struct PluginInstall {
 
 /// Loaded from `<installPath>/plugin.json` (or `.claude-plugin/plugin.json`).
 /// All fields optional and unknown fields are preserved.
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Default)]
 pub struct PluginManifest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -52,6 +54,7 @@ pub struct PluginManifest {
 }
 
 /// Components discovered by walking the install dir.
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginComponentSummary {
@@ -77,6 +80,7 @@ impl PluginComponentSummary {
 }
 
 /// Resolved plugin for the API response.
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct InstalledPlugin {
     pub id: String,
@@ -105,6 +109,7 @@ fn default_plugin_source_kind() -> SourceKind {
 }
 
 /// Marketplace source — `{ source, repo?, url? }` with passthrough.
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct MarketplaceSource {
     pub source: String,
@@ -117,6 +122,7 @@ pub struct MarketplaceSource {
 }
 
 /// One entry from `known_marketplaces.json`.
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Marketplace {

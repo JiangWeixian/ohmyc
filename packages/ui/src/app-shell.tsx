@@ -17,6 +17,7 @@ import { useAgents } from './hooks/use-agents'
 import { useCommands } from './hooks/use-commands'
 import { useGlobalKeyboardShortcuts } from './hooks/use-keyboard-shortcuts'
 import { useSkills } from './hooks/use-skills'
+import { frontmatterText } from './lib/frontmatter'
 import { skillDetailPath } from './lib/skill-detail-route'
 import { AgentsPage } from './routes/agents-page'
 import { CommandsPage } from './routes/commands-page'
@@ -49,28 +50,28 @@ export function AppCommandPalette() {
 
   const searchCommands = [
     ...(agents ?? [])
-      .filter(a => a.frontmatter.name)
+      .filter(a => frontmatterText(a.frontmatter, 'name'))
       .map(a => ({
         id: `search-agent-${a.id}`,
-        label: a.frontmatter.name as string,
+        label: frontmatterText(a.frontmatter, 'name') ?? a.id,
         icon: <Search size={14} />,
         category: 'Search',
         action: () => navigate('/explore/agents'),
       })),
     ...(skills ?? [])
-      .filter(s => s.frontmatter.name)
+      .filter(s => frontmatterText(s.frontmatter, 'name'))
       .map(s => ({
         id: `search-skill-${s.id}`,
-        label: s.frontmatter.name as string,
+        label: frontmatterText(s.frontmatter, 'name') ?? s.id,
         icon: <Search size={14} />,
         category: 'Search',
         action: () => navigate(skillDetailPath({ id: s.id, locatorId: s.locatorId })),
       })),
     ...(commands ?? [])
-      .filter(c => c.frontmatter.name)
+      .filter(c => frontmatterText(c.frontmatter, 'name'))
       .map(c => ({
         id: `search-cmd-${c.id}`,
-        label: `/${c.frontmatter.name as string}`,
+        label: `/${frontmatterText(c.frontmatter, 'name') ?? c.id}`,
         icon: <Search size={14} />,
         category: 'Search',
         action: () => navigate('/explore/commands'),
