@@ -1,0 +1,2155 @@
+pub mod ohmyc_core
+pub mod ohmyc_core::claude_home
+pub fn ohmyc_core::claude_home::join<P: core::convert::AsRef<std::path::Path>>(P) -> core::result::Result<std::path::PathBuf, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::claude_home::plugins_dir() -> core::result::Result<std::path::PathBuf, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::claude_home::resolve() -> core::result::Result<std::path::PathBuf, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::claude_home::settings_path() -> core::result::Result<std::path::PathBuf, ohmyc_core::error::ApiError>
+pub mod ohmyc_core::components
+pub mod ohmyc_core::components::agents
+pub struct ohmyc_core::components::agents::Agent
+pub ohmyc_core::components::agents::Agent::badges: alloc::vec::Vec<serde_json::value::Value>
+pub ohmyc_core::components::agents::Agent::content: alloc::string::String
+pub ohmyc_core::components::agents::Agent::filename: alloc::string::String
+pub ohmyc_core::components::agents::Agent::frontmatter: serde_json::value::Value
+pub ohmyc_core::components::agents::Agent::id: alloc::string::String
+pub ohmyc_core::components::agents::Agent::locator_id: alloc::string::String
+pub ohmyc_core::components::agents::Agent::origins: alloc::vec::Vec<ohmyc_core::components::Origin>
+pub ohmyc_core::components::agents::Agent::plugin_id: core::option::Option<alloc::string::String>
+pub ohmyc_core::components::agents::Agent::raw: alloc::string::String
+pub ohmyc_core::components::agents::Agent::scope: ohmyc_core::components::Scope
+pub ohmyc_core::components::agents::Agent::source: ohmyc_core::components::ComponentSource
+pub ohmyc_core::components::agents::Agent::source_kind: ohmyc_core::components::SourceKind
+pub ohmyc_core::components::agents::Agent::source_path: core::option::Option<alloc::string::String>
+pub ohmyc_core::components::agents::Agent::source_provider: ohmyc_core::components::SourceProvider
+impl core::clone::Clone for ohmyc_core::components::agents::Agent
+pub fn ohmyc_core::components::agents::Agent::clone(&self) -> Self
+impl core::fmt::Debug for ohmyc_core::components::agents::Agent
+pub fn ohmyc_core::components::agents::Agent::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl serde_core::ser::Serialize for ohmyc_core::components::agents::Agent
+pub fn ohmyc_core::components::agents::Agent::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl core::marker::Forget for ohmyc_core::components::agents::Agent
+impl core::marker::Freeze for ohmyc_core::components::agents::Agent
+impl core::marker::Move for ohmyc_core::components::agents::Agent
+impl core::marker::Send for ohmyc_core::components::agents::Agent
+impl core::marker::Sync for ohmyc_core::components::agents::Agent
+impl core::marker::Unpin for ohmyc_core::components::agents::Agent
+impl core::marker::UnsafeUnpin for ohmyc_core::components::agents::Agent
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::components::agents::Agent
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::components::agents::Agent
+pub fn ohmyc_core::components::agents::agent_from_opencode_config(&str, &serde_json::value::Value, &std::path::Path, ohmyc_core::components::Scope) -> core::option::Option<ohmyc_core::components::agents::Agent>
+pub fn ohmyc_core::components::agents::create(&std::path::Path, &serde_json::value::Value, &str) -> core::result::Result<ohmyc_core::components::agents::Agent, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::components::agents::delete(&std::path::Path, &str) -> core::result::Result<bool, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::components::agents::get(&std::path::Path, &str) -> core::result::Result<core::option::Option<ohmyc_core::components::agents::Agent>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::components::agents::list(&std::path::Path) -> core::result::Result<alloc::vec::Vec<ohmyc_core::components::agents::Agent>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::components::agents::list_with_meta(&std::path::Path, ohmyc_core::components::Origin, ohmyc_core::components::SourceProvider, ohmyc_core::components::ComponentSource, ohmyc_core::components::Scope, ohmyc_core::components::SourceKind, core::option::Option<alloc::string::String>) -> core::result::Result<alloc::vec::Vec<ohmyc_core::components::agents::Agent>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::components::agents::parse_codex_toml_agent(&str, &str, &std::path::Path, ohmyc_core::components::Scope) -> core::result::Result<core::option::Option<ohmyc_core::components::agents::Agent>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::components::agents::update(&std::path::Path, &str, core::option::Option<&serde_json::value::Value>, core::option::Option<&str>) -> core::result::Result<core::option::Option<ohmyc_core::components::agents::Agent>, ohmyc_core::error::ApiError>
+pub mod ohmyc_core::components::commands
+pub struct ohmyc_core::components::commands::Command
+pub ohmyc_core::components::commands::Command::badges: alloc::vec::Vec<serde_json::value::Value>
+pub ohmyc_core::components::commands::Command::content: alloc::string::String
+pub ohmyc_core::components::commands::Command::filename: alloc::string::String
+pub ohmyc_core::components::commands::Command::frontmatter: serde_json::value::Value
+pub ohmyc_core::components::commands::Command::id: alloc::string::String
+pub ohmyc_core::components::commands::Command::locator_id: alloc::string::String
+pub ohmyc_core::components::commands::Command::origins: alloc::vec::Vec<ohmyc_core::components::Origin>
+pub ohmyc_core::components::commands::Command::plugin_id: core::option::Option<alloc::string::String>
+pub ohmyc_core::components::commands::Command::raw: alloc::string::String
+pub ohmyc_core::components::commands::Command::scope: ohmyc_core::components::Scope
+pub ohmyc_core::components::commands::Command::source: ohmyc_core::components::ComponentSource
+pub ohmyc_core::components::commands::Command::source_kind: ohmyc_core::components::SourceKind
+pub ohmyc_core::components::commands::Command::source_path: core::option::Option<alloc::string::String>
+pub ohmyc_core::components::commands::Command::source_provider: ohmyc_core::components::SourceProvider
+impl core::clone::Clone for ohmyc_core::components::commands::Command
+pub fn ohmyc_core::components::commands::Command::clone(&self) -> Self
+impl core::fmt::Debug for ohmyc_core::components::commands::Command
+pub fn ohmyc_core::components::commands::Command::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl serde_core::ser::Serialize for ohmyc_core::components::commands::Command
+pub fn ohmyc_core::components::commands::Command::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl core::marker::Forget for ohmyc_core::components::commands::Command
+impl core::marker::Freeze for ohmyc_core::components::commands::Command
+impl core::marker::Move for ohmyc_core::components::commands::Command
+impl core::marker::Send for ohmyc_core::components::commands::Command
+impl core::marker::Sync for ohmyc_core::components::commands::Command
+impl core::marker::Unpin for ohmyc_core::components::commands::Command
+impl core::marker::UnsafeUnpin for ohmyc_core::components::commands::Command
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::components::commands::Command
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::components::commands::Command
+pub fn ohmyc_core::components::commands::command_from_opencode_config(&str, &serde_json::value::Value, &std::path::Path, ohmyc_core::components::Scope) -> core::option::Option<ohmyc_core::components::commands::Command>
+pub fn ohmyc_core::components::commands::create(&std::path::Path, &serde_json::value::Value, &str) -> core::result::Result<ohmyc_core::components::commands::Command, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::components::commands::delete(&std::path::Path, &str) -> core::result::Result<bool, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::components::commands::get(&std::path::Path, &str) -> core::result::Result<core::option::Option<ohmyc_core::components::commands::Command>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::components::commands::list(&std::path::Path) -> core::result::Result<alloc::vec::Vec<ohmyc_core::components::commands::Command>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::components::commands::list_with_meta(&std::path::Path, ohmyc_core::components::Origin, ohmyc_core::components::SourceProvider, ohmyc_core::components::ComponentSource, ohmyc_core::components::Scope, ohmyc_core::components::SourceKind, core::option::Option<alloc::string::String>) -> core::result::Result<alloc::vec::Vec<ohmyc_core::components::commands::Command>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::components::commands::parse_codex_prompt(&str, &str, &std::path::Path, ohmyc_core::components::Scope) -> core::result::Result<core::option::Option<ohmyc_core::components::commands::Command>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::components::commands::update(&std::path::Path, &str, core::option::Option<&serde_json::value::Value>, core::option::Option<&str>) -> core::result::Result<core::option::Option<ohmyc_core::components::commands::Command>, ohmyc_core::error::ApiError>
+pub mod ohmyc_core::components::frontmatter
+pub fn ohmyc_core::components::frontmatter::parse(&str) -> core::result::Result<(serde_json::value::Value, alloc::string::String), ohmyc_core::error::ApiError>
+pub fn ohmyc_core::components::frontmatter::stringify(&serde_json::value::Value, &str) -> core::result::Result<alloc::string::String, ohmyc_core::error::ApiError>
+pub mod ohmyc_core::components::skills
+pub struct ohmyc_core::components::skills::Skill
+pub ohmyc_core::components::skills::Skill::badges: alloc::vec::Vec<serde_json::value::Value>
+pub ohmyc_core::components::skills::Skill::content: alloc::string::String
+pub ohmyc_core::components::skills::Skill::dir_name: alloc::string::String
+pub ohmyc_core::components::skills::Skill::frontmatter: serde_json::value::Value
+pub ohmyc_core::components::skills::Skill::id: alloc::string::String
+pub ohmyc_core::components::skills::Skill::locator_id: alloc::string::String
+pub ohmyc_core::components::skills::Skill::origins: alloc::vec::Vec<ohmyc_core::components::Origin>
+pub ohmyc_core::components::skills::Skill::plugin_id: core::option::Option<alloc::string::String>
+pub ohmyc_core::components::skills::Skill::raw: alloc::string::String
+pub ohmyc_core::components::skills::Skill::scope: ohmyc_core::components::Scope
+pub ohmyc_core::components::skills::Skill::source: ohmyc_core::components::ComponentSource
+pub ohmyc_core::components::skills::Skill::source_kind: ohmyc_core::components::SourceKind
+pub ohmyc_core::components::skills::Skill::source_path: core::option::Option<alloc::string::String>
+pub ohmyc_core::components::skills::Skill::source_provider: ohmyc_core::components::SourceProvider
+impl core::clone::Clone for ohmyc_core::components::skills::Skill
+pub fn ohmyc_core::components::skills::Skill::clone(&self) -> Self
+impl core::fmt::Debug for ohmyc_core::components::skills::Skill
+pub fn ohmyc_core::components::skills::Skill::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl serde_core::ser::Serialize for ohmyc_core::components::skills::Skill
+pub fn ohmyc_core::components::skills::Skill::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl core::marker::Forget for ohmyc_core::components::skills::Skill
+impl core::marker::Freeze for ohmyc_core::components::skills::Skill
+impl core::marker::Move for ohmyc_core::components::skills::Skill
+impl core::marker::Send for ohmyc_core::components::skills::Skill
+impl core::marker::Sync for ohmyc_core::components::skills::Skill
+impl core::marker::Unpin for ohmyc_core::components::skills::Skill
+impl core::marker::UnsafeUnpin for ohmyc_core::components::skills::Skill
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::components::skills::Skill
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::components::skills::Skill
+pub fn ohmyc_core::components::skills::create(&std::path::Path, &serde_json::value::Value, &str) -> core::result::Result<ohmyc_core::components::skills::Skill, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::components::skills::delete(&std::path::Path, &str) -> core::result::Result<bool, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::components::skills::get(&std::path::Path, &str) -> core::result::Result<core::option::Option<ohmyc_core::components::skills::Skill>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::components::skills::get_with_origin(&std::path::Path, &str, ohmyc_core::components::Origin) -> core::result::Result<core::option::Option<ohmyc_core::components::skills::Skill>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::components::skills::list(&std::path::Path) -> core::result::Result<alloc::vec::Vec<ohmyc_core::components::skills::Skill>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::components::skills::list_with_origin(&std::path::Path, ohmyc_core::components::Origin) -> core::result::Result<alloc::vec::Vec<ohmyc_core::components::skills::Skill>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::components::skills::list_with_origins_and_meta(&std::path::Path, alloc::vec::Vec<ohmyc_core::components::Origin>, ohmyc_core::components::SourceProvider, ohmyc_core::components::ComponentSource, ohmyc_core::components::Scope, ohmyc_core::components::SourceKind, core::option::Option<alloc::string::String>) -> core::result::Result<alloc::vec::Vec<ohmyc_core::components::skills::Skill>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::components::skills::update(&std::path::Path, &str, core::option::Option<&serde_json::value::Value>, core::option::Option<&str>) -> core::result::Result<core::option::Option<ohmyc_core::components::skills::Skill>, ohmyc_core::error::ApiError>
+pub enum ohmyc_core::components::ComponentKind
+pub ohmyc_core::components::ComponentKind::Agents
+pub ohmyc_core::components::ComponentKind::Commands
+pub ohmyc_core::components::ComponentKind::Plugins
+pub ohmyc_core::components::ComponentKind::Skills
+impl core::clone::Clone for ohmyc_core::components::ComponentKind
+pub fn ohmyc_core::components::ComponentKind::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::components::ComponentKind
+impl core::cmp::PartialEq for ohmyc_core::components::ComponentKind
+pub fn ohmyc_core::components::ComponentKind::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::components::ComponentKind
+pub fn ohmyc_core::components::ComponentKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for ohmyc_core::components::ComponentKind
+impl core::marker::StructuralPartialEq for ohmyc_core::components::ComponentKind
+impl serde_core::ser::Serialize for ohmyc_core::components::ComponentKind
+pub fn ohmyc_core::components::ComponentKind::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::components::ComponentKind
+pub fn ohmyc_core::components::ComponentKind::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::components::ComponentKind
+impl core::marker::Freeze for ohmyc_core::components::ComponentKind
+impl core::marker::Move for ohmyc_core::components::ComponentKind
+impl core::marker::Send for ohmyc_core::components::ComponentKind
+impl core::marker::Sync for ohmyc_core::components::ComponentKind
+impl core::marker::Unpin for ohmyc_core::components::ComponentKind
+impl core::marker::UnsafeUnpin for ohmyc_core::components::ComponentKind
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::components::ComponentKind
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::components::ComponentKind
+pub enum ohmyc_core::components::ComponentSource
+pub ohmyc_core::components::ComponentSource::Local
+pub ohmyc_core::components::ComponentSource::Plugin
+pub ohmyc_core::components::ComponentSource::Project
+impl core::clone::Clone for ohmyc_core::components::ComponentSource
+pub fn ohmyc_core::components::ComponentSource::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::components::ComponentSource
+impl core::cmp::PartialEq for ohmyc_core::components::ComponentSource
+pub fn ohmyc_core::components::ComponentSource::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::components::ComponentSource
+pub fn ohmyc_core::components::ComponentSource::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for ohmyc_core::components::ComponentSource
+impl core::marker::StructuralPartialEq for ohmyc_core::components::ComponentSource
+impl serde_core::ser::Serialize for ohmyc_core::components::ComponentSource
+pub fn ohmyc_core::components::ComponentSource::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::components::ComponentSource
+pub fn ohmyc_core::components::ComponentSource::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::components::ComponentSource
+impl core::marker::Freeze for ohmyc_core::components::ComponentSource
+impl core::marker::Move for ohmyc_core::components::ComponentSource
+impl core::marker::Send for ohmyc_core::components::ComponentSource
+impl core::marker::Sync for ohmyc_core::components::ComponentSource
+impl core::marker::Unpin for ohmyc_core::components::ComponentSource
+impl core::marker::UnsafeUnpin for ohmyc_core::components::ComponentSource
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::components::ComponentSource
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::components::ComponentSource
+pub enum ohmyc_core::components::Origin
+pub ohmyc_core::components::Origin::Claude
+pub ohmyc_core::components::Origin::Codex
+pub ohmyc_core::components::Origin::Opencode
+impl core::clone::Clone for ohmyc_core::components::Origin
+pub fn ohmyc_core::components::Origin::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::components::Origin
+impl core::cmp::PartialEq for ohmyc_core::components::Origin
+pub fn ohmyc_core::components::Origin::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::components::Origin
+pub fn ohmyc_core::components::Origin::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for ohmyc_core::components::Origin
+impl core::marker::StructuralPartialEq for ohmyc_core::components::Origin
+impl serde_core::ser::Serialize for ohmyc_core::components::Origin
+pub fn ohmyc_core::components::Origin::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::components::Origin
+pub fn ohmyc_core::components::Origin::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::components::Origin
+impl core::marker::Freeze for ohmyc_core::components::Origin
+impl core::marker::Move for ohmyc_core::components::Origin
+impl core::marker::Send for ohmyc_core::components::Origin
+impl core::marker::Sync for ohmyc_core::components::Origin
+impl core::marker::Unpin for ohmyc_core::components::Origin
+impl core::marker::UnsafeUnpin for ohmyc_core::components::Origin
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::components::Origin
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::components::Origin
+pub enum ohmyc_core::components::Scope
+pub ohmyc_core::components::Scope::Global
+pub ohmyc_core::components::Scope::Project
+impl core::clone::Clone for ohmyc_core::components::Scope
+pub fn ohmyc_core::components::Scope::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::components::Scope
+impl core::cmp::PartialEq for ohmyc_core::components::Scope
+pub fn ohmyc_core::components::Scope::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::components::Scope
+pub fn ohmyc_core::components::Scope::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for ohmyc_core::components::Scope
+impl core::marker::StructuralPartialEq for ohmyc_core::components::Scope
+impl serde_core::ser::Serialize for ohmyc_core::components::Scope
+pub fn ohmyc_core::components::Scope::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::components::Scope
+pub fn ohmyc_core::components::Scope::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::components::Scope
+impl core::marker::Freeze for ohmyc_core::components::Scope
+impl core::marker::Move for ohmyc_core::components::Scope
+impl core::marker::Send for ohmyc_core::components::Scope
+impl core::marker::Sync for ohmyc_core::components::Scope
+impl core::marker::Unpin for ohmyc_core::components::Scope
+impl core::marker::UnsafeUnpin for ohmyc_core::components::Scope
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::components::Scope
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::components::Scope
+pub enum ohmyc_core::components::SourceKind
+pub ohmyc_core::components::SourceKind::Global
+pub ohmyc_core::components::SourceKind::Plugin
+pub ohmyc_core::components::SourceKind::Project
+pub ohmyc_core::components::SourceKind::Shared
+impl core::clone::Clone for ohmyc_core::components::SourceKind
+pub fn ohmyc_core::components::SourceKind::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::components::SourceKind
+impl core::cmp::PartialEq for ohmyc_core::components::SourceKind
+pub fn ohmyc_core::components::SourceKind::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::components::SourceKind
+pub fn ohmyc_core::components::SourceKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for ohmyc_core::components::SourceKind
+impl core::marker::StructuralPartialEq for ohmyc_core::components::SourceKind
+impl serde_core::ser::Serialize for ohmyc_core::components::SourceKind
+pub fn ohmyc_core::components::SourceKind::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::components::SourceKind
+pub fn ohmyc_core::components::SourceKind::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::components::SourceKind
+impl core::marker::Freeze for ohmyc_core::components::SourceKind
+impl core::marker::Move for ohmyc_core::components::SourceKind
+impl core::marker::Send for ohmyc_core::components::SourceKind
+impl core::marker::Sync for ohmyc_core::components::SourceKind
+impl core::marker::Unpin for ohmyc_core::components::SourceKind
+impl core::marker::UnsafeUnpin for ohmyc_core::components::SourceKind
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::components::SourceKind
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::components::SourceKind
+pub enum ohmyc_core::components::SourceProvider
+pub ohmyc_core::components::SourceProvider::Claude
+pub ohmyc_core::components::SourceProvider::Codex
+pub ohmyc_core::components::SourceProvider::Opencode
+pub ohmyc_core::components::SourceProvider::Shared
+impl core::clone::Clone for ohmyc_core::components::SourceProvider
+pub fn ohmyc_core::components::SourceProvider::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::components::SourceProvider
+impl core::cmp::PartialEq for ohmyc_core::components::SourceProvider
+pub fn ohmyc_core::components::SourceProvider::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::components::SourceProvider
+pub fn ohmyc_core::components::SourceProvider::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for ohmyc_core::components::SourceProvider
+impl core::marker::StructuralPartialEq for ohmyc_core::components::SourceProvider
+impl serde_core::ser::Serialize for ohmyc_core::components::SourceProvider
+pub fn ohmyc_core::components::SourceProvider::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::components::SourceProvider
+pub fn ohmyc_core::components::SourceProvider::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::components::SourceProvider
+impl core::marker::Freeze for ohmyc_core::components::SourceProvider
+impl core::marker::Move for ohmyc_core::components::SourceProvider
+impl core::marker::Send for ohmyc_core::components::SourceProvider
+impl core::marker::Sync for ohmyc_core::components::SourceProvider
+impl core::marker::Unpin for ohmyc_core::components::SourceProvider
+impl core::marker::UnsafeUnpin for ohmyc_core::components::SourceProvider
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::components::SourceProvider
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::components::SourceProvider
+pub struct ohmyc_core::components::ComponentMeta<'a>
+pub ohmyc_core::components::ComponentMeta::kind: ohmyc_core::components::SourceKind
+pub ohmyc_core::components::ComponentMeta::plugin_id: core::option::Option<&'a str>
+pub ohmyc_core::components::ComponentMeta::provider: ohmyc_core::components::SourceProvider
+pub ohmyc_core::components::ComponentMeta::scope: ohmyc_core::components::Scope
+pub ohmyc_core::components::ComponentMeta::source: ohmyc_core::components::ComponentSource
+impl ohmyc_core::components::ComponentMeta<'static>
+pub fn ohmyc_core::components::ComponentMeta<'static>::claude_global() -> Self
+impl<'a> ohmyc_core::components::ComponentMeta<'a>
+pub fn ohmyc_core::components::ComponentMeta<'a>::new(ohmyc_core::components::SourceProvider, ohmyc_core::components::ComponentSource, ohmyc_core::components::Scope, ohmyc_core::components::SourceKind, core::option::Option<&'a str>) -> Self
+impl<'a> core::clone::Clone for ohmyc_core::components::ComponentMeta<'a>
+pub fn ohmyc_core::components::ComponentMeta<'a>::clone(&self) -> Self
+impl<'a> core::fmt::Debug for ohmyc_core::components::ComponentMeta<'a>
+pub fn ohmyc_core::components::ComponentMeta<'a>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<'a> core::marker::Copy for ohmyc_core::components::ComponentMeta<'a>
+impl<'a> core::marker::Forget for ohmyc_core::components::ComponentMeta<'a>
+impl<'a> core::marker::Freeze for ohmyc_core::components::ComponentMeta<'a>
+impl<'a> core::marker::Move for ohmyc_core::components::ComponentMeta<'a>
+impl<'a> core::marker::Send for ohmyc_core::components::ComponentMeta<'a>
+impl<'a> core::marker::Sync for ohmyc_core::components::ComponentMeta<'a>
+impl<'a> core::marker::Unpin for ohmyc_core::components::ComponentMeta<'a>
+impl<'a> core::marker::UnsafeUnpin for ohmyc_core::components::ComponentMeta<'a>
+impl<'a> core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::components::ComponentMeta<'a>
+impl<'a> core::panic::unwind_safe::UnwindSafe for ohmyc_core::components::ComponentMeta<'a>
+pub fn ohmyc_core::components::agents_dir() -> core::result::Result<std::path::PathBuf, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::components::agents_shared_skills_dir() -> core::result::Result<std::path::PathBuf, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::components::commands_dir() -> core::result::Result<std::path::PathBuf, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::components::is_safe_name(&str) -> bool
+pub fn ohmyc_core::components::locator_id(ohmyc_core::components::ComponentKind, ohmyc_core::components::SourceProvider, ohmyc_core::components::ComponentSource, ohmyc_core::components::Scope, core::option::Option<&str>, &str, core::option::Option<&std::path::Path>) -> alloc::string::String
+pub fn ohmyc_core::components::read_md_or_skip(&std::path::Path) -> core::result::Result<core::option::Option<alloc::string::String>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::components::skills_dir() -> core::result::Result<std::path::PathBuf, ohmyc_core::error::ApiError>
+pub mod ohmyc_core::configs
+pub struct ohmyc_core::configs::HookEntry
+pub ohmyc_core::configs::HookEntry::data: serde_json::value::Value
+pub ohmyc_core::configs::HookEntry::event: alloc::string::String
+pub ohmyc_core::configs::HookEntry::name: alloc::string::String
+pub ohmyc_core::configs::HookEntry::scope: &'static str
+pub ohmyc_core::configs::HookEntry::source: &'static str
+impl core::clone::Clone for ohmyc_core::configs::HookEntry
+pub fn ohmyc_core::configs::HookEntry::clone(&self) -> Self
+impl core::cmp::PartialEq for ohmyc_core::configs::HookEntry
+pub fn ohmyc_core::configs::HookEntry::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::configs::HookEntry
+pub fn ohmyc_core::configs::HookEntry::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::configs::HookEntry
+impl serde_core::ser::Serialize for ohmyc_core::configs::HookEntry
+pub fn ohmyc_core::configs::HookEntry::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl core::marker::Forget for ohmyc_core::configs::HookEntry
+impl core::marker::Freeze for ohmyc_core::configs::HookEntry
+impl core::marker::Move for ohmyc_core::configs::HookEntry
+impl core::marker::Send for ohmyc_core::configs::HookEntry
+impl core::marker::Sync for ohmyc_core::configs::HookEntry
+impl core::marker::Unpin for ohmyc_core::configs::HookEntry
+impl core::marker::UnsafeUnpin for ohmyc_core::configs::HookEntry
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::configs::HookEntry
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::configs::HookEntry
+pub struct ohmyc_core::configs::LspEntry
+pub ohmyc_core::configs::LspEntry::config: serde_json::value::Value
+pub ohmyc_core::configs::LspEntry::name: alloc::string::String
+pub ohmyc_core::configs::LspEntry::scope: &'static str
+pub ohmyc_core::configs::LspEntry::source: &'static str
+impl core::clone::Clone for ohmyc_core::configs::LspEntry
+pub fn ohmyc_core::configs::LspEntry::clone(&self) -> Self
+impl core::cmp::PartialEq for ohmyc_core::configs::LspEntry
+pub fn ohmyc_core::configs::LspEntry::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::configs::LspEntry
+pub fn ohmyc_core::configs::LspEntry::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::configs::LspEntry
+impl serde_core::ser::Serialize for ohmyc_core::configs::LspEntry
+pub fn ohmyc_core::configs::LspEntry::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl core::marker::Forget for ohmyc_core::configs::LspEntry
+impl core::marker::Freeze for ohmyc_core::configs::LspEntry
+impl core::marker::Move for ohmyc_core::configs::LspEntry
+impl core::marker::Send for ohmyc_core::configs::LspEntry
+impl core::marker::Sync for ohmyc_core::configs::LspEntry
+impl core::marker::Unpin for ohmyc_core::configs::LspEntry
+impl core::marker::UnsafeUnpin for ohmyc_core::configs::LspEntry
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::configs::LspEntry
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::configs::LspEntry
+pub struct ohmyc_core::configs::McpEntry
+pub ohmyc_core::configs::McpEntry::config: serde_json::value::Value
+pub ohmyc_core::configs::McpEntry::name: alloc::string::String
+pub ohmyc_core::configs::McpEntry::scope: &'static str
+pub ohmyc_core::configs::McpEntry::source: &'static str
+impl core::clone::Clone for ohmyc_core::configs::McpEntry
+pub fn ohmyc_core::configs::McpEntry::clone(&self) -> Self
+impl core::cmp::PartialEq for ohmyc_core::configs::McpEntry
+pub fn ohmyc_core::configs::McpEntry::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::configs::McpEntry
+pub fn ohmyc_core::configs::McpEntry::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::configs::McpEntry
+impl serde_core::ser::Serialize for ohmyc_core::configs::McpEntry
+pub fn ohmyc_core::configs::McpEntry::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl core::marker::Forget for ohmyc_core::configs::McpEntry
+impl core::marker::Freeze for ohmyc_core::configs::McpEntry
+impl core::marker::Move for ohmyc_core::configs::McpEntry
+impl core::marker::Send for ohmyc_core::configs::McpEntry
+impl core::marker::Sync for ohmyc_core::configs::McpEntry
+impl core::marker::Unpin for ohmyc_core::configs::McpEntry
+impl core::marker::UnsafeUnpin for ohmyc_core::configs::McpEntry
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::configs::McpEntry
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::configs::McpEntry
+pub fn ohmyc_core::configs::hooks() -> core::result::Result<alloc::vec::Vec<ohmyc_core::configs::HookEntry>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::configs::lsp_servers() -> core::result::Result<alloc::vec::Vec<ohmyc_core::configs::LspEntry>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::configs::mcp_servers() -> core::result::Result<alloc::vec::Vec<ohmyc_core::configs::McpEntry>, ohmyc_core::error::ApiError>
+pub mod ohmyc_core::error
+pub enum ohmyc_core::error::ApiError
+pub ohmyc_core::error::ApiError::Conflict(alloc::string::String)
+pub ohmyc_core::error::ApiError::Internal(alloc::string::String)
+pub ohmyc_core::error::ApiError::InvalidInput(alloc::string::String)
+pub ohmyc_core::error::ApiError::Io(alloc::string::String)
+pub ohmyc_core::error::ApiError::NotFound
+pub ohmyc_core::error::ApiError::NotFound::kind: &'static str
+pub ohmyc_core::error::ApiError::NotFound::name: alloc::string::String
+pub ohmyc_core::error::ApiError::Parse(alloc::string::String)
+pub ohmyc_core::error::ApiError::Validation(alloc::string::String)
+impl core::convert::From<core::io::error::Error> for ohmyc_core::error::ApiError
+pub fn ohmyc_core::error::ApiError::from(core::io::error::Error) -> Self
+impl core::error::Error for ohmyc_core::error::ApiError
+impl core::fmt::Debug for ohmyc_core::error::ApiError
+pub fn ohmyc_core::error::ApiError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for ohmyc_core::error::ApiError
+pub fn ohmyc_core::error::ApiError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl serde_core::ser::Serialize for ohmyc_core::error::ApiError
+pub fn ohmyc_core::error::ApiError::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl core::marker::Forget for ohmyc_core::error::ApiError
+impl core::marker::Freeze for ohmyc_core::error::ApiError
+impl core::marker::Move for ohmyc_core::error::ApiError
+impl core::marker::Send for ohmyc_core::error::ApiError
+impl core::marker::Sync for ohmyc_core::error::ApiError
+impl core::marker::Unpin for ohmyc_core::error::ApiError
+impl core::marker::UnsafeUnpin for ohmyc_core::error::ApiError
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::error::ApiError
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::error::ApiError
+pub mod ohmyc_core::plugins
+pub struct ohmyc_core::plugins::InstalledPlugin
+pub ohmyc_core::plugins::InstalledPlugin::components: ohmyc_core::plugins::PluginComponentSummary
+pub ohmyc_core::plugins::InstalledPlugin::enabled: bool
+pub ohmyc_core::plugins::InstalledPlugin::id: alloc::string::String
+pub ohmyc_core::plugins::InstalledPlugin::installs: alloc::vec::Vec<ohmyc_core::plugins::PluginInstall>
+pub ohmyc_core::plugins::InstalledPlugin::locator_id: alloc::string::String
+pub ohmyc_core::plugins::InstalledPlugin::manifest: core::option::Option<ohmyc_core::plugins::PluginManifest>
+pub ohmyc_core::plugins::InstalledPlugin::marketplace: alloc::string::String
+pub ohmyc_core::plugins::InstalledPlugin::name: alloc::string::String
+pub ohmyc_core::plugins::InstalledPlugin::origins: alloc::vec::Vec<ohmyc_core::components::Origin>
+pub ohmyc_core::plugins::InstalledPlugin::source_kind: ohmyc_core::components::SourceKind
+pub ohmyc_core::plugins::InstalledPlugin::source_provider: ohmyc_core::components::SourceProvider
+impl core::clone::Clone for ohmyc_core::plugins::InstalledPlugin
+pub fn ohmyc_core::plugins::InstalledPlugin::clone(&self) -> Self
+impl core::cmp::PartialEq for ohmyc_core::plugins::InstalledPlugin
+pub fn ohmyc_core::plugins::InstalledPlugin::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::plugins::InstalledPlugin
+pub fn ohmyc_core::plugins::InstalledPlugin::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::plugins::InstalledPlugin
+impl serde_core::ser::Serialize for ohmyc_core::plugins::InstalledPlugin
+pub fn ohmyc_core::plugins::InstalledPlugin::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::plugins::InstalledPlugin
+pub fn ohmyc_core::plugins::InstalledPlugin::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::plugins::InstalledPlugin
+impl core::marker::Freeze for ohmyc_core::plugins::InstalledPlugin
+impl core::marker::Move for ohmyc_core::plugins::InstalledPlugin
+impl core::marker::Send for ohmyc_core::plugins::InstalledPlugin
+impl core::marker::Sync for ohmyc_core::plugins::InstalledPlugin
+impl core::marker::Unpin for ohmyc_core::plugins::InstalledPlugin
+impl core::marker::UnsafeUnpin for ohmyc_core::plugins::InstalledPlugin
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::plugins::InstalledPlugin
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::plugins::InstalledPlugin
+pub struct ohmyc_core::plugins::Marketplace
+pub ohmyc_core::plugins::Marketplace::auto_update: core::option::Option<bool>
+pub ohmyc_core::plugins::Marketplace::id: alloc::string::String
+pub ohmyc_core::plugins::Marketplace::install_location: alloc::string::String
+pub ohmyc_core::plugins::Marketplace::last_updated: core::option::Option<alloc::string::String>
+pub ohmyc_core::plugins::Marketplace::source: ohmyc_core::plugins::MarketplaceSource
+impl core::clone::Clone for ohmyc_core::plugins::Marketplace
+pub fn ohmyc_core::plugins::Marketplace::clone(&self) -> Self
+impl core::cmp::PartialEq for ohmyc_core::plugins::Marketplace
+pub fn ohmyc_core::plugins::Marketplace::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::plugins::Marketplace
+pub fn ohmyc_core::plugins::Marketplace::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::plugins::Marketplace
+impl serde_core::ser::Serialize for ohmyc_core::plugins::Marketplace
+pub fn ohmyc_core::plugins::Marketplace::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::plugins::Marketplace
+pub fn ohmyc_core::plugins::Marketplace::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::plugins::Marketplace
+impl core::marker::Freeze for ohmyc_core::plugins::Marketplace
+impl core::marker::Move for ohmyc_core::plugins::Marketplace
+impl core::marker::Send for ohmyc_core::plugins::Marketplace
+impl core::marker::Sync for ohmyc_core::plugins::Marketplace
+impl core::marker::Unpin for ohmyc_core::plugins::Marketplace
+impl core::marker::UnsafeUnpin for ohmyc_core::plugins::Marketplace
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::plugins::Marketplace
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::plugins::Marketplace
+pub struct ohmyc_core::plugins::MarketplaceSource
+pub ohmyc_core::plugins::MarketplaceSource::extra: serde_json::map::Map<alloc::string::String, serde_json::value::Value>
+pub ohmyc_core::plugins::MarketplaceSource::repo: core::option::Option<alloc::string::String>
+pub ohmyc_core::plugins::MarketplaceSource::source: alloc::string::String
+pub ohmyc_core::plugins::MarketplaceSource::url: core::option::Option<alloc::string::String>
+impl core::clone::Clone for ohmyc_core::plugins::MarketplaceSource
+pub fn ohmyc_core::plugins::MarketplaceSource::clone(&self) -> Self
+impl core::cmp::PartialEq for ohmyc_core::plugins::MarketplaceSource
+pub fn ohmyc_core::plugins::MarketplaceSource::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::plugins::MarketplaceSource
+pub fn ohmyc_core::plugins::MarketplaceSource::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::plugins::MarketplaceSource
+impl serde_core::ser::Serialize for ohmyc_core::plugins::MarketplaceSource
+pub fn ohmyc_core::plugins::MarketplaceSource::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::plugins::MarketplaceSource
+pub fn ohmyc_core::plugins::MarketplaceSource::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::plugins::MarketplaceSource
+impl core::marker::Freeze for ohmyc_core::plugins::MarketplaceSource
+impl core::marker::Move for ohmyc_core::plugins::MarketplaceSource
+impl core::marker::Send for ohmyc_core::plugins::MarketplaceSource
+impl core::marker::Sync for ohmyc_core::plugins::MarketplaceSource
+impl core::marker::Unpin for ohmyc_core::plugins::MarketplaceSource
+impl core::marker::UnsafeUnpin for ohmyc_core::plugins::MarketplaceSource
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::plugins::MarketplaceSource
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::plugins::MarketplaceSource
+pub struct ohmyc_core::plugins::PluginComponentSummary
+pub ohmyc_core::plugins::PluginComponentSummary::agents: alloc::vec::Vec<alloc::string::String>
+pub ohmyc_core::plugins::PluginComponentSummary::commands: alloc::vec::Vec<alloc::string::String>
+pub ohmyc_core::plugins::PluginComponentSummary::hooks: core::option::Option<serde_json::value::Value>
+pub ohmyc_core::plugins::PluginComponentSummary::lsp_servers: core::option::Option<serde_json::value::Value>
+pub ohmyc_core::plugins::PluginComponentSummary::mcp_servers: core::option::Option<serde_json::value::Value>
+pub ohmyc_core::plugins::PluginComponentSummary::skills: alloc::vec::Vec<alloc::string::String>
+impl core::clone::Clone for ohmyc_core::plugins::PluginComponentSummary
+pub fn ohmyc_core::plugins::PluginComponentSummary::clone(&self) -> Self
+impl core::cmp::PartialEq for ohmyc_core::plugins::PluginComponentSummary
+pub fn ohmyc_core::plugins::PluginComponentSummary::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::plugins::PluginComponentSummary
+pub fn ohmyc_core::plugins::PluginComponentSummary::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::plugins::PluginComponentSummary
+impl serde_core::ser::Serialize for ohmyc_core::plugins::PluginComponentSummary
+pub fn ohmyc_core::plugins::PluginComponentSummary::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::plugins::PluginComponentSummary
+pub fn ohmyc_core::plugins::PluginComponentSummary::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::plugins::PluginComponentSummary
+impl core::marker::Freeze for ohmyc_core::plugins::PluginComponentSummary
+impl core::marker::Move for ohmyc_core::plugins::PluginComponentSummary
+impl core::marker::Send for ohmyc_core::plugins::PluginComponentSummary
+impl core::marker::Sync for ohmyc_core::plugins::PluginComponentSummary
+impl core::marker::Unpin for ohmyc_core::plugins::PluginComponentSummary
+impl core::marker::UnsafeUnpin for ohmyc_core::plugins::PluginComponentSummary
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::plugins::PluginComponentSummary
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::plugins::PluginComponentSummary
+pub struct ohmyc_core::plugins::PluginInstall
+pub ohmyc_core::plugins::PluginInstall::extra: serde_json::map::Map<alloc::string::String, serde_json::value::Value>
+pub ohmyc_core::plugins::PluginInstall::git_commit_sha: core::option::Option<alloc::string::String>
+pub ohmyc_core::plugins::PluginInstall::install_path: alloc::string::String
+pub ohmyc_core::plugins::PluginInstall::installed_at: alloc::string::String
+pub ohmyc_core::plugins::PluginInstall::installed_by_presets: core::option::Option<alloc::vec::Vec<alloc::string::String>>
+pub ohmyc_core::plugins::PluginInstall::is_local: core::option::Option<bool>
+pub ohmyc_core::plugins::PluginInstall::last_updated: alloc::string::String
+pub ohmyc_core::plugins::PluginInstall::project_path: core::option::Option<alloc::string::String>
+pub ohmyc_core::plugins::PluginInstall::scope: alloc::string::String
+pub ohmyc_core::plugins::PluginInstall::source: core::option::Option<alloc::string::String>
+pub ohmyc_core::plugins::PluginInstall::version: alloc::string::String
+impl core::clone::Clone for ohmyc_core::plugins::PluginInstall
+pub fn ohmyc_core::plugins::PluginInstall::clone(&self) -> Self
+impl core::cmp::PartialEq for ohmyc_core::plugins::PluginInstall
+pub fn ohmyc_core::plugins::PluginInstall::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::plugins::PluginInstall
+pub fn ohmyc_core::plugins::PluginInstall::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::plugins::PluginInstall
+impl serde_core::ser::Serialize for ohmyc_core::plugins::PluginInstall
+pub fn ohmyc_core::plugins::PluginInstall::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::plugins::PluginInstall
+pub fn ohmyc_core::plugins::PluginInstall::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::plugins::PluginInstall
+impl core::marker::Freeze for ohmyc_core::plugins::PluginInstall
+impl core::marker::Move for ohmyc_core::plugins::PluginInstall
+impl core::marker::Send for ohmyc_core::plugins::PluginInstall
+impl core::marker::Sync for ohmyc_core::plugins::PluginInstall
+impl core::marker::Unpin for ohmyc_core::plugins::PluginInstall
+impl core::marker::UnsafeUnpin for ohmyc_core::plugins::PluginInstall
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::plugins::PluginInstall
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::plugins::PluginInstall
+pub struct ohmyc_core::plugins::PluginManifest
+pub ohmyc_core::plugins::PluginManifest::author: core::option::Option<serde_json::value::Value>
+pub ohmyc_core::plugins::PluginManifest::description: core::option::Option<alloc::string::String>
+pub ohmyc_core::plugins::PluginManifest::extra: serde_json::map::Map<alloc::string::String, serde_json::value::Value>
+pub ohmyc_core::plugins::PluginManifest::keywords: core::option::Option<alloc::vec::Vec<alloc::string::String>>
+pub ohmyc_core::plugins::PluginManifest::license: core::option::Option<alloc::string::String>
+pub ohmyc_core::plugins::PluginManifest::name: core::option::Option<alloc::string::String>
+pub ohmyc_core::plugins::PluginManifest::repository: core::option::Option<alloc::string::String>
+pub ohmyc_core::plugins::PluginManifest::version: core::option::Option<alloc::string::String>
+impl core::clone::Clone for ohmyc_core::plugins::PluginManifest
+pub fn ohmyc_core::plugins::PluginManifest::clone(&self) -> Self
+impl core::cmp::PartialEq for ohmyc_core::plugins::PluginManifest
+pub fn ohmyc_core::plugins::PluginManifest::eq(&self, &Self) -> bool
+impl core::default::Default for ohmyc_core::plugins::PluginManifest
+pub fn ohmyc_core::plugins::PluginManifest::default() -> Self
+impl core::fmt::Debug for ohmyc_core::plugins::PluginManifest
+pub fn ohmyc_core::plugins::PluginManifest::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::plugins::PluginManifest
+impl serde_core::ser::Serialize for ohmyc_core::plugins::PluginManifest
+pub fn ohmyc_core::plugins::PluginManifest::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::plugins::PluginManifest
+pub fn ohmyc_core::plugins::PluginManifest::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::plugins::PluginManifest
+impl core::marker::Freeze for ohmyc_core::plugins::PluginManifest
+impl core::marker::Move for ohmyc_core::plugins::PluginManifest
+impl core::marker::Send for ohmyc_core::plugins::PluginManifest
+impl core::marker::Sync for ohmyc_core::plugins::PluginManifest
+impl core::marker::Unpin for ohmyc_core::plugins::PluginManifest
+impl core::marker::UnsafeUnpin for ohmyc_core::plugins::PluginManifest
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::plugins::PluginManifest
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::plugins::PluginManifest
+pub struct ohmyc_core::plugins::PluginResources
+pub ohmyc_core::plugins::PluginResources::agents: alloc::vec::Vec<ohmyc_core::components::agents::Agent>
+pub ohmyc_core::plugins::PluginResources::commands: alloc::vec::Vec<ohmyc_core::components::commands::Command>
+pub ohmyc_core::plugins::PluginResources::skills: alloc::vec::Vec<ohmyc_core::components::skills::Skill>
+impl core::clone::Clone for ohmyc_core::plugins::PluginResources
+pub fn ohmyc_core::plugins::PluginResources::clone(&self) -> Self
+impl core::default::Default for ohmyc_core::plugins::PluginResources
+pub fn ohmyc_core::plugins::PluginResources::default() -> Self
+impl core::fmt::Debug for ohmyc_core::plugins::PluginResources
+pub fn ohmyc_core::plugins::PluginResources::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for ohmyc_core::plugins::PluginResources
+impl core::marker::Freeze for ohmyc_core::plugins::PluginResources
+impl core::marker::Move for ohmyc_core::plugins::PluginResources
+impl core::marker::Send for ohmyc_core::plugins::PluginResources
+impl core::marker::Sync for ohmyc_core::plugins::PluginResources
+impl core::marker::Unpin for ohmyc_core::plugins::PluginResources
+impl core::marker::UnsafeUnpin for ohmyc_core::plugins::PluginResources
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::plugins::PluginResources
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::plugins::PluginResources
+pub fn ohmyc_core::plugins::codex_plugins_cache_dir() -> core::result::Result<std::path::PathBuf, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::plugins::get_marketplace(&std::path::Path, &str) -> core::result::Result<core::option::Option<ohmyc_core::plugins::Marketplace>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::plugins::get_plugin(&std::path::Path, &std::path::Path, &str) -> core::result::Result<core::option::Option<ohmyc_core::plugins::InstalledPlugin>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::plugins::list_codex_plugins(&std::path::Path) -> core::result::Result<alloc::vec::Vec<ohmyc_core::plugins::InstalledPlugin>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::plugins::list_marketplaces(&std::path::Path) -> core::result::Result<alloc::vec::Vec<ohmyc_core::plugins::Marketplace>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::plugins::list_plugins(&std::path::Path, &std::path::Path) -> core::result::Result<alloc::vec::Vec<ohmyc_core::plugins::InstalledPlugin>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::plugins::load_manifest(&std::path::Path) -> core::result::Result<core::option::Option<ohmyc_core::plugins::PluginManifest>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::plugins::parse_claude_plugin_agents(&std::path::Path, &str) -> core::result::Result<alloc::vec::Vec<ohmyc_core::components::agents::Agent>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::plugins::parse_claude_plugin_commands(&std::path::Path, &str) -> core::result::Result<alloc::vec::Vec<ohmyc_core::components::commands::Command>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::plugins::parse_claude_plugin_resources(&std::path::Path, &str) -> core::result::Result<ohmyc_core::plugins::PluginResources, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::plugins::parse_claude_plugin_skills(&std::path::Path, &str) -> core::result::Result<alloc::vec::Vec<ohmyc_core::components::skills::Skill>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::plugins::parse_codex_plugin_resources(&std::path::Path, &str) -> core::result::Result<ohmyc_core::plugins::PluginResources, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::plugins::parse_codex_plugin_skills(&std::path::Path, &str) -> core::result::Result<alloc::vec::Vec<ohmyc_core::components::skills::Skill>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::plugins::read_enabled_plugins_from(&std::path::Path) -> core::result::Result<alloc::collections::btree::map::BTreeMap<alloc::string::String, bool>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::plugins::scan_components(&std::path::Path) -> core::result::Result<ohmyc_core::plugins::PluginComponentSummary, ohmyc_core::error::ApiError>
+pub mod ohmyc_core::providers
+pub mod ohmyc_core::providers::claude
+pub struct ohmyc_core::providers::claude::ClaudeProvider
+impl ohmyc_core::providers::claude::ClaudeProvider
+pub fn ohmyc_core::providers::claude::ClaudeProvider::agents(&self) -> core::result::Result<alloc::vec::Vec<ohmyc_core::components::agents::Agent>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::providers::claude::ClaudeProvider::commands(&self) -> core::result::Result<alloc::vec::Vec<ohmyc_core::components::commands::Command>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::providers::claude::ClaudeProvider::from_home(std::path::PathBuf) -> Self
+pub fn ohmyc_core::providers::claude::ClaudeProvider::new() -> core::result::Result<Self, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::providers::claude::ClaudeProvider::skills(&self) -> core::result::Result<alloc::vec::Vec<ohmyc_core::components::skills::Skill>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::providers::claude::ClaudeProvider::with_project_root(self, std::path::PathBuf) -> Self
+impl core::marker::Forget for ohmyc_core::providers::claude::ClaudeProvider
+impl core::marker::Freeze for ohmyc_core::providers::claude::ClaudeProvider
+impl core::marker::Move for ohmyc_core::providers::claude::ClaudeProvider
+impl core::marker::Send for ohmyc_core::providers::claude::ClaudeProvider
+impl core::marker::Sync for ohmyc_core::providers::claude::ClaudeProvider
+impl core::marker::Unpin for ohmyc_core::providers::claude::ClaudeProvider
+impl core::marker::UnsafeUnpin for ohmyc_core::providers::claude::ClaudeProvider
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::providers::claude::ClaudeProvider
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::providers::claude::ClaudeProvider
+pub mod ohmyc_core::providers::codex
+pub struct ohmyc_core::providers::codex::CodexProvider
+impl ohmyc_core::providers::codex::CodexProvider
+pub fn ohmyc_core::providers::codex::CodexProvider::agents(&self) -> core::result::Result<alloc::vec::Vec<ohmyc_core::components::agents::Agent>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::providers::codex::CodexProvider::commands(&self) -> core::result::Result<alloc::vec::Vec<ohmyc_core::components::commands::Command>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::providers::codex::CodexProvider::from_home(std::path::PathBuf) -> Self
+pub fn ohmyc_core::providers::codex::CodexProvider::new() -> core::result::Result<Self, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::providers::codex::CodexProvider::skills(&self) -> core::result::Result<alloc::vec::Vec<ohmyc_core::components::skills::Skill>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::providers::codex::CodexProvider::skills_from_plugins(&self) -> core::result::Result<alloc::vec::Vec<ohmyc_core::components::skills::Skill>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::providers::codex::CodexProvider::with_project_root(self, std::path::PathBuf) -> Self
+impl core::marker::Forget for ohmyc_core::providers::codex::CodexProvider
+impl core::marker::Freeze for ohmyc_core::providers::codex::CodexProvider
+impl core::marker::Move for ohmyc_core::providers::codex::CodexProvider
+impl core::marker::Send for ohmyc_core::providers::codex::CodexProvider
+impl core::marker::Sync for ohmyc_core::providers::codex::CodexProvider
+impl core::marker::Unpin for ohmyc_core::providers::codex::CodexProvider
+impl core::marker::UnsafeUnpin for ohmyc_core::providers::codex::CodexProvider
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::providers::codex::CodexProvider
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::providers::codex::CodexProvider
+pub mod ohmyc_core::providers::opencode
+pub struct ohmyc_core::providers::opencode::OpenCodeProvider
+impl ohmyc_core::providers::opencode::OpenCodeProvider
+pub fn ohmyc_core::providers::opencode::OpenCodeProvider::agents(&self) -> core::result::Result<alloc::vec::Vec<ohmyc_core::components::agents::Agent>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::providers::opencode::OpenCodeProvider::commands(&self) -> core::result::Result<alloc::vec::Vec<ohmyc_core::components::commands::Command>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::providers::opencode::OpenCodeProvider::from_home(std::path::PathBuf) -> Self
+pub fn ohmyc_core::providers::opencode::OpenCodeProvider::new() -> core::result::Result<Self, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::providers::opencode::OpenCodeProvider::skills(&self) -> core::result::Result<alloc::vec::Vec<ohmyc_core::components::skills::Skill>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::providers::opencode::OpenCodeProvider::with_project_root(self, std::path::PathBuf) -> Self
+impl core::marker::Forget for ohmyc_core::providers::opencode::OpenCodeProvider
+impl core::marker::Freeze for ohmyc_core::providers::opencode::OpenCodeProvider
+impl core::marker::Move for ohmyc_core::providers::opencode::OpenCodeProvider
+impl core::marker::Send for ohmyc_core::providers::opencode::OpenCodeProvider
+impl core::marker::Sync for ohmyc_core::providers::opencode::OpenCodeProvider
+impl core::marker::Unpin for ohmyc_core::providers::opencode::OpenCodeProvider
+impl core::marker::UnsafeUnpin for ohmyc_core::providers::opencode::OpenCodeProvider
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::providers::opencode::OpenCodeProvider
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::providers::opencode::OpenCodeProvider
+pub mod ohmyc_core::providers::paths
+pub fn ohmyc_core::providers::paths::codex_home() -> core::result::Result<std::path::PathBuf, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::providers::paths::find_project_root(&std::path::Path) -> std::path::PathBuf
+pub fn ohmyc_core::providers::paths::home_dir() -> core::result::Result<std::path::PathBuf, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::providers::paths::opencode_home() -> core::result::Result<std::path::PathBuf, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::providers::paths::shared_agents_home() -> core::result::Result<std::path::PathBuf, ohmyc_core::error::ApiError>
+pub mod ohmyc_core::providers::shared_agents
+pub struct ohmyc_core::providers::shared_agents::SharedAgentsProvider
+impl ohmyc_core::providers::shared_agents::SharedAgentsProvider
+pub fn ohmyc_core::providers::shared_agents::SharedAgentsProvider::from_home(std::path::PathBuf) -> Self
+pub fn ohmyc_core::providers::shared_agents::SharedAgentsProvider::new() -> core::result::Result<Self, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::providers::shared_agents::SharedAgentsProvider::skills(&self) -> core::result::Result<alloc::vec::Vec<ohmyc_core::components::skills::Skill>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::providers::shared_agents::SharedAgentsProvider::with_project_root(self, std::path::PathBuf) -> Self
+impl core::marker::Forget for ohmyc_core::providers::shared_agents::SharedAgentsProvider
+impl core::marker::Freeze for ohmyc_core::providers::shared_agents::SharedAgentsProvider
+impl core::marker::Move for ohmyc_core::providers::shared_agents::SharedAgentsProvider
+impl core::marker::Send for ohmyc_core::providers::shared_agents::SharedAgentsProvider
+impl core::marker::Sync for ohmyc_core::providers::shared_agents::SharedAgentsProvider
+impl core::marker::Unpin for ohmyc_core::providers::shared_agents::SharedAgentsProvider
+impl core::marker::UnsafeUnpin for ohmyc_core::providers::shared_agents::SharedAgentsProvider
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::providers::shared_agents::SharedAgentsProvider
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::providers::shared_agents::SharedAgentsProvider
+pub struct ohmyc_core::providers::ProviderRegistry
+impl ohmyc_core::providers::ProviderRegistry
+pub fn ohmyc_core::providers::ProviderRegistry::current_dir() -> core::result::Result<Self, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::providers::ProviderRegistry::cwd(&self) -> &std::path::Path
+pub fn ohmyc_core::providers::ProviderRegistry::get_plugin(&self, &str, core::option::Option<&str>) -> core::result::Result<core::option::Option<ohmyc_core::plugins::InstalledPlugin>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::providers::ProviderRegistry::list_agents(&self, core::option::Option<&[ohmyc_core::components::Origin]>) -> core::result::Result<alloc::vec::Vec<ohmyc_core::components::agents::Agent>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::providers::ProviderRegistry::list_commands(&self, core::option::Option<&[ohmyc_core::components::Origin]>) -> core::result::Result<alloc::vec::Vec<ohmyc_core::components::commands::Command>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::providers::ProviderRegistry::list_plugins(&self, core::option::Option<&[ohmyc_core::components::Origin]>) -> core::result::Result<alloc::vec::Vec<ohmyc_core::plugins::InstalledPlugin>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::providers::ProviderRegistry::list_skills(&self, core::option::Option<&[ohmyc_core::components::Origin]>) -> core::result::Result<alloc::vec::Vec<ohmyc_core::components::skills::Skill>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::providers::ProviderRegistry::new(impl core::convert::Into<std::path::PathBuf>) -> Self
+pub fn ohmyc_core::providers::ProviderRegistry::project_root(&self) -> &std::path::Path
+impl core::marker::Forget for ohmyc_core::providers::ProviderRegistry
+impl core::marker::Freeze for ohmyc_core::providers::ProviderRegistry
+impl core::marker::Move for ohmyc_core::providers::ProviderRegistry
+impl core::marker::Send for ohmyc_core::providers::ProviderRegistry
+impl core::marker::Sync for ohmyc_core::providers::ProviderRegistry
+impl core::marker::Unpin for ohmyc_core::providers::ProviderRegistry
+impl core::marker::UnsafeUnpin for ohmyc_core::providers::ProviderRegistry
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::providers::ProviderRegistry
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::providers::ProviderRegistry
+pub fn ohmyc_core::providers::matches_origin_filter(core::option::Option<&[ohmyc_core::components::Origin]>, &[ohmyc_core::components::Origin]) -> bool
+pub mod ohmyc_core::quota
+pub mod ohmyc_core::quota::providers
+pub mod ohmyc_core::quota::providers::antigravity
+pub struct ohmyc_core::quota::providers::antigravity::AntigravityQuota
+impl ohmyc_core::quota::providers::antigravity::AntigravityQuota
+pub fn ohmyc_core::quota::providers::antigravity::AntigravityQuota::fetch(&self) -> ohmyc_core::quota::types::UsageSnapshot
+pub fn ohmyc_core::quota::providers::antigravity::AntigravityQuota::new() -> Self
+impl core::default::Default for ohmyc_core::quota::providers::antigravity::AntigravityQuota
+pub fn ohmyc_core::quota::providers::antigravity::AntigravityQuota::default() -> Self
+impl core::fmt::Debug for ohmyc_core::quota::providers::antigravity::AntigravityQuota
+pub fn ohmyc_core::quota::providers::antigravity::AntigravityQuota::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for ohmyc_core::quota::providers::antigravity::AntigravityQuota
+impl core::marker::Freeze for ohmyc_core::quota::providers::antigravity::AntigravityQuota
+impl core::marker::Move for ohmyc_core::quota::providers::antigravity::AntigravityQuota
+impl core::marker::Send for ohmyc_core::quota::providers::antigravity::AntigravityQuota
+impl core::marker::Sync for ohmyc_core::quota::providers::antigravity::AntigravityQuota
+impl core::marker::Unpin for ohmyc_core::quota::providers::antigravity::AntigravityQuota
+impl core::marker::UnsafeUnpin for ohmyc_core::quota::providers::antigravity::AntigravityQuota
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::quota::providers::antigravity::AntigravityQuota
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::quota::providers::antigravity::AntigravityQuota
+pub mod ohmyc_core::quota::providers::cchost
+pub mod ohmyc_core::quota::providers::claude
+pub struct ohmyc_core::quota::providers::claude::ClaudeQuota
+impl ohmyc_core::quota::providers::claude::ClaudeQuota
+pub fn ohmyc_core::quota::providers::claude::ClaudeQuota::fetch(&self) -> ohmyc_core::quota::types::UsageSnapshot
+pub fn ohmyc_core::quota::providers::claude::ClaudeQuota::new() -> Self
+impl core::default::Default for ohmyc_core::quota::providers::claude::ClaudeQuota
+pub fn ohmyc_core::quota::providers::claude::ClaudeQuota::default() -> Self
+impl core::fmt::Debug for ohmyc_core::quota::providers::claude::ClaudeQuota
+pub fn ohmyc_core::quota::providers::claude::ClaudeQuota::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for ohmyc_core::quota::providers::claude::ClaudeQuota
+impl core::marker::Freeze for ohmyc_core::quota::providers::claude::ClaudeQuota
+impl core::marker::Move for ohmyc_core::quota::providers::claude::ClaudeQuota
+impl core::marker::Send for ohmyc_core::quota::providers::claude::ClaudeQuota
+impl core::marker::Sync for ohmyc_core::quota::providers::claude::ClaudeQuota
+impl core::marker::Unpin for ohmyc_core::quota::providers::claude::ClaudeQuota
+impl core::marker::UnsafeUnpin for ohmyc_core::quota::providers::claude::ClaudeQuota
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::quota::providers::claude::ClaudeQuota
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::quota::providers::claude::ClaudeQuota
+pub mod ohmyc_core::quota::providers::codex
+pub struct ohmyc_core::quota::providers::codex::CodexQuota
+impl ohmyc_core::quota::providers::codex::CodexQuota
+pub fn ohmyc_core::quota::providers::codex::CodexQuota::fetch(&self) -> ohmyc_core::quota::types::UsageSnapshot
+pub fn ohmyc_core::quota::providers::codex::CodexQuota::new() -> Self
+impl core::default::Default for ohmyc_core::quota::providers::codex::CodexQuota
+pub fn ohmyc_core::quota::providers::codex::CodexQuota::default() -> Self
+impl core::fmt::Debug for ohmyc_core::quota::providers::codex::CodexQuota
+pub fn ohmyc_core::quota::providers::codex::CodexQuota::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for ohmyc_core::quota::providers::codex::CodexQuota
+impl core::marker::Freeze for ohmyc_core::quota::providers::codex::CodexQuota
+impl core::marker::Move for ohmyc_core::quota::providers::codex::CodexQuota
+impl core::marker::Send for ohmyc_core::quota::providers::codex::CodexQuota
+impl core::marker::Sync for ohmyc_core::quota::providers::codex::CodexQuota
+impl core::marker::Unpin for ohmyc_core::quota::providers::codex::CodexQuota
+impl core::marker::UnsafeUnpin for ohmyc_core::quota::providers::codex::CodexQuota
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::quota::providers::codex::CodexQuota
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::quota::providers::codex::CodexQuota
+pub mod ohmyc_core::quota::providers::cursor
+pub struct ohmyc_core::quota::providers::cursor::CursorQuota
+impl ohmyc_core::quota::providers::cursor::CursorQuota
+pub fn ohmyc_core::quota::providers::cursor::CursorQuota::fetch(&self) -> ohmyc_core::quota::types::UsageSnapshot
+pub fn ohmyc_core::quota::providers::cursor::CursorQuota::new() -> Self
+impl core::default::Default for ohmyc_core::quota::providers::cursor::CursorQuota
+pub fn ohmyc_core::quota::providers::cursor::CursorQuota::default() -> Self
+impl core::fmt::Debug for ohmyc_core::quota::providers::cursor::CursorQuota
+pub fn ohmyc_core::quota::providers::cursor::CursorQuota::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for ohmyc_core::quota::providers::cursor::CursorQuota
+impl core::marker::Freeze for ohmyc_core::quota::providers::cursor::CursorQuota
+impl core::marker::Move for ohmyc_core::quota::providers::cursor::CursorQuota
+impl core::marker::Send for ohmyc_core::quota::providers::cursor::CursorQuota
+impl core::marker::Sync for ohmyc_core::quota::providers::cursor::CursorQuota
+impl core::marker::Unpin for ohmyc_core::quota::providers::cursor::CursorQuota
+impl core::marker::UnsafeUnpin for ohmyc_core::quota::providers::cursor::CursorQuota
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::quota::providers::cursor::CursorQuota
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::quota::providers::cursor::CursorQuota
+pub mod ohmyc_core::quota::providers::gemini
+pub struct ohmyc_core::quota::providers::gemini::GeminiQuota
+impl ohmyc_core::quota::providers::gemini::GeminiQuota
+pub fn ohmyc_core::quota::providers::gemini::GeminiQuota::fetch(&self) -> ohmyc_core::quota::types::UsageSnapshot
+pub fn ohmyc_core::quota::providers::gemini::GeminiQuota::new() -> Self
+impl core::default::Default for ohmyc_core::quota::providers::gemini::GeminiQuota
+pub fn ohmyc_core::quota::providers::gemini::GeminiQuota::default() -> Self
+impl core::fmt::Debug for ohmyc_core::quota::providers::gemini::GeminiQuota
+pub fn ohmyc_core::quota::providers::gemini::GeminiQuota::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for ohmyc_core::quota::providers::gemini::GeminiQuota
+impl core::marker::Freeze for ohmyc_core::quota::providers::gemini::GeminiQuota
+impl core::marker::Move for ohmyc_core::quota::providers::gemini::GeminiQuota
+impl core::marker::Send for ohmyc_core::quota::providers::gemini::GeminiQuota
+impl core::marker::Sync for ohmyc_core::quota::providers::gemini::GeminiQuota
+impl core::marker::Unpin for ohmyc_core::quota::providers::gemini::GeminiQuota
+impl core::marker::UnsafeUnpin for ohmyc_core::quota::providers::gemini::GeminiQuota
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::quota::providers::gemini::GeminiQuota
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::quota::providers::gemini::GeminiQuota
+pub mod ohmyc_core::quota::providers::glm
+pub struct ohmyc_core::quota::providers::glm::GlmQuota
+impl ohmyc_core::quota::providers::glm::GlmQuota
+pub fn ohmyc_core::quota::providers::glm::GlmQuota::fetch(&self) -> ohmyc_core::quota::types::UsageSnapshot
+pub fn ohmyc_core::quota::providers::glm::GlmQuota::new() -> Self
+impl core::default::Default for ohmyc_core::quota::providers::glm::GlmQuota
+pub fn ohmyc_core::quota::providers::glm::GlmQuota::default() -> Self
+impl core::fmt::Debug for ohmyc_core::quota::providers::glm::GlmQuota
+pub fn ohmyc_core::quota::providers::glm::GlmQuota::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for ohmyc_core::quota::providers::glm::GlmQuota
+impl core::marker::Freeze for ohmyc_core::quota::providers::glm::GlmQuota
+impl core::marker::Move for ohmyc_core::quota::providers::glm::GlmQuota
+impl core::marker::Send for ohmyc_core::quota::providers::glm::GlmQuota
+impl core::marker::Sync for ohmyc_core::quota::providers::glm::GlmQuota
+impl core::marker::Unpin for ohmyc_core::quota::providers::glm::GlmQuota
+impl core::marker::UnsafeUnpin for ohmyc_core::quota::providers::glm::GlmQuota
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::quota::providers::glm::GlmQuota
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::quota::providers::glm::GlmQuota
+pub mod ohmyc_core::quota::providers::grok
+pub struct ohmyc_core::quota::providers::grok::GrokQuota
+impl ohmyc_core::quota::providers::grok::GrokQuota
+pub fn ohmyc_core::quota::providers::grok::GrokQuota::fetch(&self) -> ohmyc_core::quota::types::UsageSnapshot
+pub fn ohmyc_core::quota::providers::grok::GrokQuota::new() -> Self
+impl core::default::Default for ohmyc_core::quota::providers::grok::GrokQuota
+pub fn ohmyc_core::quota::providers::grok::GrokQuota::default() -> Self
+impl core::fmt::Debug for ohmyc_core::quota::providers::grok::GrokQuota
+pub fn ohmyc_core::quota::providers::grok::GrokQuota::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for ohmyc_core::quota::providers::grok::GrokQuota
+impl core::marker::Freeze for ohmyc_core::quota::providers::grok::GrokQuota
+impl core::marker::Move for ohmyc_core::quota::providers::grok::GrokQuota
+impl core::marker::Send for ohmyc_core::quota::providers::grok::GrokQuota
+impl core::marker::Sync for ohmyc_core::quota::providers::grok::GrokQuota
+impl core::marker::Unpin for ohmyc_core::quota::providers::grok::GrokQuota
+impl core::marker::UnsafeUnpin for ohmyc_core::quota::providers::grok::GrokQuota
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::quota::providers::grok::GrokQuota
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::quota::providers::grok::GrokQuota
+pub mod ohmyc_core::quota::providers::kimi
+pub struct ohmyc_core::quota::providers::kimi::KimiQuota
+impl ohmyc_core::quota::providers::kimi::KimiQuota
+pub fn ohmyc_core::quota::providers::kimi::KimiQuota::fetch(&self) -> ohmyc_core::quota::types::UsageSnapshot
+pub fn ohmyc_core::quota::providers::kimi::KimiQuota::new() -> Self
+impl core::default::Default for ohmyc_core::quota::providers::kimi::KimiQuota
+pub fn ohmyc_core::quota::providers::kimi::KimiQuota::default() -> Self
+impl core::fmt::Debug for ohmyc_core::quota::providers::kimi::KimiQuota
+pub fn ohmyc_core::quota::providers::kimi::KimiQuota::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for ohmyc_core::quota::providers::kimi::KimiQuota
+impl core::marker::Freeze for ohmyc_core::quota::providers::kimi::KimiQuota
+impl core::marker::Move for ohmyc_core::quota::providers::kimi::KimiQuota
+impl core::marker::Send for ohmyc_core::quota::providers::kimi::KimiQuota
+impl core::marker::Sync for ohmyc_core::quota::providers::kimi::KimiQuota
+impl core::marker::Unpin for ohmyc_core::quota::providers::kimi::KimiQuota
+impl core::marker::UnsafeUnpin for ohmyc_core::quota::providers::kimi::KimiQuota
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::quota::providers::kimi::KimiQuota
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::quota::providers::kimi::KimiQuota
+pub mod ohmyc_core::quota::providers::opencode
+pub struct ohmyc_core::quota::providers::opencode::OpenCodeGoQuota
+impl ohmyc_core::quota::providers::opencode::OpenCodeGoQuota
+pub fn ohmyc_core::quota::providers::opencode::OpenCodeGoQuota::fetch(&self) -> ohmyc_core::quota::types::UsageSnapshot
+pub fn ohmyc_core::quota::providers::opencode::OpenCodeGoQuota::new() -> Self
+impl core::default::Default for ohmyc_core::quota::providers::opencode::OpenCodeGoQuota
+pub fn ohmyc_core::quota::providers::opencode::OpenCodeGoQuota::default() -> Self
+impl core::fmt::Debug for ohmyc_core::quota::providers::opencode::OpenCodeGoQuota
+pub fn ohmyc_core::quota::providers::opencode::OpenCodeGoQuota::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for ohmyc_core::quota::providers::opencode::OpenCodeGoQuota
+impl core::marker::Freeze for ohmyc_core::quota::providers::opencode::OpenCodeGoQuota
+impl core::marker::Move for ohmyc_core::quota::providers::opencode::OpenCodeGoQuota
+impl core::marker::Send for ohmyc_core::quota::providers::opencode::OpenCodeGoQuota
+impl core::marker::Sync for ohmyc_core::quota::providers::opencode::OpenCodeGoQuota
+impl core::marker::Unpin for ohmyc_core::quota::providers::opencode::OpenCodeGoQuota
+impl core::marker::UnsafeUnpin for ohmyc_core::quota::providers::opencode::OpenCodeGoQuota
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::quota::providers::opencode::OpenCodeGoQuota
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::quota::providers::opencode::OpenCodeGoQuota
+pub mod ohmyc_core::quota::types
+pub enum ohmyc_core::quota::types::MeterKind
+pub ohmyc_core::quota::types::MeterKind::Count
+pub ohmyc_core::quota::types::MeterKind::Dollars
+pub ohmyc_core::quota::types::MeterKind::Percent
+impl core::clone::Clone for ohmyc_core::quota::types::MeterKind
+pub fn ohmyc_core::quota::types::MeterKind::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::quota::types::MeterKind
+impl core::cmp::PartialEq for ohmyc_core::quota::types::MeterKind
+pub fn ohmyc_core::quota::types::MeterKind::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::quota::types::MeterKind
+pub fn ohmyc_core::quota::types::MeterKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for ohmyc_core::quota::types::MeterKind
+impl core::marker::StructuralPartialEq for ohmyc_core::quota::types::MeterKind
+impl serde_core::ser::Serialize for ohmyc_core::quota::types::MeterKind
+pub fn ohmyc_core::quota::types::MeterKind::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::quota::types::MeterKind
+pub fn ohmyc_core::quota::types::MeterKind::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::quota::types::MeterKind
+impl core::marker::Freeze for ohmyc_core::quota::types::MeterKind
+impl core::marker::Move for ohmyc_core::quota::types::MeterKind
+impl core::marker::Send for ohmyc_core::quota::types::MeterKind
+impl core::marker::Sync for ohmyc_core::quota::types::MeterKind
+impl core::marker::Unpin for ohmyc_core::quota::types::MeterKind
+impl core::marker::UnsafeUnpin for ohmyc_core::quota::types::MeterKind
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::quota::types::MeterKind
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::quota::types::MeterKind
+pub enum ohmyc_core::quota::types::Provenance
+pub ohmyc_core::quota::types::Provenance::Experimental
+pub ohmyc_core::quota::types::Provenance::LocalEstimate
+pub ohmyc_core::quota::types::Provenance::OfficialEndpoint
+impl core::clone::Clone for ohmyc_core::quota::types::Provenance
+pub fn ohmyc_core::quota::types::Provenance::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::quota::types::Provenance
+impl core::cmp::PartialEq for ohmyc_core::quota::types::Provenance
+pub fn ohmyc_core::quota::types::Provenance::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::quota::types::Provenance
+pub fn ohmyc_core::quota::types::Provenance::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for ohmyc_core::quota::types::Provenance
+impl core::marker::StructuralPartialEq for ohmyc_core::quota::types::Provenance
+impl serde_core::ser::Serialize for ohmyc_core::quota::types::Provenance
+pub fn ohmyc_core::quota::types::Provenance::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::quota::types::Provenance
+pub fn ohmyc_core::quota::types::Provenance::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::quota::types::Provenance
+impl core::marker::Freeze for ohmyc_core::quota::types::Provenance
+impl core::marker::Move for ohmyc_core::quota::types::Provenance
+impl core::marker::Send for ohmyc_core::quota::types::Provenance
+impl core::marker::Sync for ohmyc_core::quota::types::Provenance
+impl core::marker::Unpin for ohmyc_core::quota::types::Provenance
+impl core::marker::UnsafeUnpin for ohmyc_core::quota::types::Provenance
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::quota::types::Provenance
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::quota::types::Provenance
+pub enum ohmyc_core::quota::types::QuotaProvider
+pub ohmyc_core::quota::types::QuotaProvider::Antigravity
+pub ohmyc_core::quota::types::QuotaProvider::Claude
+pub ohmyc_core::quota::types::QuotaProvider::Codex
+pub ohmyc_core::quota::types::QuotaProvider::Cursor
+pub ohmyc_core::quota::types::QuotaProvider::Gemini
+pub ohmyc_core::quota::types::QuotaProvider::Glm
+pub ohmyc_core::quota::types::QuotaProvider::Grok
+pub ohmyc_core::quota::types::QuotaProvider::Kimi
+pub ohmyc_core::quota::types::QuotaProvider::OpenCodeGo
+impl ohmyc_core::quota::types::QuotaProvider
+pub const ohmyc_core::quota::types::QuotaProvider::ALL: [ohmyc_core::quota::types::QuotaProvider; 9]
+impl core::clone::Clone for ohmyc_core::quota::types::QuotaProvider
+pub fn ohmyc_core::quota::types::QuotaProvider::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::quota::types::QuotaProvider
+impl core::cmp::Ord for ohmyc_core::quota::types::QuotaProvider
+pub fn ohmyc_core::quota::types::QuotaProvider::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for ohmyc_core::quota::types::QuotaProvider
+pub fn ohmyc_core::quota::types::QuotaProvider::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for ohmyc_core::quota::types::QuotaProvider
+pub fn ohmyc_core::quota::types::QuotaProvider::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::fmt::Debug for ohmyc_core::quota::types::QuotaProvider
+pub fn ohmyc_core::quota::types::QuotaProvider::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for ohmyc_core::quota::types::QuotaProvider
+impl core::marker::StructuralPartialEq for ohmyc_core::quota::types::QuotaProvider
+impl serde_core::ser::Serialize for ohmyc_core::quota::types::QuotaProvider
+pub fn ohmyc_core::quota::types::QuotaProvider::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::quota::types::QuotaProvider
+pub fn ohmyc_core::quota::types::QuotaProvider::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::quota::types::QuotaProvider
+impl core::marker::Freeze for ohmyc_core::quota::types::QuotaProvider
+impl core::marker::Move for ohmyc_core::quota::types::QuotaProvider
+impl core::marker::Send for ohmyc_core::quota::types::QuotaProvider
+impl core::marker::Sync for ohmyc_core::quota::types::QuotaProvider
+impl core::marker::Unpin for ohmyc_core::quota::types::QuotaProvider
+impl core::marker::UnsafeUnpin for ohmyc_core::quota::types::QuotaProvider
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::quota::types::QuotaProvider
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::quota::types::QuotaProvider
+pub enum ohmyc_core::quota::types::SnapshotStatus
+pub ohmyc_core::quota::types::SnapshotStatus::Disabled
+pub ohmyc_core::quota::types::SnapshotStatus::Error
+pub ohmyc_core::quota::types::SnapshotStatus::Error::message: alloc::string::String
+pub ohmyc_core::quota::types::SnapshotStatus::NotLoggedIn
+pub ohmyc_core::quota::types::SnapshotStatus::Ok
+pub ohmyc_core::quota::types::SnapshotStatus::RateLimited
+pub ohmyc_core::quota::types::SnapshotStatus::RateLimited::retry_after_seconds: core::option::Option<u64>
+pub ohmyc_core::quota::types::SnapshotStatus::TokenExpired
+pub ohmyc_core::quota::types::SnapshotStatus::Unsupported
+pub ohmyc_core::quota::types::SnapshotStatus::Unsupported::message: core::option::Option<alloc::string::String>
+impl core::clone::Clone for ohmyc_core::quota::types::SnapshotStatus
+pub fn ohmyc_core::quota::types::SnapshotStatus::clone(&self) -> Self
+impl core::fmt::Debug for ohmyc_core::quota::types::SnapshotStatus
+pub fn ohmyc_core::quota::types::SnapshotStatus::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl serde_core::ser::Serialize for ohmyc_core::quota::types::SnapshotStatus
+pub fn ohmyc_core::quota::types::SnapshotStatus::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::quota::types::SnapshotStatus
+pub fn ohmyc_core::quota::types::SnapshotStatus::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::quota::types::SnapshotStatus
+impl core::marker::Freeze for ohmyc_core::quota::types::SnapshotStatus
+impl core::marker::Move for ohmyc_core::quota::types::SnapshotStatus
+impl core::marker::Send for ohmyc_core::quota::types::SnapshotStatus
+impl core::marker::Sync for ohmyc_core::quota::types::SnapshotStatus
+impl core::marker::Unpin for ohmyc_core::quota::types::SnapshotStatus
+impl core::marker::UnsafeUnpin for ohmyc_core::quota::types::SnapshotStatus
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::quota::types::SnapshotStatus
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::quota::types::SnapshotStatus
+pub enum ohmyc_core::quota::types::WindowKind
+pub ohmyc_core::quota::types::WindowKind::Daily
+pub ohmyc_core::quota::types::WindowKind::Monthly
+pub ohmyc_core::quota::types::WindowKind::Other
+pub ohmyc_core::quota::types::WindowKind::Session
+pub ohmyc_core::quota::types::WindowKind::Weekly
+impl core::clone::Clone for ohmyc_core::quota::types::WindowKind
+pub fn ohmyc_core::quota::types::WindowKind::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::quota::types::WindowKind
+impl core::cmp::PartialEq for ohmyc_core::quota::types::WindowKind
+pub fn ohmyc_core::quota::types::WindowKind::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::quota::types::WindowKind
+pub fn ohmyc_core::quota::types::WindowKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for ohmyc_core::quota::types::WindowKind
+impl core::marker::StructuralPartialEq for ohmyc_core::quota::types::WindowKind
+impl serde_core::ser::Serialize for ohmyc_core::quota::types::WindowKind
+pub fn ohmyc_core::quota::types::WindowKind::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::quota::types::WindowKind
+pub fn ohmyc_core::quota::types::WindowKind::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::quota::types::WindowKind
+impl core::marker::Freeze for ohmyc_core::quota::types::WindowKind
+impl core::marker::Move for ohmyc_core::quota::types::WindowKind
+impl core::marker::Send for ohmyc_core::quota::types::WindowKind
+impl core::marker::Sync for ohmyc_core::quota::types::WindowKind
+impl core::marker::Unpin for ohmyc_core::quota::types::WindowKind
+impl core::marker::UnsafeUnpin for ohmyc_core::quota::types::WindowKind
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::quota::types::WindowKind
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::quota::types::WindowKind
+pub struct ohmyc_core::quota::types::Identity
+pub ohmyc_core::quota::types::Identity::email: core::option::Option<alloc::string::String>
+pub ohmyc_core::quota::types::Identity::plan: core::option::Option<alloc::string::String>
+impl core::clone::Clone for ohmyc_core::quota::types::Identity
+pub fn ohmyc_core::quota::types::Identity::clone(&self) -> Self
+impl core::fmt::Debug for ohmyc_core::quota::types::Identity
+pub fn ohmyc_core::quota::types::Identity::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl serde_core::ser::Serialize for ohmyc_core::quota::types::Identity
+pub fn ohmyc_core::quota::types::Identity::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::quota::types::Identity
+pub fn ohmyc_core::quota::types::Identity::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::quota::types::Identity
+impl core::marker::Freeze for ohmyc_core::quota::types::Identity
+impl core::marker::Move for ohmyc_core::quota::types::Identity
+impl core::marker::Send for ohmyc_core::quota::types::Identity
+impl core::marker::Sync for ohmyc_core::quota::types::Identity
+impl core::marker::Unpin for ohmyc_core::quota::types::Identity
+impl core::marker::UnsafeUnpin for ohmyc_core::quota::types::Identity
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::quota::types::Identity
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::quota::types::Identity
+pub struct ohmyc_core::quota::types::UsageMeter
+pub ohmyc_core::quota::types::UsageMeter::currency: core::option::Option<alloc::string::String>
+pub ohmyc_core::quota::types::UsageMeter::kind: ohmyc_core::quota::types::MeterKind
+pub ohmyc_core::quota::types::UsageMeter::label: alloc::string::String
+pub ohmyc_core::quota::types::UsageMeter::value: f64
+impl core::clone::Clone for ohmyc_core::quota::types::UsageMeter
+pub fn ohmyc_core::quota::types::UsageMeter::clone(&self) -> Self
+impl core::fmt::Debug for ohmyc_core::quota::types::UsageMeter
+pub fn ohmyc_core::quota::types::UsageMeter::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl serde_core::ser::Serialize for ohmyc_core::quota::types::UsageMeter
+pub fn ohmyc_core::quota::types::UsageMeter::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::quota::types::UsageMeter
+pub fn ohmyc_core::quota::types::UsageMeter::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::quota::types::UsageMeter
+impl core::marker::Freeze for ohmyc_core::quota::types::UsageMeter
+impl core::marker::Move for ohmyc_core::quota::types::UsageMeter
+impl core::marker::Send for ohmyc_core::quota::types::UsageMeter
+impl core::marker::Sync for ohmyc_core::quota::types::UsageMeter
+impl core::marker::Unpin for ohmyc_core::quota::types::UsageMeter
+impl core::marker::UnsafeUnpin for ohmyc_core::quota::types::UsageMeter
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::quota::types::UsageMeter
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::quota::types::UsageMeter
+pub struct ohmyc_core::quota::types::UsageSnapshot
+pub ohmyc_core::quota::types::UsageSnapshot::fetched_at: chrono::datetime::DateTime<chrono::offset::utc::Utc>
+pub ohmyc_core::quota::types::UsageSnapshot::identity: core::option::Option<ohmyc_core::quota::types::Identity>
+pub ohmyc_core::quota::types::UsageSnapshot::meters: alloc::vec::Vec<ohmyc_core::quota::types::UsageMeter>
+pub ohmyc_core::quota::types::UsageSnapshot::provenance: ohmyc_core::quota::types::Provenance
+pub ohmyc_core::quota::types::UsageSnapshot::provider: ohmyc_core::quota::types::QuotaProvider
+pub ohmyc_core::quota::types::UsageSnapshot::status: ohmyc_core::quota::types::SnapshotStatus
+pub ohmyc_core::quota::types::UsageSnapshot::windows: alloc::vec::Vec<ohmyc_core::quota::types::UsageWindow>
+impl ohmyc_core::quota::types::UsageSnapshot
+pub fn ohmyc_core::quota::types::UsageSnapshot::ok(ohmyc_core::quota::types::QuotaProvider, alloc::vec::Vec<ohmyc_core::quota::types::UsageWindow>, alloc::vec::Vec<ohmyc_core::quota::types::UsageMeter>, core::option::Option<ohmyc_core::quota::types::Identity>) -> Self
+pub fn ohmyc_core::quota::types::UsageSnapshot::with_status(ohmyc_core::quota::types::QuotaProvider, ohmyc_core::quota::types::SnapshotStatus) -> Self
+impl core::clone::Clone for ohmyc_core::quota::types::UsageSnapshot
+pub fn ohmyc_core::quota::types::UsageSnapshot::clone(&self) -> Self
+impl core::fmt::Debug for ohmyc_core::quota::types::UsageSnapshot
+pub fn ohmyc_core::quota::types::UsageSnapshot::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl serde_core::ser::Serialize for ohmyc_core::quota::types::UsageSnapshot
+pub fn ohmyc_core::quota::types::UsageSnapshot::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::quota::types::UsageSnapshot
+pub fn ohmyc_core::quota::types::UsageSnapshot::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::quota::types::UsageSnapshot
+impl core::marker::Freeze for ohmyc_core::quota::types::UsageSnapshot
+impl core::marker::Move for ohmyc_core::quota::types::UsageSnapshot
+impl core::marker::Send for ohmyc_core::quota::types::UsageSnapshot
+impl core::marker::Sync for ohmyc_core::quota::types::UsageSnapshot
+impl core::marker::Unpin for ohmyc_core::quota::types::UsageSnapshot
+impl core::marker::UnsafeUnpin for ohmyc_core::quota::types::UsageSnapshot
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::quota::types::UsageSnapshot
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::quota::types::UsageSnapshot
+pub struct ohmyc_core::quota::types::UsageWindow
+pub ohmyc_core::quota::types::UsageWindow::kind: ohmyc_core::quota::types::WindowKind
+pub ohmyc_core::quota::types::UsageWindow::label: alloc::string::String
+pub ohmyc_core::quota::types::UsageWindow::model: core::option::Option<alloc::string::String>
+pub ohmyc_core::quota::types::UsageWindow::resets_at: core::option::Option<chrono::datetime::DateTime<chrono::offset::utc::Utc>>
+pub ohmyc_core::quota::types::UsageWindow::used_percent: core::option::Option<f64>
+pub ohmyc_core::quota::types::UsageWindow::window_seconds: core::option::Option<u64>
+impl core::clone::Clone for ohmyc_core::quota::types::UsageWindow
+pub fn ohmyc_core::quota::types::UsageWindow::clone(&self) -> Self
+impl core::fmt::Debug for ohmyc_core::quota::types::UsageWindow
+pub fn ohmyc_core::quota::types::UsageWindow::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl serde_core::ser::Serialize for ohmyc_core::quota::types::UsageWindow
+pub fn ohmyc_core::quota::types::UsageWindow::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::quota::types::UsageWindow
+pub fn ohmyc_core::quota::types::UsageWindow::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::quota::types::UsageWindow
+impl core::marker::Freeze for ohmyc_core::quota::types::UsageWindow
+impl core::marker::Move for ohmyc_core::quota::types::UsageWindow
+impl core::marker::Send for ohmyc_core::quota::types::UsageWindow
+impl core::marker::Sync for ohmyc_core::quota::types::UsageWindow
+impl core::marker::Unpin for ohmyc_core::quota::types::UsageWindow
+impl core::marker::UnsafeUnpin for ohmyc_core::quota::types::UsageWindow
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::quota::types::UsageWindow
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::quota::types::UsageWindow
+pub enum ohmyc_core::quota::MeterKind
+pub ohmyc_core::quota::MeterKind::Count
+pub ohmyc_core::quota::MeterKind::Dollars
+pub ohmyc_core::quota::MeterKind::Percent
+impl core::clone::Clone for ohmyc_core::quota::types::MeterKind
+pub fn ohmyc_core::quota::types::MeterKind::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::quota::types::MeterKind
+impl core::cmp::PartialEq for ohmyc_core::quota::types::MeterKind
+pub fn ohmyc_core::quota::types::MeterKind::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::quota::types::MeterKind
+pub fn ohmyc_core::quota::types::MeterKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for ohmyc_core::quota::types::MeterKind
+impl core::marker::StructuralPartialEq for ohmyc_core::quota::types::MeterKind
+impl serde_core::ser::Serialize for ohmyc_core::quota::types::MeterKind
+pub fn ohmyc_core::quota::types::MeterKind::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::quota::types::MeterKind
+pub fn ohmyc_core::quota::types::MeterKind::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::quota::types::MeterKind
+impl core::marker::Freeze for ohmyc_core::quota::types::MeterKind
+impl core::marker::Move for ohmyc_core::quota::types::MeterKind
+impl core::marker::Send for ohmyc_core::quota::types::MeterKind
+impl core::marker::Sync for ohmyc_core::quota::types::MeterKind
+impl core::marker::Unpin for ohmyc_core::quota::types::MeterKind
+impl core::marker::UnsafeUnpin for ohmyc_core::quota::types::MeterKind
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::quota::types::MeterKind
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::quota::types::MeterKind
+pub enum ohmyc_core::quota::Provenance
+pub ohmyc_core::quota::Provenance::Experimental
+pub ohmyc_core::quota::Provenance::LocalEstimate
+pub ohmyc_core::quota::Provenance::OfficialEndpoint
+impl core::clone::Clone for ohmyc_core::quota::types::Provenance
+pub fn ohmyc_core::quota::types::Provenance::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::quota::types::Provenance
+impl core::cmp::PartialEq for ohmyc_core::quota::types::Provenance
+pub fn ohmyc_core::quota::types::Provenance::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::quota::types::Provenance
+pub fn ohmyc_core::quota::types::Provenance::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for ohmyc_core::quota::types::Provenance
+impl core::marker::StructuralPartialEq for ohmyc_core::quota::types::Provenance
+impl serde_core::ser::Serialize for ohmyc_core::quota::types::Provenance
+pub fn ohmyc_core::quota::types::Provenance::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::quota::types::Provenance
+pub fn ohmyc_core::quota::types::Provenance::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::quota::types::Provenance
+impl core::marker::Freeze for ohmyc_core::quota::types::Provenance
+impl core::marker::Move for ohmyc_core::quota::types::Provenance
+impl core::marker::Send for ohmyc_core::quota::types::Provenance
+impl core::marker::Sync for ohmyc_core::quota::types::Provenance
+impl core::marker::Unpin for ohmyc_core::quota::types::Provenance
+impl core::marker::UnsafeUnpin for ohmyc_core::quota::types::Provenance
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::quota::types::Provenance
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::quota::types::Provenance
+pub enum ohmyc_core::quota::QuotaProvider
+pub ohmyc_core::quota::QuotaProvider::Antigravity
+pub ohmyc_core::quota::QuotaProvider::Claude
+pub ohmyc_core::quota::QuotaProvider::Codex
+pub ohmyc_core::quota::QuotaProvider::Cursor
+pub ohmyc_core::quota::QuotaProvider::Gemini
+pub ohmyc_core::quota::QuotaProvider::Glm
+pub ohmyc_core::quota::QuotaProvider::Grok
+pub ohmyc_core::quota::QuotaProvider::Kimi
+pub ohmyc_core::quota::QuotaProvider::OpenCodeGo
+impl ohmyc_core::quota::types::QuotaProvider
+pub const ohmyc_core::quota::types::QuotaProvider::ALL: [ohmyc_core::quota::types::QuotaProvider; 9]
+impl core::clone::Clone for ohmyc_core::quota::types::QuotaProvider
+pub fn ohmyc_core::quota::types::QuotaProvider::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::quota::types::QuotaProvider
+impl core::cmp::Ord for ohmyc_core::quota::types::QuotaProvider
+pub fn ohmyc_core::quota::types::QuotaProvider::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for ohmyc_core::quota::types::QuotaProvider
+pub fn ohmyc_core::quota::types::QuotaProvider::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for ohmyc_core::quota::types::QuotaProvider
+pub fn ohmyc_core::quota::types::QuotaProvider::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::fmt::Debug for ohmyc_core::quota::types::QuotaProvider
+pub fn ohmyc_core::quota::types::QuotaProvider::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for ohmyc_core::quota::types::QuotaProvider
+impl core::marker::StructuralPartialEq for ohmyc_core::quota::types::QuotaProvider
+impl serde_core::ser::Serialize for ohmyc_core::quota::types::QuotaProvider
+pub fn ohmyc_core::quota::types::QuotaProvider::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::quota::types::QuotaProvider
+pub fn ohmyc_core::quota::types::QuotaProvider::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::quota::types::QuotaProvider
+impl core::marker::Freeze for ohmyc_core::quota::types::QuotaProvider
+impl core::marker::Move for ohmyc_core::quota::types::QuotaProvider
+impl core::marker::Send for ohmyc_core::quota::types::QuotaProvider
+impl core::marker::Sync for ohmyc_core::quota::types::QuotaProvider
+impl core::marker::Unpin for ohmyc_core::quota::types::QuotaProvider
+impl core::marker::UnsafeUnpin for ohmyc_core::quota::types::QuotaProvider
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::quota::types::QuotaProvider
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::quota::types::QuotaProvider
+pub enum ohmyc_core::quota::SnapshotStatus
+pub ohmyc_core::quota::SnapshotStatus::Disabled
+pub ohmyc_core::quota::SnapshotStatus::Error
+pub ohmyc_core::quota::SnapshotStatus::Error::message: alloc::string::String
+pub ohmyc_core::quota::SnapshotStatus::NotLoggedIn
+pub ohmyc_core::quota::SnapshotStatus::Ok
+pub ohmyc_core::quota::SnapshotStatus::RateLimited
+pub ohmyc_core::quota::SnapshotStatus::RateLimited::retry_after_seconds: core::option::Option<u64>
+pub ohmyc_core::quota::SnapshotStatus::TokenExpired
+pub ohmyc_core::quota::SnapshotStatus::Unsupported
+pub ohmyc_core::quota::SnapshotStatus::Unsupported::message: core::option::Option<alloc::string::String>
+impl core::clone::Clone for ohmyc_core::quota::types::SnapshotStatus
+pub fn ohmyc_core::quota::types::SnapshotStatus::clone(&self) -> Self
+impl core::fmt::Debug for ohmyc_core::quota::types::SnapshotStatus
+pub fn ohmyc_core::quota::types::SnapshotStatus::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl serde_core::ser::Serialize for ohmyc_core::quota::types::SnapshotStatus
+pub fn ohmyc_core::quota::types::SnapshotStatus::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::quota::types::SnapshotStatus
+pub fn ohmyc_core::quota::types::SnapshotStatus::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::quota::types::SnapshotStatus
+impl core::marker::Freeze for ohmyc_core::quota::types::SnapshotStatus
+impl core::marker::Move for ohmyc_core::quota::types::SnapshotStatus
+impl core::marker::Send for ohmyc_core::quota::types::SnapshotStatus
+impl core::marker::Sync for ohmyc_core::quota::types::SnapshotStatus
+impl core::marker::Unpin for ohmyc_core::quota::types::SnapshotStatus
+impl core::marker::UnsafeUnpin for ohmyc_core::quota::types::SnapshotStatus
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::quota::types::SnapshotStatus
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::quota::types::SnapshotStatus
+pub enum ohmyc_core::quota::WindowKind
+pub ohmyc_core::quota::WindowKind::Daily
+pub ohmyc_core::quota::WindowKind::Monthly
+pub ohmyc_core::quota::WindowKind::Other
+pub ohmyc_core::quota::WindowKind::Session
+pub ohmyc_core::quota::WindowKind::Weekly
+impl core::clone::Clone for ohmyc_core::quota::types::WindowKind
+pub fn ohmyc_core::quota::types::WindowKind::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::quota::types::WindowKind
+impl core::cmp::PartialEq for ohmyc_core::quota::types::WindowKind
+pub fn ohmyc_core::quota::types::WindowKind::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::quota::types::WindowKind
+pub fn ohmyc_core::quota::types::WindowKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for ohmyc_core::quota::types::WindowKind
+impl core::marker::StructuralPartialEq for ohmyc_core::quota::types::WindowKind
+impl serde_core::ser::Serialize for ohmyc_core::quota::types::WindowKind
+pub fn ohmyc_core::quota::types::WindowKind::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::quota::types::WindowKind
+pub fn ohmyc_core::quota::types::WindowKind::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::quota::types::WindowKind
+impl core::marker::Freeze for ohmyc_core::quota::types::WindowKind
+impl core::marker::Move for ohmyc_core::quota::types::WindowKind
+impl core::marker::Send for ohmyc_core::quota::types::WindowKind
+impl core::marker::Sync for ohmyc_core::quota::types::WindowKind
+impl core::marker::Unpin for ohmyc_core::quota::types::WindowKind
+impl core::marker::UnsafeUnpin for ohmyc_core::quota::types::WindowKind
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::quota::types::WindowKind
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::quota::types::WindowKind
+pub struct ohmyc_core::quota::Identity
+pub ohmyc_core::quota::Identity::email: core::option::Option<alloc::string::String>
+pub ohmyc_core::quota::Identity::plan: core::option::Option<alloc::string::String>
+impl core::clone::Clone for ohmyc_core::quota::types::Identity
+pub fn ohmyc_core::quota::types::Identity::clone(&self) -> Self
+impl core::fmt::Debug for ohmyc_core::quota::types::Identity
+pub fn ohmyc_core::quota::types::Identity::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl serde_core::ser::Serialize for ohmyc_core::quota::types::Identity
+pub fn ohmyc_core::quota::types::Identity::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::quota::types::Identity
+pub fn ohmyc_core::quota::types::Identity::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::quota::types::Identity
+impl core::marker::Freeze for ohmyc_core::quota::types::Identity
+impl core::marker::Move for ohmyc_core::quota::types::Identity
+impl core::marker::Send for ohmyc_core::quota::types::Identity
+impl core::marker::Sync for ohmyc_core::quota::types::Identity
+impl core::marker::Unpin for ohmyc_core::quota::types::Identity
+impl core::marker::UnsafeUnpin for ohmyc_core::quota::types::Identity
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::quota::types::Identity
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::quota::types::Identity
+pub struct ohmyc_core::quota::QuotaRegistry
+impl ohmyc_core::quota::QuotaRegistry
+pub fn ohmyc_core::quota::QuotaRegistry::fetch(&self, ohmyc_core::quota::types::QuotaProvider) -> ohmyc_core::quota::types::UsageSnapshot
+pub fn ohmyc_core::quota::QuotaRegistry::fetch_all(&self, &(dyn core::ops::function::Fn(ohmyc_core::quota::types::QuotaProvider) -> bool + core::marker::Sync)) -> alloc::vec::Vec<ohmyc_core::quota::types::UsageSnapshot>
+pub fn ohmyc_core::quota::QuotaRegistry::new() -> Self
+impl core::default::Default for ohmyc_core::quota::QuotaRegistry
+pub fn ohmyc_core::quota::QuotaRegistry::default() -> Self
+impl core::fmt::Debug for ohmyc_core::quota::QuotaRegistry
+pub fn ohmyc_core::quota::QuotaRegistry::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for ohmyc_core::quota::QuotaRegistry
+impl core::marker::Freeze for ohmyc_core::quota::QuotaRegistry
+impl core::marker::Move for ohmyc_core::quota::QuotaRegistry
+impl core::marker::Send for ohmyc_core::quota::QuotaRegistry
+impl core::marker::Sync for ohmyc_core::quota::QuotaRegistry
+impl core::marker::Unpin for ohmyc_core::quota::QuotaRegistry
+impl core::marker::UnsafeUnpin for ohmyc_core::quota::QuotaRegistry
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::quota::QuotaRegistry
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::quota::QuotaRegistry
+pub struct ohmyc_core::quota::UsageMeter
+pub ohmyc_core::quota::UsageMeter::currency: core::option::Option<alloc::string::String>
+pub ohmyc_core::quota::UsageMeter::kind: ohmyc_core::quota::types::MeterKind
+pub ohmyc_core::quota::UsageMeter::label: alloc::string::String
+pub ohmyc_core::quota::UsageMeter::value: f64
+impl core::clone::Clone for ohmyc_core::quota::types::UsageMeter
+pub fn ohmyc_core::quota::types::UsageMeter::clone(&self) -> Self
+impl core::fmt::Debug for ohmyc_core::quota::types::UsageMeter
+pub fn ohmyc_core::quota::types::UsageMeter::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl serde_core::ser::Serialize for ohmyc_core::quota::types::UsageMeter
+pub fn ohmyc_core::quota::types::UsageMeter::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::quota::types::UsageMeter
+pub fn ohmyc_core::quota::types::UsageMeter::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::quota::types::UsageMeter
+impl core::marker::Freeze for ohmyc_core::quota::types::UsageMeter
+impl core::marker::Move for ohmyc_core::quota::types::UsageMeter
+impl core::marker::Send for ohmyc_core::quota::types::UsageMeter
+impl core::marker::Sync for ohmyc_core::quota::types::UsageMeter
+impl core::marker::Unpin for ohmyc_core::quota::types::UsageMeter
+impl core::marker::UnsafeUnpin for ohmyc_core::quota::types::UsageMeter
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::quota::types::UsageMeter
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::quota::types::UsageMeter
+pub struct ohmyc_core::quota::UsageSnapshot
+pub ohmyc_core::quota::UsageSnapshot::fetched_at: chrono::datetime::DateTime<chrono::offset::utc::Utc>
+pub ohmyc_core::quota::UsageSnapshot::identity: core::option::Option<ohmyc_core::quota::types::Identity>
+pub ohmyc_core::quota::UsageSnapshot::meters: alloc::vec::Vec<ohmyc_core::quota::types::UsageMeter>
+pub ohmyc_core::quota::UsageSnapshot::provenance: ohmyc_core::quota::types::Provenance
+pub ohmyc_core::quota::UsageSnapshot::provider: ohmyc_core::quota::types::QuotaProvider
+pub ohmyc_core::quota::UsageSnapshot::status: ohmyc_core::quota::types::SnapshotStatus
+pub ohmyc_core::quota::UsageSnapshot::windows: alloc::vec::Vec<ohmyc_core::quota::types::UsageWindow>
+impl ohmyc_core::quota::types::UsageSnapshot
+pub fn ohmyc_core::quota::types::UsageSnapshot::ok(ohmyc_core::quota::types::QuotaProvider, alloc::vec::Vec<ohmyc_core::quota::types::UsageWindow>, alloc::vec::Vec<ohmyc_core::quota::types::UsageMeter>, core::option::Option<ohmyc_core::quota::types::Identity>) -> Self
+pub fn ohmyc_core::quota::types::UsageSnapshot::with_status(ohmyc_core::quota::types::QuotaProvider, ohmyc_core::quota::types::SnapshotStatus) -> Self
+impl core::clone::Clone for ohmyc_core::quota::types::UsageSnapshot
+pub fn ohmyc_core::quota::types::UsageSnapshot::clone(&self) -> Self
+impl core::fmt::Debug for ohmyc_core::quota::types::UsageSnapshot
+pub fn ohmyc_core::quota::types::UsageSnapshot::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl serde_core::ser::Serialize for ohmyc_core::quota::types::UsageSnapshot
+pub fn ohmyc_core::quota::types::UsageSnapshot::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::quota::types::UsageSnapshot
+pub fn ohmyc_core::quota::types::UsageSnapshot::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::quota::types::UsageSnapshot
+impl core::marker::Freeze for ohmyc_core::quota::types::UsageSnapshot
+impl core::marker::Move for ohmyc_core::quota::types::UsageSnapshot
+impl core::marker::Send for ohmyc_core::quota::types::UsageSnapshot
+impl core::marker::Sync for ohmyc_core::quota::types::UsageSnapshot
+impl core::marker::Unpin for ohmyc_core::quota::types::UsageSnapshot
+impl core::marker::UnsafeUnpin for ohmyc_core::quota::types::UsageSnapshot
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::quota::types::UsageSnapshot
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::quota::types::UsageSnapshot
+pub struct ohmyc_core::quota::UsageWindow
+pub ohmyc_core::quota::UsageWindow::kind: ohmyc_core::quota::types::WindowKind
+pub ohmyc_core::quota::UsageWindow::label: alloc::string::String
+pub ohmyc_core::quota::UsageWindow::model: core::option::Option<alloc::string::String>
+pub ohmyc_core::quota::UsageWindow::resets_at: core::option::Option<chrono::datetime::DateTime<chrono::offset::utc::Utc>>
+pub ohmyc_core::quota::UsageWindow::used_percent: core::option::Option<f64>
+pub ohmyc_core::quota::UsageWindow::window_seconds: core::option::Option<u64>
+impl core::clone::Clone for ohmyc_core::quota::types::UsageWindow
+pub fn ohmyc_core::quota::types::UsageWindow::clone(&self) -> Self
+impl core::fmt::Debug for ohmyc_core::quota::types::UsageWindow
+pub fn ohmyc_core::quota::types::UsageWindow::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl serde_core::ser::Serialize for ohmyc_core::quota::types::UsageWindow
+pub fn ohmyc_core::quota::types::UsageWindow::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::quota::types::UsageWindow
+pub fn ohmyc_core::quota::types::UsageWindow::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::quota::types::UsageWindow
+impl core::marker::Freeze for ohmyc_core::quota::types::UsageWindow
+impl core::marker::Move for ohmyc_core::quota::types::UsageWindow
+impl core::marker::Send for ohmyc_core::quota::types::UsageWindow
+impl core::marker::Sync for ohmyc_core::quota::types::UsageWindow
+impl core::marker::Unpin for ohmyc_core::quota::types::UsageWindow
+impl core::marker::UnsafeUnpin for ohmyc_core::quota::types::UsageWindow
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::quota::types::UsageWindow
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::quota::types::UsageWindow
+pub mod ohmyc_core::settings
+pub enum ohmyc_core::settings::SettingSource
+pub ohmyc_core::settings::SettingSource::Default
+pub ohmyc_core::settings::SettingSource::Env
+pub ohmyc_core::settings::SettingSource::Settings
+impl core::clone::Clone for ohmyc_core::settings::SettingSource
+pub fn ohmyc_core::settings::SettingSource::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::settings::SettingSource
+impl core::cmp::PartialEq for ohmyc_core::settings::SettingSource
+pub fn ohmyc_core::settings::SettingSource::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::settings::SettingSource
+pub fn ohmyc_core::settings::SettingSource::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for ohmyc_core::settings::SettingSource
+impl core::marker::StructuralPartialEq for ohmyc_core::settings::SettingSource
+impl serde_core::ser::Serialize for ohmyc_core::settings::SettingSource
+pub fn ohmyc_core::settings::SettingSource::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl core::marker::Forget for ohmyc_core::settings::SettingSource
+impl core::marker::Freeze for ohmyc_core::settings::SettingSource
+impl core::marker::Move for ohmyc_core::settings::SettingSource
+impl core::marker::Send for ohmyc_core::settings::SettingSource
+impl core::marker::Sync for ohmyc_core::settings::SettingSource
+impl core::marker::Unpin for ohmyc_core::settings::SettingSource
+impl core::marker::UnsafeUnpin for ohmyc_core::settings::SettingSource
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::settings::SettingSource
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::settings::SettingSource
+pub struct ohmyc_core::settings::AppSettingsFile
+pub ohmyc_core::settings::AppSettingsFile::menubar: core::option::Option<ohmyc_core::settings::MenubarSettings>
+pub ohmyc_core::settings::AppSettingsFile::quota: core::option::Option<ohmyc_core::settings::QuotaSettings>
+pub ohmyc_core::settings::AppSettingsFile::theme: core::option::Option<ohmyc_core::settings::ThemeSettings>
+pub ohmyc_core::settings::AppSettingsFile::version: u32
+impl core::clone::Clone for ohmyc_core::settings::AppSettingsFile
+pub fn ohmyc_core::settings::AppSettingsFile::clone(&self) -> Self
+impl core::default::Default for ohmyc_core::settings::AppSettingsFile
+pub fn ohmyc_core::settings::AppSettingsFile::default() -> Self
+impl core::fmt::Debug for ohmyc_core::settings::AppSettingsFile
+pub fn ohmyc_core::settings::AppSettingsFile::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl serde_core::ser::Serialize for ohmyc_core::settings::AppSettingsFile
+pub fn ohmyc_core::settings::AppSettingsFile::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::settings::AppSettingsFile
+pub fn ohmyc_core::settings::AppSettingsFile::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::settings::AppSettingsFile
+impl core::marker::Freeze for ohmyc_core::settings::AppSettingsFile
+impl core::marker::Move for ohmyc_core::settings::AppSettingsFile
+impl core::marker::Send for ohmyc_core::settings::AppSettingsFile
+impl core::marker::Sync for ohmyc_core::settings::AppSettingsFile
+impl core::marker::Unpin for ohmyc_core::settings::AppSettingsFile
+impl core::marker::UnsafeUnpin for ohmyc_core::settings::AppSettingsFile
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::settings::AppSettingsFile
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::settings::AppSettingsFile
+pub struct ohmyc_core::settings::MenubarSettings
+pub ohmyc_core::settings::MenubarSettings::icon_visible: core::option::Option<bool>
+pub ohmyc_core::settings::MenubarSettings::view: core::option::Option<alloc::string::String>
+impl core::clone::Clone for ohmyc_core::settings::MenubarSettings
+pub fn ohmyc_core::settings::MenubarSettings::clone(&self) -> Self
+impl core::default::Default for ohmyc_core::settings::MenubarSettings
+pub fn ohmyc_core::settings::MenubarSettings::default() -> Self
+impl core::fmt::Debug for ohmyc_core::settings::MenubarSettings
+pub fn ohmyc_core::settings::MenubarSettings::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl serde_core::ser::Serialize for ohmyc_core::settings::MenubarSettings
+pub fn ohmyc_core::settings::MenubarSettings::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::settings::MenubarSettings
+pub fn ohmyc_core::settings::MenubarSettings::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::settings::MenubarSettings
+impl core::marker::Freeze for ohmyc_core::settings::MenubarSettings
+impl core::marker::Move for ohmyc_core::settings::MenubarSettings
+impl core::marker::Send for ohmyc_core::settings::MenubarSettings
+impl core::marker::Sync for ohmyc_core::settings::MenubarSettings
+impl core::marker::Unpin for ohmyc_core::settings::MenubarSettings
+impl core::marker::UnsafeUnpin for ohmyc_core::settings::MenubarSettings
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::settings::MenubarSettings
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::settings::MenubarSettings
+pub struct ohmyc_core::settings::ProviderSettings
+pub ohmyc_core::settings::ProviderSettings::enabled: core::option::Option<bool>
+impl core::clone::Clone for ohmyc_core::settings::ProviderSettings
+pub fn ohmyc_core::settings::ProviderSettings::clone(&self) -> Self
+impl core::default::Default for ohmyc_core::settings::ProviderSettings
+pub fn ohmyc_core::settings::ProviderSettings::default() -> Self
+impl core::fmt::Debug for ohmyc_core::settings::ProviderSettings
+pub fn ohmyc_core::settings::ProviderSettings::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl serde_core::ser::Serialize for ohmyc_core::settings::ProviderSettings
+pub fn ohmyc_core::settings::ProviderSettings::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::settings::ProviderSettings
+pub fn ohmyc_core::settings::ProviderSettings::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::settings::ProviderSettings
+impl core::marker::Freeze for ohmyc_core::settings::ProviderSettings
+impl core::marker::Move for ohmyc_core::settings::ProviderSettings
+impl core::marker::Send for ohmyc_core::settings::ProviderSettings
+impl core::marker::Sync for ohmyc_core::settings::ProviderSettings
+impl core::marker::Unpin for ohmyc_core::settings::ProviderSettings
+impl core::marker::UnsafeUnpin for ohmyc_core::settings::ProviderSettings
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::settings::ProviderSettings
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::settings::ProviderSettings
+pub struct ohmyc_core::settings::QuotaSettings
+pub ohmyc_core::settings::QuotaSettings::enabled: core::option::Option<bool>
+pub ohmyc_core::settings::QuotaSettings::poll_secs: core::option::Option<u64>
+pub ohmyc_core::settings::QuotaSettings::providers: core::option::Option<alloc::collections::btree::map::BTreeMap<ohmyc_core::quota::types::QuotaProvider, ohmyc_core::settings::ProviderSettings>>
+impl core::clone::Clone for ohmyc_core::settings::QuotaSettings
+pub fn ohmyc_core::settings::QuotaSettings::clone(&self) -> Self
+impl core::default::Default for ohmyc_core::settings::QuotaSettings
+pub fn ohmyc_core::settings::QuotaSettings::default() -> Self
+impl core::fmt::Debug for ohmyc_core::settings::QuotaSettings
+pub fn ohmyc_core::settings::QuotaSettings::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl serde_core::ser::Serialize for ohmyc_core::settings::QuotaSettings
+pub fn ohmyc_core::settings::QuotaSettings::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::settings::QuotaSettings
+pub fn ohmyc_core::settings::QuotaSettings::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::settings::QuotaSettings
+impl core::marker::Freeze for ohmyc_core::settings::QuotaSettings
+impl core::marker::Move for ohmyc_core::settings::QuotaSettings
+impl core::marker::Send for ohmyc_core::settings::QuotaSettings
+impl core::marker::Sync for ohmyc_core::settings::QuotaSettings
+impl core::marker::Unpin for ohmyc_core::settings::QuotaSettings
+impl core::marker::UnsafeUnpin for ohmyc_core::settings::QuotaSettings
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::settings::QuotaSettings
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::settings::QuotaSettings
+pub struct ohmyc_core::settings::ResolvedSetting<T>
+pub ohmyc_core::settings::ResolvedSetting::env_var: core::option::Option<&'static str>
+pub ohmyc_core::settings::ResolvedSetting::source: ohmyc_core::settings::SettingSource
+pub ohmyc_core::settings::ResolvedSetting::value: T
+impl<T: core::clone::Clone> core::clone::Clone for ohmyc_core::settings::ResolvedSetting<T>
+pub fn ohmyc_core::settings::ResolvedSetting<T>::clone(&self) -> Self
+impl<T: core::fmt::Debug> core::fmt::Debug for ohmyc_core::settings::ResolvedSetting<T>
+pub fn ohmyc_core::settings::ResolvedSetting<T>::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl<T> serde_core::ser::Serialize for ohmyc_core::settings::ResolvedSetting<T> where T: serde_core::ser::Serialize
+pub fn ohmyc_core::settings::ResolvedSetting<T>::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<T> core::marker::Forget for ohmyc_core::settings::ResolvedSetting<T>
+impl<T> core::marker::Freeze for ohmyc_core::settings::ResolvedSetting<T> where T: core::marker::Freeze
+impl<T> core::marker::Move for ohmyc_core::settings::ResolvedSetting<T>
+impl<T> core::marker::Send for ohmyc_core::settings::ResolvedSetting<T> where T: core::marker::Send
+impl<T> core::marker::Sync for ohmyc_core::settings::ResolvedSetting<T> where T: core::marker::Sync
+impl<T> core::marker::Unpin for ohmyc_core::settings::ResolvedSetting<T> where T: core::marker::Unpin
+impl<T> core::marker::UnsafeUnpin for ohmyc_core::settings::ResolvedSetting<T> where T: core::marker::UnsafeUnpin
+impl<T> core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::settings::ResolvedSetting<T> where T: core::panic::unwind_safe::RefUnwindSafe
+impl<T> core::panic::unwind_safe::UnwindSafe for ohmyc_core::settings::ResolvedSetting<T> where T: core::panic::unwind_safe::UnwindSafe
+pub struct ohmyc_core::settings::ResolvedSettings
+pub ohmyc_core::settings::ResolvedSettings::menubar_icon_visible: ohmyc_core::settings::ResolvedSetting<bool>
+pub ohmyc_core::settings::ResolvedSettings::menubar_view: ohmyc_core::settings::ResolvedSetting<alloc::string::String>
+pub ohmyc_core::settings::ResolvedSettings::providers: alloc::collections::btree::map::BTreeMap<ohmyc_core::quota::types::QuotaProvider, ohmyc_core::settings::ResolvedSetting<bool>>
+pub ohmyc_core::settings::ResolvedSettings::quota_enabled: ohmyc_core::settings::ResolvedSetting<bool>
+pub ohmyc_core::settings::ResolvedSettings::quota_poll_secs: ohmyc_core::settings::ResolvedSetting<u64>
+pub ohmyc_core::settings::ResolvedSettings::theme_id: ohmyc_core::settings::ResolvedSetting<alloc::string::String>
+pub ohmyc_core::settings::ResolvedSettings::theme_intensity: ohmyc_core::settings::ResolvedSetting<alloc::string::String>
+impl ohmyc_core::settings::ResolvedSettings
+pub fn ohmyc_core::settings::ResolvedSettings::provider_enabled(&self, ohmyc_core::quota::types::QuotaProvider) -> bool
+impl core::clone::Clone for ohmyc_core::settings::ResolvedSettings
+pub fn ohmyc_core::settings::ResolvedSettings::clone(&self) -> Self
+impl core::fmt::Debug for ohmyc_core::settings::ResolvedSettings
+pub fn ohmyc_core::settings::ResolvedSettings::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl serde_core::ser::Serialize for ohmyc_core::settings::ResolvedSettings
+pub fn ohmyc_core::settings::ResolvedSettings::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl core::marker::Forget for ohmyc_core::settings::ResolvedSettings
+impl core::marker::Freeze for ohmyc_core::settings::ResolvedSettings
+impl core::marker::Move for ohmyc_core::settings::ResolvedSettings
+impl core::marker::Send for ohmyc_core::settings::ResolvedSettings
+impl core::marker::Sync for ohmyc_core::settings::ResolvedSettings
+impl core::marker::Unpin for ohmyc_core::settings::ResolvedSettings
+impl core::marker::UnsafeUnpin for ohmyc_core::settings::ResolvedSettings
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::settings::ResolvedSettings
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::settings::ResolvedSettings
+pub struct ohmyc_core::settings::ThemeSettings
+pub ohmyc_core::settings::ThemeSettings::id: core::option::Option<alloc::string::String>
+pub ohmyc_core::settings::ThemeSettings::intensity: core::option::Option<alloc::string::String>
+impl core::clone::Clone for ohmyc_core::settings::ThemeSettings
+pub fn ohmyc_core::settings::ThemeSettings::clone(&self) -> Self
+impl core::default::Default for ohmyc_core::settings::ThemeSettings
+pub fn ohmyc_core::settings::ThemeSettings::default() -> Self
+impl core::fmt::Debug for ohmyc_core::settings::ThemeSettings
+pub fn ohmyc_core::settings::ThemeSettings::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl serde_core::ser::Serialize for ohmyc_core::settings::ThemeSettings
+pub fn ohmyc_core::settings::ThemeSettings::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::settings::ThemeSettings
+pub fn ohmyc_core::settings::ThemeSettings::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::settings::ThemeSettings
+impl core::marker::Freeze for ohmyc_core::settings::ThemeSettings
+impl core::marker::Move for ohmyc_core::settings::ThemeSettings
+impl core::marker::Send for ohmyc_core::settings::ThemeSettings
+impl core::marker::Sync for ohmyc_core::settings::ThemeSettings
+impl core::marker::Unpin for ohmyc_core::settings::ThemeSettings
+impl core::marker::UnsafeUnpin for ohmyc_core::settings::ThemeSettings
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::settings::ThemeSettings
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::settings::ThemeSettings
+pub const ohmyc_core::settings::DEFAULT_POLL_SECS: u64
+pub fn ohmyc_core::settings::is_valid_menubar_view(&str) -> bool
+pub fn ohmyc_core::settings::resolve() -> ohmyc_core::settings::ResolvedSettings
+pub fn ohmyc_core::settings::resolve_with(&ohmyc_core::settings::AppSettingsFile, &dyn core::ops::function::Fn(&str) -> core::option::Option<alloc::string::String>) -> ohmyc_core::settings::ResolvedSettings
+pub fn ohmyc_core::settings::settings_path() -> core::result::Result<std::path::PathBuf, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::settings::write_patch(&ohmyc_core::settings::SettingsPatch) -> core::result::Result<(), ohmyc_core::error::ApiError>
+pub type ohmyc_core::settings::SettingsPatch = ohmyc_core::settings::AppSettingsFile
+pub mod ohmyc_core::setup
+pub enum ohmyc_core::setup::SetupStatus
+pub ohmyc_core::setup::SetupStatus::InternalError
+pub ohmyc_core::setup::SetupStatus::InternalError::reason: core::option::Option<alloc::string::String>
+pub ohmyc_core::setup::SetupStatus::MissingStore
+pub ohmyc_core::setup::SetupStatus::Ready
+pub ohmyc_core::setup::SetupStatus::UnreadableStore
+pub ohmyc_core::setup::SetupStatus::UnreadableStore::reason: core::option::Option<alloc::string::String>
+impl core::clone::Clone for ohmyc_core::setup::SetupStatus
+pub fn ohmyc_core::setup::SetupStatus::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::setup::SetupStatus
+impl core::cmp::PartialEq for ohmyc_core::setup::SetupStatus
+pub fn ohmyc_core::setup::SetupStatus::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::setup::SetupStatus
+pub fn ohmyc_core::setup::SetupStatus::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::setup::SetupStatus
+impl serde_core::ser::Serialize for ohmyc_core::setup::SetupStatus
+pub fn ohmyc_core::setup::SetupStatus::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl core::marker::Forget for ohmyc_core::setup::SetupStatus
+impl core::marker::Freeze for ohmyc_core::setup::SetupStatus
+impl core::marker::Move for ohmyc_core::setup::SetupStatus
+impl core::marker::Send for ohmyc_core::setup::SetupStatus
+impl core::marker::Sync for ohmyc_core::setup::SetupStatus
+impl core::marker::Unpin for ohmyc_core::setup::SetupStatus
+impl core::marker::UnsafeUnpin for ohmyc_core::setup::SetupStatus
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::setup::SetupStatus
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::setup::SetupStatus
+pub fn ohmyc_core::setup::probe() -> ohmyc_core::setup::SetupStatus
+pub fn ohmyc_core::setup::probe_path(&std::path::Path) -> ohmyc_core::setup::SetupStatus
+pub mod ohmyc_core::store
+pub mod ohmyc_core::store::model_configs
+pub struct ohmyc_core::store::model_configs::ModelConfig
+pub ohmyc_core::store::model_configs::ModelConfig::api_key: alloc::string::String
+pub ohmyc_core::store::model_configs::ModelConfig::base_url: alloc::string::String
+pub ohmyc_core::store::model_configs::ModelConfig::model_name: alloc::string::String
+pub ohmyc_core::store::model_configs::ModelConfig::name: alloc::string::String
+pub ohmyc_core::store::model_configs::ModelConfig::provider: alloc::string::String
+impl core::clone::Clone for ohmyc_core::store::model_configs::ModelConfig
+pub fn ohmyc_core::store::model_configs::ModelConfig::clone(&self) -> Self
+impl core::cmp::PartialEq for ohmyc_core::store::model_configs::ModelConfig
+pub fn ohmyc_core::store::model_configs::ModelConfig::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::store::model_configs::ModelConfig
+pub fn ohmyc_core::store::model_configs::ModelConfig::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::store::model_configs::ModelConfig
+impl serde_core::ser::Serialize for ohmyc_core::store::model_configs::ModelConfig
+pub fn ohmyc_core::store::model_configs::ModelConfig::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::store::model_configs::ModelConfig
+pub fn ohmyc_core::store::model_configs::ModelConfig::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::store::model_configs::ModelConfig
+impl core::marker::Freeze for ohmyc_core::store::model_configs::ModelConfig
+impl core::marker::Move for ohmyc_core::store::model_configs::ModelConfig
+impl core::marker::Send for ohmyc_core::store::model_configs::ModelConfig
+impl core::marker::Sync for ohmyc_core::store::model_configs::ModelConfig
+impl core::marker::Unpin for ohmyc_core::store::model_configs::ModelConfig
+impl core::marker::UnsafeUnpin for ohmyc_core::store::model_configs::ModelConfig
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::store::model_configs::ModelConfig
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::store::model_configs::ModelConfig
+pub fn ohmyc_core::store::model_configs::create(&std::path::Path, &ohmyc_core::store::model_configs::ModelConfig) -> core::result::Result<ohmyc_core::store::model_configs::ModelConfig, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::store::model_configs::delete(&std::path::Path, &str) -> core::result::Result<bool, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::store::model_configs::get(&std::path::Path, &str) -> core::result::Result<core::option::Option<ohmyc_core::store::model_configs::ModelConfig>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::store::model_configs::is_safe_model_config_name(&str) -> bool
+pub fn ohmyc_core::store::model_configs::list(&std::path::Path) -> core::result::Result<alloc::vec::Vec<ohmyc_core::store::model_configs::ModelConfig>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::store::model_configs::update(&std::path::Path, &str, &serde_json::value::Value) -> core::result::Result<core::option::Option<ohmyc_core::store::model_configs::ModelConfig>, ohmyc_core::error::ApiError>
+pub mod ohmyc_core::store::provenance
+pub enum ohmyc_core::store::provenance::ComponentKind
+pub ohmyc_core::store::provenance::ComponentKind::Agents
+pub ohmyc_core::store::provenance::ComponentKind::Commands
+pub ohmyc_core::store::provenance::ComponentKind::ModelConfigs
+pub ohmyc_core::store::provenance::ComponentKind::Skills
+impl ohmyc_core::store::provenance::ComponentKind
+pub fn ohmyc_core::store::provenance::ComponentKind::dir_name(self) -> &'static str
+pub fn ohmyc_core::store::provenance::ComponentKind::label(self) -> &'static str
+impl core::clone::Clone for ohmyc_core::store::provenance::ComponentKind
+pub fn ohmyc_core::store::provenance::ComponentKind::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::store::provenance::ComponentKind
+impl core::cmp::PartialEq for ohmyc_core::store::provenance::ComponentKind
+pub fn ohmyc_core::store::provenance::ComponentKind::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::store::provenance::ComponentKind
+pub fn ohmyc_core::store::provenance::ComponentKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for ohmyc_core::store::provenance::ComponentKind
+pub fn ohmyc_core::store::provenance::ComponentKind::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for ohmyc_core::store::provenance::ComponentKind
+impl core::marker::StructuralPartialEq for ohmyc_core::store::provenance::ComponentKind
+impl serde_core::ser::Serialize for ohmyc_core::store::provenance::ComponentKind
+pub fn ohmyc_core::store::provenance::ComponentKind::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::store::provenance::ComponentKind
+pub fn ohmyc_core::store::provenance::ComponentKind::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::store::provenance::ComponentKind
+impl core::marker::Freeze for ohmyc_core::store::provenance::ComponentKind
+impl core::marker::Move for ohmyc_core::store::provenance::ComponentKind
+impl core::marker::Send for ohmyc_core::store::provenance::ComponentKind
+impl core::marker::Sync for ohmyc_core::store::provenance::ComponentKind
+impl core::marker::Unpin for ohmyc_core::store::provenance::ComponentKind
+impl core::marker::UnsafeUnpin for ohmyc_core::store::provenance::ComponentKind
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::store::provenance::ComponentKind
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::store::provenance::ComponentKind
+pub struct ohmyc_core::store::provenance::Provenance
+pub ohmyc_core::store::provenance::Provenance::import_path: alloc::string::String
+pub ohmyc_core::store::provenance::Provenance::imported_at: alloc::string::String
+impl core::clone::Clone for ohmyc_core::store::provenance::Provenance
+pub fn ohmyc_core::store::provenance::Provenance::clone(&self) -> Self
+impl core::cmp::PartialEq for ohmyc_core::store::provenance::Provenance
+pub fn ohmyc_core::store::provenance::Provenance::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::store::provenance::Provenance
+pub fn ohmyc_core::store::provenance::Provenance::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::store::provenance::Provenance
+impl serde_core::ser::Serialize for ohmyc_core::store::provenance::Provenance
+pub fn ohmyc_core::store::provenance::Provenance::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::store::provenance::Provenance
+pub fn ohmyc_core::store::provenance::Provenance::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::store::provenance::Provenance
+impl core::marker::Freeze for ohmyc_core::store::provenance::Provenance
+impl core::marker::Move for ohmyc_core::store::provenance::Provenance
+impl core::marker::Send for ohmyc_core::store::provenance::Provenance
+impl core::marker::Sync for ohmyc_core::store::provenance::Provenance
+impl core::marker::Unpin for ohmyc_core::store::provenance::Provenance
+impl core::marker::UnsafeUnpin for ohmyc_core::store::provenance::Provenance
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::store::provenance::Provenance
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::store::provenance::Provenance
+pub fn ohmyc_core::store::provenance::get(&std::path::Path, ohmyc_core::store::provenance::ComponentKind, &str) -> core::result::Result<core::option::Option<ohmyc_core::store::provenance::Provenance>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::store::provenance::read_index(&std::path::Path) -> core::result::Result<std::collections::hash::map::HashMap<alloc::string::String, std::collections::hash::map::HashMap<alloc::string::String, ohmyc_core::store::provenance::Provenance>>, ohmyc_core::error::ApiError>
+pub enum ohmyc_core::store::ComponentKind
+pub ohmyc_core::store::ComponentKind::Agents
+pub ohmyc_core::store::ComponentKind::Commands
+pub ohmyc_core::store::ComponentKind::ModelConfigs
+pub ohmyc_core::store::ComponentKind::Skills
+impl ohmyc_core::store::provenance::ComponentKind
+pub fn ohmyc_core::store::provenance::ComponentKind::dir_name(self) -> &'static str
+pub fn ohmyc_core::store::provenance::ComponentKind::label(self) -> &'static str
+impl core::clone::Clone for ohmyc_core::store::provenance::ComponentKind
+pub fn ohmyc_core::store::provenance::ComponentKind::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::store::provenance::ComponentKind
+impl core::cmp::PartialEq for ohmyc_core::store::provenance::ComponentKind
+pub fn ohmyc_core::store::provenance::ComponentKind::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::store::provenance::ComponentKind
+pub fn ohmyc_core::store::provenance::ComponentKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for ohmyc_core::store::provenance::ComponentKind
+pub fn ohmyc_core::store::provenance::ComponentKind::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for ohmyc_core::store::provenance::ComponentKind
+impl core::marker::StructuralPartialEq for ohmyc_core::store::provenance::ComponentKind
+impl serde_core::ser::Serialize for ohmyc_core::store::provenance::ComponentKind
+pub fn ohmyc_core::store::provenance::ComponentKind::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::store::provenance::ComponentKind
+pub fn ohmyc_core::store::provenance::ComponentKind::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::store::provenance::ComponentKind
+impl core::marker::Freeze for ohmyc_core::store::provenance::ComponentKind
+impl core::marker::Move for ohmyc_core::store::provenance::ComponentKind
+impl core::marker::Send for ohmyc_core::store::provenance::ComponentKind
+impl core::marker::Sync for ohmyc_core::store::provenance::ComponentKind
+impl core::marker::Unpin for ohmyc_core::store::provenance::ComponentKind
+impl core::marker::UnsafeUnpin for ohmyc_core::store::provenance::ComponentKind
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::store::provenance::ComponentKind
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::store::provenance::ComponentKind
+pub fn ohmyc_core::store::base_dir() -> core::result::Result<std::path::PathBuf, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::store::component_exists(&std::path::Path, ohmyc_core::store::provenance::ComponentKind, &str) -> bool
+pub fn ohmyc_core::store::provenance_index_path() -> core::result::Result<std::path::PathBuf, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::store::store_agents_dir() -> core::result::Result<std::path::PathBuf, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::store::store_commands_dir() -> core::result::Result<std::path::PathBuf, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::store::store_dir() -> core::result::Result<std::path::PathBuf, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::store::store_model_configs_dir() -> core::result::Result<std::path::PathBuf, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::store::store_skills_dir() -> core::result::Result<std::path::PathBuf, ohmyc_core::error::ApiError>
+pub mod ohmyc_core::timeline
+pub mod ohmyc_core::timeline::usage
+pub fn ohmyc_core::timeline::usage::event_sessions(&rusqlite::Connection, &ohmyc_core::timeline::HeatmapQuery) -> core::result::Result<alloc::vec::Vec<ohmyc_core::timeline::HeatmapPoint>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::timeline::usage::has_table(&rusqlite::Connection, &str) -> core::result::Result<bool, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::timeline::usage::heatmap(&rusqlite::Connection, &ohmyc_core::timeline::HeatmapQuery) -> core::result::Result<alloc::vec::Vec<ohmyc_core::timeline::HeatmapPoint>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::timeline::usage::incomplete(&rusqlite::Connection) -> core::result::Result<i64, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::timeline::usage::local_midnight(chrono::naive::date::NaiveDate) -> core::result::Result<i64, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::timeline::usage::range(&rusqlite::Connection, &str, &str) -> core::result::Result<ohmyc_core::timeline::TimelineSummary, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::timeline::usage::tokens(&rusqlite::Connection, i64, i64) -> core::result::Result<i64, ohmyc_core::error::ApiError>
+pub enum ohmyc_core::timeline::Metric
+pub ohmyc_core::timeline::Metric::EventSessions
+pub ohmyc_core::timeline::Metric::Sessions
+pub ohmyc_core::timeline::Metric::Tokens
+pub ohmyc_core::timeline::Metric::Turns
+impl ohmyc_core::timeline::Metric
+pub fn ohmyc_core::timeline::Metric::parse(&str) -> core::result::Result<Self, ohmyc_core::error::ApiError>
+impl core::clone::Clone for ohmyc_core::timeline::Metric
+pub fn ohmyc_core::timeline::Metric::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::timeline::Metric
+impl core::cmp::PartialEq for ohmyc_core::timeline::Metric
+pub fn ohmyc_core::timeline::Metric::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::timeline::Metric
+pub fn ohmyc_core::timeline::Metric::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for ohmyc_core::timeline::Metric
+impl core::marker::StructuralPartialEq for ohmyc_core::timeline::Metric
+impl core::marker::Forget for ohmyc_core::timeline::Metric
+impl core::marker::Freeze for ohmyc_core::timeline::Metric
+impl core::marker::Move for ohmyc_core::timeline::Metric
+impl core::marker::Send for ohmyc_core::timeline::Metric
+impl core::marker::Sync for ohmyc_core::timeline::Metric
+impl core::marker::Unpin for ohmyc_core::timeline::Metric
+impl core::marker::UnsafeUnpin for ohmyc_core::timeline::Metric
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::timeline::Metric
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::timeline::Metric
+pub struct ohmyc_core::timeline::DayEvents
+pub ohmyc_core::timeline::DayEvents::day: alloc::string::String
+pub ohmyc_core::timeline::DayEvents::project_groups: alloc::vec::Vec<ohmyc_core::timeline::ProjectGroup>
+pub ohmyc_core::timeline::DayEvents::session_count: i64
+pub ohmyc_core::timeline::DayEvents::token_count: i64
+pub ohmyc_core::timeline::DayEvents::turn_count: i64
+impl core::clone::Clone for ohmyc_core::timeline::DayEvents
+pub fn ohmyc_core::timeline::DayEvents::clone(&self) -> Self
+impl core::cmp::PartialEq for ohmyc_core::timeline::DayEvents
+pub fn ohmyc_core::timeline::DayEvents::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::timeline::DayEvents
+pub fn ohmyc_core::timeline::DayEvents::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::timeline::DayEvents
+impl serde_core::ser::Serialize for ohmyc_core::timeline::DayEvents
+pub fn ohmyc_core::timeline::DayEvents::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl core::marker::Forget for ohmyc_core::timeline::DayEvents
+impl core::marker::Freeze for ohmyc_core::timeline::DayEvents
+impl core::marker::Move for ohmyc_core::timeline::DayEvents
+impl core::marker::Send for ohmyc_core::timeline::DayEvents
+impl core::marker::Sync for ohmyc_core::timeline::DayEvents
+impl core::marker::Unpin for ohmyc_core::timeline::DayEvents
+impl core::marker::UnsafeUnpin for ohmyc_core::timeline::DayEvents
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::timeline::DayEvents
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::timeline::DayEvents
+pub struct ohmyc_core::timeline::EventsQuery
+pub ohmyc_core::timeline::EventsQuery::cursor: core::option::Option<alloc::string::String>
+pub ohmyc_core::timeline::EventsQuery::from: core::option::Option<alloc::string::String>
+pub ohmyc_core::timeline::EventsQuery::limit: core::option::Option<i64>
+pub ohmyc_core::timeline::EventsQuery::project: core::option::Option<alloc::string::String>
+pub ohmyc_core::timeline::EventsQuery::to: core::option::Option<alloc::string::String>
+impl core::marker::Forget for ohmyc_core::timeline::EventsQuery
+impl core::marker::Freeze for ohmyc_core::timeline::EventsQuery
+impl core::marker::Move for ohmyc_core::timeline::EventsQuery
+impl core::marker::Send for ohmyc_core::timeline::EventsQuery
+impl core::marker::Sync for ohmyc_core::timeline::EventsQuery
+impl core::marker::Unpin for ohmyc_core::timeline::EventsQuery
+impl core::marker::UnsafeUnpin for ohmyc_core::timeline::EventsQuery
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::timeline::EventsQuery
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::timeline::EventsQuery
+pub struct ohmyc_core::timeline::EventsResult
+pub ohmyc_core::timeline::EventsResult::days: alloc::vec::Vec<ohmyc_core::timeline::DayEvents>
+pub ohmyc_core::timeline::EventsResult::next_cursor: core::option::Option<alloc::string::String>
+impl core::clone::Clone for ohmyc_core::timeline::EventsResult
+pub fn ohmyc_core::timeline::EventsResult::clone(&self) -> Self
+impl core::cmp::PartialEq for ohmyc_core::timeline::EventsResult
+pub fn ohmyc_core::timeline::EventsResult::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::timeline::EventsResult
+pub fn ohmyc_core::timeline::EventsResult::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::timeline::EventsResult
+impl serde_core::ser::Serialize for ohmyc_core::timeline::EventsResult
+pub fn ohmyc_core::timeline::EventsResult::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl core::marker::Forget for ohmyc_core::timeline::EventsResult
+impl core::marker::Freeze for ohmyc_core::timeline::EventsResult
+impl core::marker::Move for ohmyc_core::timeline::EventsResult
+impl core::marker::Send for ohmyc_core::timeline::EventsResult
+impl core::marker::Sync for ohmyc_core::timeline::EventsResult
+impl core::marker::Unpin for ohmyc_core::timeline::EventsResult
+impl core::marker::UnsafeUnpin for ohmyc_core::timeline::EventsResult
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::timeline::EventsResult
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::timeline::EventsResult
+pub struct ohmyc_core::timeline::HeatmapPoint
+pub ohmyc_core::timeline::HeatmapPoint::date: alloc::string::String
+pub ohmyc_core::timeline::HeatmapPoint::value: i64
+impl core::clone::Clone for ohmyc_core::timeline::HeatmapPoint
+pub fn ohmyc_core::timeline::HeatmapPoint::clone(&self) -> Self
+impl core::cmp::PartialEq for ohmyc_core::timeline::HeatmapPoint
+pub fn ohmyc_core::timeline::HeatmapPoint::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::timeline::HeatmapPoint
+pub fn ohmyc_core::timeline::HeatmapPoint::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::timeline::HeatmapPoint
+impl serde_core::ser::Serialize for ohmyc_core::timeline::HeatmapPoint
+pub fn ohmyc_core::timeline::HeatmapPoint::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl core::marker::Forget for ohmyc_core::timeline::HeatmapPoint
+impl core::marker::Freeze for ohmyc_core::timeline::HeatmapPoint
+impl core::marker::Move for ohmyc_core::timeline::HeatmapPoint
+impl core::marker::Send for ohmyc_core::timeline::HeatmapPoint
+impl core::marker::Sync for ohmyc_core::timeline::HeatmapPoint
+impl core::marker::Unpin for ohmyc_core::timeline::HeatmapPoint
+impl core::marker::UnsafeUnpin for ohmyc_core::timeline::HeatmapPoint
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::timeline::HeatmapPoint
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::timeline::HeatmapPoint
+pub struct ohmyc_core::timeline::HeatmapQuery
+pub ohmyc_core::timeline::HeatmapQuery::from: alloc::string::String
+pub ohmyc_core::timeline::HeatmapQuery::metric: ohmyc_core::timeline::Metric
+pub ohmyc_core::timeline::HeatmapQuery::project: core::option::Option<alloc::string::String>
+pub ohmyc_core::timeline::HeatmapQuery::to: alloc::string::String
+impl core::marker::Forget for ohmyc_core::timeline::HeatmapQuery
+impl core::marker::Freeze for ohmyc_core::timeline::HeatmapQuery
+impl core::marker::Move for ohmyc_core::timeline::HeatmapQuery
+impl core::marker::Send for ohmyc_core::timeline::HeatmapQuery
+impl core::marker::Sync for ohmyc_core::timeline::HeatmapQuery
+impl core::marker::Unpin for ohmyc_core::timeline::HeatmapQuery
+impl core::marker::UnsafeUnpin for ohmyc_core::timeline::HeatmapQuery
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::timeline::HeatmapQuery
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::timeline::HeatmapQuery
+pub struct ohmyc_core::timeline::ProjectGroup
+pub ohmyc_core::timeline::ProjectGroup::agents: alloc::vec::Vec<alloc::string::String>
+pub ohmyc_core::timeline::ProjectGroup::project: alloc::string::String
+pub ohmyc_core::timeline::ProjectGroup::session_count: i64
+pub ohmyc_core::timeline::ProjectGroup::sessions: alloc::vec::Vec<ohmyc_core::timeline::SessionRow>
+pub ohmyc_core::timeline::ProjectGroup::skill_count: i64
+pub ohmyc_core::timeline::ProjectGroup::token_count: i64
+pub ohmyc_core::timeline::ProjectGroup::tool_count: i64
+pub ohmyc_core::timeline::ProjectGroup::turn_count: i64
+impl core::clone::Clone for ohmyc_core::timeline::ProjectGroup
+pub fn ohmyc_core::timeline::ProjectGroup::clone(&self) -> Self
+impl core::cmp::PartialEq for ohmyc_core::timeline::ProjectGroup
+pub fn ohmyc_core::timeline::ProjectGroup::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::timeline::ProjectGroup
+pub fn ohmyc_core::timeline::ProjectGroup::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::timeline::ProjectGroup
+impl serde_core::ser::Serialize for ohmyc_core::timeline::ProjectGroup
+pub fn ohmyc_core::timeline::ProjectGroup::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl core::marker::Forget for ohmyc_core::timeline::ProjectGroup
+impl core::marker::Freeze for ohmyc_core::timeline::ProjectGroup
+impl core::marker::Move for ohmyc_core::timeline::ProjectGroup
+impl core::marker::Send for ohmyc_core::timeline::ProjectGroup
+impl core::marker::Sync for ohmyc_core::timeline::ProjectGroup
+impl core::marker::Unpin for ohmyc_core::timeline::ProjectGroup
+impl core::marker::UnsafeUnpin for ohmyc_core::timeline::ProjectGroup
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::timeline::ProjectGroup
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::timeline::ProjectGroup
+pub struct ohmyc_core::timeline::SessionDetail
+pub ohmyc_core::timeline::SessionDetail::session: ohmyc_core::timeline::SessionRow
+pub ohmyc_core::timeline::SessionDetail::skills: alloc::vec::Vec<ohmyc_core::timeline::SessionSkill>
+pub ohmyc_core::timeline::SessionDetail::tools: alloc::vec::Vec<ohmyc_core::timeline::SessionTool>
+impl core::clone::Clone for ohmyc_core::timeline::SessionDetail
+pub fn ohmyc_core::timeline::SessionDetail::clone(&self) -> Self
+impl core::cmp::PartialEq for ohmyc_core::timeline::SessionDetail
+pub fn ohmyc_core::timeline::SessionDetail::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::timeline::SessionDetail
+pub fn ohmyc_core::timeline::SessionDetail::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::timeline::SessionDetail
+impl serde_core::ser::Serialize for ohmyc_core::timeline::SessionDetail
+pub fn ohmyc_core::timeline::SessionDetail::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl core::marker::Forget for ohmyc_core::timeline::SessionDetail
+impl core::marker::Freeze for ohmyc_core::timeline::SessionDetail
+impl core::marker::Move for ohmyc_core::timeline::SessionDetail
+impl core::marker::Send for ohmyc_core::timeline::SessionDetail
+impl core::marker::Sync for ohmyc_core::timeline::SessionDetail
+impl core::marker::Unpin for ohmyc_core::timeline::SessionDetail
+impl core::marker::UnsafeUnpin for ohmyc_core::timeline::SessionDetail
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::timeline::SessionDetail
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::timeline::SessionDetail
+pub struct ohmyc_core::timeline::SessionRow
+pub ohmyc_core::timeline::SessionRow::agent_name: core::option::Option<alloc::string::String>
+pub ohmyc_core::timeline::SessionRow::duration_ms: i64
+pub ohmyc_core::timeline::SessionRow::ended_at: i64
+pub ohmyc_core::timeline::SessionRow::ingested_at: i64
+pub ohmyc_core::timeline::SessionRow::last_offset: i64
+pub ohmyc_core::timeline::SessionRow::model: core::option::Option<alloc::string::String>
+pub ohmyc_core::timeline::SessionRow::project: alloc::string::String
+pub ohmyc_core::timeline::SessionRow::session_id: alloc::string::String
+pub ohmyc_core::timeline::SessionRow::started_at: i64
+pub ohmyc_core::timeline::SessionRow::summary: core::option::Option<alloc::string::String>
+pub ohmyc_core::timeline::SessionRow::summary_source: alloc::string::String
+pub ohmyc_core::timeline::SessionRow::tokens_cached: i64
+pub ohmyc_core::timeline::SessionRow::tokens_input: i64
+pub ohmyc_core::timeline::SessionRow::tokens_output: i64
+pub ohmyc_core::timeline::SessionRow::transcript_path: alloc::string::String
+pub ohmyc_core::timeline::SessionRow::turns: i64
+impl core::clone::Clone for ohmyc_core::timeline::SessionRow
+pub fn ohmyc_core::timeline::SessionRow::clone(&self) -> Self
+impl core::cmp::PartialEq for ohmyc_core::timeline::SessionRow
+pub fn ohmyc_core::timeline::SessionRow::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::timeline::SessionRow
+pub fn ohmyc_core::timeline::SessionRow::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::timeline::SessionRow
+impl serde_core::ser::Serialize for ohmyc_core::timeline::SessionRow
+pub fn ohmyc_core::timeline::SessionRow::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl core::marker::Forget for ohmyc_core::timeline::SessionRow
+impl core::marker::Freeze for ohmyc_core::timeline::SessionRow
+impl core::marker::Move for ohmyc_core::timeline::SessionRow
+impl core::marker::Send for ohmyc_core::timeline::SessionRow
+impl core::marker::Sync for ohmyc_core::timeline::SessionRow
+impl core::marker::Unpin for ohmyc_core::timeline::SessionRow
+impl core::marker::UnsafeUnpin for ohmyc_core::timeline::SessionRow
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::timeline::SessionRow
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::timeline::SessionRow
+pub struct ohmyc_core::timeline::SessionSkill
+pub ohmyc_core::timeline::SessionSkill::session_id: alloc::string::String
+pub ohmyc_core::timeline::SessionSkill::skill_name: alloc::string::String
+impl core::clone::Clone for ohmyc_core::timeline::SessionSkill
+pub fn ohmyc_core::timeline::SessionSkill::clone(&self) -> Self
+impl core::cmp::PartialEq for ohmyc_core::timeline::SessionSkill
+pub fn ohmyc_core::timeline::SessionSkill::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::timeline::SessionSkill
+pub fn ohmyc_core::timeline::SessionSkill::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::timeline::SessionSkill
+impl serde_core::ser::Serialize for ohmyc_core::timeline::SessionSkill
+pub fn ohmyc_core::timeline::SessionSkill::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl core::marker::Forget for ohmyc_core::timeline::SessionSkill
+impl core::marker::Freeze for ohmyc_core::timeline::SessionSkill
+impl core::marker::Move for ohmyc_core::timeline::SessionSkill
+impl core::marker::Send for ohmyc_core::timeline::SessionSkill
+impl core::marker::Sync for ohmyc_core::timeline::SessionSkill
+impl core::marker::Unpin for ohmyc_core::timeline::SessionSkill
+impl core::marker::UnsafeUnpin for ohmyc_core::timeline::SessionSkill
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::timeline::SessionSkill
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::timeline::SessionSkill
+pub struct ohmyc_core::timeline::SessionTool
+pub ohmyc_core::timeline::SessionTool::call_count: i64
+pub ohmyc_core::timeline::SessionTool::session_id: alloc::string::String
+pub ohmyc_core::timeline::SessionTool::tool_name: alloc::string::String
+impl core::clone::Clone for ohmyc_core::timeline::SessionTool
+pub fn ohmyc_core::timeline::SessionTool::clone(&self) -> Self
+impl core::cmp::PartialEq for ohmyc_core::timeline::SessionTool
+pub fn ohmyc_core::timeline::SessionTool::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::timeline::SessionTool
+pub fn ohmyc_core::timeline::SessionTool::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::timeline::SessionTool
+impl serde_core::ser::Serialize for ohmyc_core::timeline::SessionTool
+pub fn ohmyc_core::timeline::SessionTool::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl core::marker::Forget for ohmyc_core::timeline::SessionTool
+impl core::marker::Freeze for ohmyc_core::timeline::SessionTool
+impl core::marker::Move for ohmyc_core::timeline::SessionTool
+impl core::marker::Send for ohmyc_core::timeline::SessionTool
+impl core::marker::Sync for ohmyc_core::timeline::SessionTool
+impl core::marker::Unpin for ohmyc_core::timeline::SessionTool
+impl core::marker::UnsafeUnpin for ohmyc_core::timeline::SessionTool
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::timeline::SessionTool
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::timeline::SessionTool
+pub struct ohmyc_core::timeline::SkillUsage
+pub ohmyc_core::timeline::SkillUsage::name: alloc::string::String
+pub ohmyc_core::timeline::SkillUsage::uses: i64
+pub ohmyc_core::timeline::SkillUsage::weekly: alloc::vec::Vec<ohmyc_core::timeline::SkillUsagePoint>
+impl core::clone::Clone for ohmyc_core::timeline::SkillUsage
+pub fn ohmyc_core::timeline::SkillUsage::clone(&self) -> Self
+impl core::cmp::PartialEq for ohmyc_core::timeline::SkillUsage
+pub fn ohmyc_core::timeline::SkillUsage::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::timeline::SkillUsage
+pub fn ohmyc_core::timeline::SkillUsage::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::timeline::SkillUsage
+impl serde_core::ser::Serialize for ohmyc_core::timeline::SkillUsage
+pub fn ohmyc_core::timeline::SkillUsage::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl core::marker::Forget for ohmyc_core::timeline::SkillUsage
+impl core::marker::Freeze for ohmyc_core::timeline::SkillUsage
+impl core::marker::Move for ohmyc_core::timeline::SkillUsage
+impl core::marker::Send for ohmyc_core::timeline::SkillUsage
+impl core::marker::Sync for ohmyc_core::timeline::SkillUsage
+impl core::marker::Unpin for ohmyc_core::timeline::SkillUsage
+impl core::marker::UnsafeUnpin for ohmyc_core::timeline::SkillUsage
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::timeline::SkillUsage
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::timeline::SkillUsage
+pub struct ohmyc_core::timeline::SkillUsagePoint
+pub ohmyc_core::timeline::SkillUsagePoint::uses: i64
+pub ohmyc_core::timeline::SkillUsagePoint::week: alloc::string::String
+impl core::clone::Clone for ohmyc_core::timeline::SkillUsagePoint
+pub fn ohmyc_core::timeline::SkillUsagePoint::clone(&self) -> Self
+impl core::cmp::PartialEq for ohmyc_core::timeline::SkillUsagePoint
+pub fn ohmyc_core::timeline::SkillUsagePoint::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::timeline::SkillUsagePoint
+pub fn ohmyc_core::timeline::SkillUsagePoint::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::timeline::SkillUsagePoint
+impl serde_core::ser::Serialize for ohmyc_core::timeline::SkillUsagePoint
+pub fn ohmyc_core::timeline::SkillUsagePoint::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl core::marker::Forget for ohmyc_core::timeline::SkillUsagePoint
+impl core::marker::Freeze for ohmyc_core::timeline::SkillUsagePoint
+impl core::marker::Move for ohmyc_core::timeline::SkillUsagePoint
+impl core::marker::Send for ohmyc_core::timeline::SkillUsagePoint
+impl core::marker::Sync for ohmyc_core::timeline::SkillUsagePoint
+impl core::marker::Unpin for ohmyc_core::timeline::SkillUsagePoint
+impl core::marker::UnsafeUnpin for ohmyc_core::timeline::SkillUsagePoint
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::timeline::SkillUsagePoint
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::timeline::SkillUsagePoint
+pub struct ohmyc_core::timeline::TimelineStatus
+pub ohmyc_core::timeline::TimelineStatus::last_sync_at: core::option::Option<i64>
+pub ohmyc_core::timeline::TimelineStatus::session_count: i64
+pub ohmyc_core::timeline::TimelineStatus::usage_incomplete: i64
+pub ohmyc_core::timeline::TimelineStatus::usage_mode: alloc::string::String
+impl core::clone::Clone for ohmyc_core::timeline::TimelineStatus
+pub fn ohmyc_core::timeline::TimelineStatus::clone(&self) -> Self
+impl core::cmp::PartialEq for ohmyc_core::timeline::TimelineStatus
+pub fn ohmyc_core::timeline::TimelineStatus::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::timeline::TimelineStatus
+pub fn ohmyc_core::timeline::TimelineStatus::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::timeline::TimelineStatus
+impl serde_core::ser::Serialize for ohmyc_core::timeline::TimelineStatus
+pub fn ohmyc_core::timeline::TimelineStatus::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl core::marker::Forget for ohmyc_core::timeline::TimelineStatus
+impl core::marker::Freeze for ohmyc_core::timeline::TimelineStatus
+impl core::marker::Move for ohmyc_core::timeline::TimelineStatus
+impl core::marker::Send for ohmyc_core::timeline::TimelineStatus
+impl core::marker::Sync for ohmyc_core::timeline::TimelineStatus
+impl core::marker::Unpin for ohmyc_core::timeline::TimelineStatus
+impl core::marker::UnsafeUnpin for ohmyc_core::timeline::TimelineStatus
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::timeline::TimelineStatus
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::timeline::TimelineStatus
+pub struct ohmyc_core::timeline::TimelineSummary
+pub ohmyc_core::timeline::TimelineSummary::sessions: i64
+pub ohmyc_core::timeline::TimelineSummary::tokens: i64
+impl core::clone::Clone for ohmyc_core::timeline::TimelineSummary
+pub fn ohmyc_core::timeline::TimelineSummary::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::timeline::TimelineSummary
+impl core::cmp::PartialEq for ohmyc_core::timeline::TimelineSummary
+pub fn ohmyc_core::timeline::TimelineSummary::eq(&self, &Self) -> bool
+impl core::default::Default for ohmyc_core::timeline::TimelineSummary
+pub fn ohmyc_core::timeline::TimelineSummary::default() -> Self
+impl core::fmt::Debug for ohmyc_core::timeline::TimelineSummary
+pub fn ohmyc_core::timeline::TimelineSummary::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for ohmyc_core::timeline::TimelineSummary
+impl core::marker::StructuralPartialEq for ohmyc_core::timeline::TimelineSummary
+impl serde_core::ser::Serialize for ohmyc_core::timeline::TimelineSummary
+pub fn ohmyc_core::timeline::TimelineSummary::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl core::marker::Forget for ohmyc_core::timeline::TimelineSummary
+impl core::marker::Freeze for ohmyc_core::timeline::TimelineSummary
+impl core::marker::Move for ohmyc_core::timeline::TimelineSummary
+impl core::marker::Send for ohmyc_core::timeline::TimelineSummary
+impl core::marker::Sync for ohmyc_core::timeline::TimelineSummary
+impl core::marker::Unpin for ohmyc_core::timeline::TimelineSummary
+impl core::marker::UnsafeUnpin for ohmyc_core::timeline::TimelineSummary
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::timeline::TimelineSummary
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::timeline::TimelineSummary
+pub fn ohmyc_core::timeline::default_db_path() -> core::result::Result<std::path::PathBuf, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::timeline::events(&rusqlite::Connection, ohmyc_core::timeline::EventsQuery) -> core::result::Result<ohmyc_core::timeline::EventsResult, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::timeline::heatmap(&rusqlite::Connection, ohmyc_core::timeline::HeatmapQuery) -> core::result::Result<alloc::vec::Vec<ohmyc_core::timeline::HeatmapPoint>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::timeline::open_db(&std::path::Path) -> core::result::Result<rusqlite::Connection, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::timeline::projects(&rusqlite::Connection) -> core::result::Result<alloc::vec::Vec<alloc::string::String>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::timeline::read_summary(&std::path::Path, i64, i64) -> core::result::Result<ohmyc_core::timeline::TimelineSummary, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::timeline::session(&rusqlite::Connection, &str) -> core::result::Result<core::option::Option<ohmyc_core::timeline::SessionDetail>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::timeline::skill_usage(&rusqlite::Connection) -> core::result::Result<alloc::vec::Vec<ohmyc_core::timeline::SkillUsage>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::timeline::skill_usage_for_agents(&rusqlite::Connection, core::option::Option<&[alloc::string::String]>) -> core::result::Result<alloc::vec::Vec<ohmyc_core::timeline::SkillUsage>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::timeline::status(&rusqlite::Connection) -> core::result::Result<ohmyc_core::timeline::TimelineStatus, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::timeline::summary(&rusqlite::Connection, i64, i64) -> core::result::Result<ohmyc_core::timeline::TimelineSummary, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::timeline::years(&rusqlite::Connection) -> core::result::Result<alloc::vec::Vec<i64>, ohmyc_core::error::ApiError>
+pub mod ohmyc_core::watcher
+pub enum ohmyc_core::watcher::FsEvent
+pub ohmyc_core::watcher::FsEvent::ClaudeHome
+pub ohmyc_core::watcher::FsEvent::ClaudeHome::path: alloc::string::String
+pub ohmyc_core::watcher::FsEvent::ProviderConfig
+pub ohmyc_core::watcher::FsEvent::ProviderConfig::path: alloc::string::String
+pub ohmyc_core::watcher::FsEvent::TimelineDb
+pub ohmyc_core::watcher::FsEvent::TimelineDb::path: alloc::string::String
+impl core::clone::Clone for ohmyc_core::watcher::FsEvent
+pub fn ohmyc_core::watcher::FsEvent::clone(&self) -> Self
+impl core::cmp::PartialEq for ohmyc_core::watcher::FsEvent
+pub fn ohmyc_core::watcher::FsEvent::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::watcher::FsEvent
+pub fn ohmyc_core::watcher::FsEvent::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::watcher::FsEvent
+impl serde_core::ser::Serialize for ohmyc_core::watcher::FsEvent
+pub fn ohmyc_core::watcher::FsEvent::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl core::marker::Forget for ohmyc_core::watcher::FsEvent
+impl core::marker::Freeze for ohmyc_core::watcher::FsEvent
+impl core::marker::Move for ohmyc_core::watcher::FsEvent
+impl core::marker::Send for ohmyc_core::watcher::FsEvent
+impl core::marker::Sync for ohmyc_core::watcher::FsEvent
+impl core::marker::Unpin for ohmyc_core::watcher::FsEvent
+impl core::marker::UnsafeUnpin for ohmyc_core::watcher::FsEvent
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::watcher::FsEvent
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::watcher::FsEvent
+pub fn ohmyc_core::watcher::default_watch_paths() -> core::result::Result<alloc::vec::Vec<std::path::PathBuf>, ohmyc_core::error::ApiError>
+pub fn ohmyc_core::watcher::provider_config_roots_for(&std::path::Path, &std::path::Path) -> alloc::vec::Vec<std::path::PathBuf>
+pub fn ohmyc_core::watcher::spawn(alloc::vec::Vec<std::path::PathBuf>, std::sync::mpsc::Sender<ohmyc_core::watcher::FsEvent>) -> core::result::Result<notify_debouncer_mini::Debouncer<notify::RecommendedWatcher>, ohmyc_core::error::ApiError>
+pub enum ohmyc_core::ApiError
+pub ohmyc_core::ApiError::Conflict(alloc::string::String)
+pub ohmyc_core::ApiError::Internal(alloc::string::String)
+pub ohmyc_core::ApiError::InvalidInput(alloc::string::String)
+pub ohmyc_core::ApiError::Io(alloc::string::String)
+pub ohmyc_core::ApiError::NotFound
+pub ohmyc_core::ApiError::NotFound::kind: &'static str
+pub ohmyc_core::ApiError::NotFound::name: alloc::string::String
+pub ohmyc_core::ApiError::Parse(alloc::string::String)
+pub ohmyc_core::ApiError::Validation(alloc::string::String)
+impl core::convert::From<core::io::error::Error> for ohmyc_core::error::ApiError
+pub fn ohmyc_core::error::ApiError::from(core::io::error::Error) -> Self
+impl core::error::Error for ohmyc_core::error::ApiError
+impl core::fmt::Debug for ohmyc_core::error::ApiError
+pub fn ohmyc_core::error::ApiError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for ohmyc_core::error::ApiError
+pub fn ohmyc_core::error::ApiError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl serde_core::ser::Serialize for ohmyc_core::error::ApiError
+pub fn ohmyc_core::error::ApiError::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl core::marker::Forget for ohmyc_core::error::ApiError
+impl core::marker::Freeze for ohmyc_core::error::ApiError
+impl core::marker::Move for ohmyc_core::error::ApiError
+impl core::marker::Send for ohmyc_core::error::ApiError
+impl core::marker::Sync for ohmyc_core::error::ApiError
+impl core::marker::Unpin for ohmyc_core::error::ApiError
+impl core::marker::UnsafeUnpin for ohmyc_core::error::ApiError
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::error::ApiError
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::error::ApiError
