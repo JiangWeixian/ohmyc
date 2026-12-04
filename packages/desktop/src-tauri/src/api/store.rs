@@ -14,72 +14,89 @@ use ohmyc_core::store::{
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Serialize)]
 pub struct AgentDto {
     #[serde(flatten)]
     pub agent: Agent,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub provenance: Option<Provenance>,
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Serialize)]
 pub struct SkillDto {
     #[serde(flatten)]
     pub skill: Skill,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub provenance: Option<Provenance>,
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Serialize)]
 pub struct CommandDto {
     #[serde(flatten)]
     pub command: Command,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub provenance: Option<Provenance>,
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Serialize)]
 pub struct ModelConfigDto {
     #[serde(flatten)]
     pub config: ModelConfig,
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub provenance: Option<Provenance>,
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Serialize)]
 pub struct ListAgents {
     pub agents: Vec<AgentDto>,
 }
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Serialize)]
 pub struct GetAgent {
     pub agent: AgentDto,
 }
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Serialize)]
 pub struct ListSkills {
     pub skills: Vec<SkillDto>,
 }
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Serialize)]
 pub struct GetSkill {
     pub skill: SkillDto,
 }
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Serialize)]
 pub struct ListCommands {
     pub commands: Vec<CommandDto>,
 }
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Serialize)]
 pub struct GetCommand {
     pub command: CommandDto,
 }
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Serialize)]
 pub struct ListModelConfigs {
     #[serde(rename = "modelConfigs")]
     pub model_configs: Vec<ModelConfigDto>,
 }
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Serialize)]
 pub struct GetModelConfig {
     #[serde(rename = "modelConfig")]
     pub config: ModelConfigDto,
 }
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Serialize)]
 pub struct DeleteOk {
     pub success: bool,
@@ -119,6 +136,7 @@ pub fn store_agents_get(name: String) -> Result<GetAgent, ApiError> {
     })
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Deserialize)]
 pub struct CreateAgentBody {
     pub frontmatter: Value,
@@ -137,9 +155,12 @@ pub fn store_agents_create(body: CreateAgentBody) -> Result<GetAgent, ApiError> 
     })
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Deserialize)]
 pub struct UpdateAgentBody {
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub frontmatter: Option<Value>,
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub content: Option<String>,
 }
 
@@ -199,6 +220,7 @@ pub fn store_skills_get(name: String) -> Result<GetSkill, ApiError> {
     })
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Deserialize)]
 pub struct CreateSkillBody {
     pub frontmatter: Value,
@@ -217,9 +239,12 @@ pub fn store_skills_create(body: CreateSkillBody) -> Result<GetSkill, ApiError> 
     })
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Deserialize)]
 pub struct UpdateSkillBody {
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub frontmatter: Option<Value>,
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub content: Option<String>,
 }
 
@@ -279,6 +304,7 @@ pub fn store_commands_get(name: String) -> Result<GetCommand, ApiError> {
     })
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Deserialize)]
 pub struct CreateCommandBody {
     pub frontmatter: Value,
@@ -297,9 +323,12 @@ pub fn store_commands_create(body: CreateCommandBody) -> Result<GetCommand, ApiE
     })
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Deserialize)]
 pub struct UpdateCommandBody {
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub frontmatter: Option<Value>,
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub content: Option<String>,
 }
 

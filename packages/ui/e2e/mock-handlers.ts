@@ -39,7 +39,7 @@ function ready(): void {
     return { data: makeHeatmap(metric) }
   })
   setMockHandler('timeline.events', async () => ({ days: [] }))
-  setMockHandler('timeline.status', async () => ({ sessionCount: 42, lastSyncAt: Date.now() }))
+  setMockHandler('timeline.status', async () => ({ session_count: 42, last_sync_at: Date.now() }))
   setMockHandler('quota.list', async () => quotaSnapshots())
   setMockHandler('agents.list', async () => ({ agents: e2eAgents }))
   setMockHandler('agents.get', async (args: unknown) => {
@@ -82,7 +82,7 @@ function empty(): void {
   setMockHandler('timeline.projects', async () => ({ projects: [] }))
   setMockHandler('timeline.heatmap', async () => ({ data: [] }))
   setMockHandler('timeline.events', async () => ({ days: [] }))
-  setMockHandler('timeline.status', async () => ({ sessionCount: 0, lastSyncAt: null }))
+  setMockHandler('timeline.status', async () => ({ session_count: 0, last_sync_at: null }))
   setMockHandler('agents.list', async () => ({ agents: [] }))
   setMockHandler('agents.get', async () => ({ agent: null }))
   setMockHandler('skills.list', async () => ({ skills: [] }))

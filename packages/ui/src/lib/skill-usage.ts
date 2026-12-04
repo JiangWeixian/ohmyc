@@ -1,13 +1,6 @@
-export interface SkillUsagePoint {
-  week: string
-  uses: number
-}
+import type { SkillUsagePoint } from '@ohmyc/shared'
 
-export interface SkillUsage {
-  name: string
-  uses: number
-  weekly: SkillUsagePoint[]
-}
+export type { SkillUsage, SkillUsagePoint } from '@ohmyc/shared'
 
 const DAY_MS = 86_400_000
 const WEEK_MS = DAY_MS * 7

@@ -60,7 +60,6 @@ if (!Element.prototype.scrollIntoView) {
 // jsdom does not implement matchMedia; components using useSyncExternalStore
 // over a media query (e.g. prefers-reduced-motion) need it to render in tests.
 if (!globalThis.matchMedia) {
-  // @ts-expect-error – minimal stub is sufficient for reads + subscriptions
   globalThis.matchMedia = (query: string) => ({
     matches: false,
     media: query,

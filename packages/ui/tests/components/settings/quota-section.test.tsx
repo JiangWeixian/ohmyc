@@ -9,6 +9,7 @@ import {
   describe,
   expect,
   it,
+  vi,
 } from 'vitest'
 
 import { renderWithProviders } from '../../test/render-with-providers'

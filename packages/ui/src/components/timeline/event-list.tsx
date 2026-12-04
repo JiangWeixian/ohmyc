@@ -161,7 +161,7 @@ export function EventList({ days, highlightedDay }: EventListProps) {
     if (!first) {
       return new Set()
     }
-    return new Set(first.projectGroups.map(g => `${first.day}::${g.project}`))
+    return new Set(first.project_groups.map(g => `${first.day}::${g.project}`))
   })
 
   const maxDayScore = useMemo(() => {
@@ -230,7 +230,7 @@ export function EventList({ days, highlightedDay }: EventListProps) {
               </span>
             </div>
 
-            {day.projectGroups.map((group) => {
+            {day.project_groups.map((group) => {
               const key = `${day.day}::${group.project}`
               const isOpen = openProjects.has(key)
               return (

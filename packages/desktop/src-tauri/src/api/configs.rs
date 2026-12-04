@@ -4,17 +4,20 @@ use ohmyc_core::configs::{self, HookEntry, LspEntry, McpEntry};
 use ohmyc_core::error::ApiError;
 use serde::Serialize;
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Serialize)]
 pub struct McpResponse {
     #[serde(rename = "mcpServers")]
     pub mcp_servers: Vec<McpEntry>,
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Serialize)]
 pub struct HooksResponse {
     pub hooks: Vec<HookEntry>,
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Serialize)]
 pub struct LspResponse {
     #[serde(rename = "lspServers")]

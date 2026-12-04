@@ -42,7 +42,7 @@ function day(overrides: Partial<DayEvents> = {}): DayEvents {
     session_count: 2,
     turn_count: 24,
     token_count: 3_500_000,
-    projectGroups: [
+    project_groups: [
       {
         project: 'alpha',
         sessions: [
@@ -111,7 +111,7 @@ describe('EventList', () => {
             session_count: 1,
             turn_count: 1,
             token_count: 800,
-            projectGroups: [{
+            project_groups: [{
               project: 'beta',
               sessions: [session({ session_id: 's3', project: 'beta', summary: 'Second day', tokens_input: 200, tokens_output: 300, tokens_cached: 300 })],
               session_count: 1,
@@ -126,7 +126,7 @@ describe('EventList', () => {
       />,
     )
 
-    const betaRollup = screen.getByText('beta').closest('[role="button"]')
+    const betaRollup = screen.getByText('beta').closest<HTMLElement>('[role="button"]')
     expect(betaRollup).not.toBeNull()
     expect(within(betaRollup!).getByText(/1 session/)).toBeInTheDocument()
     expect(screen.queryByText('Second day')).not.toBeInTheDocument()
@@ -142,7 +142,7 @@ describe('EventList', () => {
       <EventList
         days={[
           day({
-            projectGroups: [{
+            project_groups: [{
               project: longProject,
               sessions: [session({ project: longProject })],
               session_count: 1,

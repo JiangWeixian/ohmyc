@@ -30,7 +30,7 @@ const populatedHandlers = () => installTimelineHandlers({
     turns: timelineHeatmap,
   },
   events: timelineEventsResponse,
-  status: { sessionCount: 3, lastSyncAt: Date.UTC(2026, 5, 19, 12, 0, 0) },
+  status: { session_count: 3, last_sync_at: Date.UTC(2026, 5, 19, 12, 0, 0) },
 })
 
 const longProjectHandlers = () => installTimelineHandlers({
@@ -42,7 +42,7 @@ const longProjectHandlers = () => installTimelineHandlers({
     turns: timelineHeatmap,
   },
   events: longProjectTimelineEventsResponse,
-  status: { sessionCount: 4, lastSyncAt: Date.UTC(2026, 5, 19, 12, 0, 0) },
+  status: { session_count: 4, last_sync_at: Date.UTC(2026, 5, 19, 12, 0, 0) },
 })
 
 const meta = {
@@ -77,7 +77,7 @@ export const FullRangeTotals: Story = {
     populatedHandlers()
     const year = new Date().getFullYear()
     setMockHandler('timeline.years', async () => ({ years: [year - 1, year] }))
-    setMockHandler('timeline.events', async () => ({ ...timelineEventsResponse, nextCursor: 'earlier' }))
+    setMockHandler('timeline.events', async () => ({ ...timelineEventsResponse, next_cursor: 'earlier' }))
     setMockHandler('timeline.heatmap', async (args) => {
       const { metric, from, project } = args as { metric: 'sessions' | 'tokens' | 'turns'; from: number; project?: string }
       const selectedYear = new Date(from).getUTCFullYear()

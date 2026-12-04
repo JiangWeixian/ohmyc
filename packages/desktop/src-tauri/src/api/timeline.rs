@@ -14,6 +14,7 @@ fn db_path() -> Result<PathBuf, ApiError> {
     timeline::default_db_path()
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Serialize)]
 pub struct HeatmapResponse {
     pub data: Vec<HeatmapPoint>,
@@ -66,6 +67,7 @@ pub fn timeline_session(id: String) -> Result<Option<SessionDetail>, ApiError> {
     timeline::session(&conn, &id)
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Serialize)]
 pub struct ProjectsResponse {
     pub projects: Vec<String>,
@@ -79,8 +81,10 @@ pub fn timeline_projects() -> Result<ProjectsResponse, ApiError> {
     })
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Serialize)]
 pub struct YearsResponse {
+    #[cfg_attr(feature = "ts", ts(type = "number[]"))]
     pub years: Vec<i64>,
 }
 
@@ -120,6 +124,7 @@ pub fn timeline_summary(from: i64, to: i64) -> Result<timeline::TimelineSummary,
     timeline::usage::range(&conn, &ms_to_date(from), &ms_to_date(to))
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Serialize)]
 pub struct SkillUsageResponse {
     pub data: Vec<SkillUsage>,

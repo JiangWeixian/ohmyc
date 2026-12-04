@@ -106,7 +106,7 @@ describe('MenubarQuotaFocus', () => {
     renderWithProviders(<MenubarQuotaFocus nowMs={Date.now()} />)
 
     const region = await screen.findByRole('region', { name: 'Quota providers, scrollable' })
-    const providers = [...region.querySelectorAll('[data-quota-provider]')].map(el => el.dataset.quotaProvider)
+    const providers = [...region.querySelectorAll<HTMLElement>('[data-quota-provider]')].map(el => el.dataset.quotaProvider)
     expect(providers).toEqual(['glm', 'codex', 'claude', 'cursor'])
     expect(screen.getByText(/\+ 3 more/)).toBeInTheDocument()
     expect(region).toHaveAttribute('tabindex', '0')

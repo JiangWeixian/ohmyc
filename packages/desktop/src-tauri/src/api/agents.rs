@@ -2,11 +2,13 @@ use ohmyc_core::components::agents::Agent;
 use ohmyc_core::error::ApiError;
 use serde::Serialize;
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Serialize)]
 pub struct AgentsResponse {
     pub agents: Vec<Agent>,
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Serialize)]
 pub struct AgentResponse {
     pub agent: Option<Agent>,
