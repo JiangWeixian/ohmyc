@@ -165,7 +165,7 @@ mod tests {
     use std::sync::Mutex;
     use std::time::Instant;
 
-    static ENV_LOCK: Mutex<()> = Mutex::new(());
+    static ENV_LOCK: &Mutex<()> = &crate::OHMYC_HOME_ENV_LOCK;
     // Real filesystem watcher tests race on macOS when several debouncers
     // start at once; the production watcher still supports recursive paths.
     static WATCHER_LOCK: Mutex<()> = Mutex::new(());
