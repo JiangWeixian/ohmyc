@@ -40,9 +40,9 @@ export function useAgent(locator: ItemLocator | null) {
   return useQuery({
     queryKey: ['agents', locator?.locatorId, locator?.name, locator?.source, locator?.pluginId, locator?.scope],
     queryFn: async () => {
-      const args: { name: string; locator_id?: string } = { name: locator!.name }
+      const args: { name: string; locatorId?: string } = { name: locator!.name }
       if (locator!.locatorId) {
-        args.locator_id = locator!.locatorId
+        args.locatorId = locator!.locatorId
       }
       const r = await request('agents.get', args)
       return r.agent
