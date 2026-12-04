@@ -5,6 +5,7 @@ import { __setTransportForTests } from '@/lib/transport'
 import { resetMock, setMockHandler } from '@/lib/transport/mock'
 
 import type { TimelineMetric } from '@/hooks/use-timeline'
+import type { EventsResult, UsageSnapshot } from '@ohmyc/shared'
 import type { Decorator } from '@storybook/react-vite'
 import type { ReactNode } from 'react'
 
@@ -51,8 +52,8 @@ export function installTimelineHandlers({
   years: number[]
   projects: string[]
   heatmapByMetric: Partial<Record<TimelineMetric, Array<{ date: string; value: number }>>>
-  events: unknown
-  status: { sessionCount: number; lastSyncAt: number | null }
+  events: EventsResult
+  status: { session_count: number; last_sync_at: number | null }
 }) {
   setMockHandler('timeline.years', async () => ({ years }))
   setMockHandler('timeline.projects', async () => ({ projects }))
@@ -61,11 +62,11 @@ export function installTimelineHandlers({
     return { data: heatmapByMetric[metric] ?? [] }
   })
   setMockHandler('timeline.events', async () => events)
-  setMockHandler('timeline.status', async () => status)
+  setMockHandler('timeline.status', async () => ({ usage_mode: 'events', usage_incomplete: 0, ...status }))
 }
 
 /** Quota handlers: `quota.list` serves the fixture; `quota.refresh` echoes it. */
-export function installQuotaHandlers(snapshots: unknown) {
+export function installQuotaHandlers(snapshots: UsageSnapshot[]) {
   setMockHandler('quota.list', async () => snapshots)
   setMockHandler('quota.refresh', async () => snapshots)
 }

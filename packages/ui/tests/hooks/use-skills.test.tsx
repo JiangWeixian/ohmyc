@@ -8,6 +8,7 @@ import {
   it,
 } from 'vitest'
 
+import { skillFixture } from '../test/fixtures'
 import { useSkill, useSkills } from '@/hooks/use-skills'
 import { __setTransportForTests, resetTransportForTests } from '@/lib/transport'
 import { resetMock, setMockHandler } from '@/lib/transport/mock'
@@ -35,12 +36,12 @@ afterEach(() => {
 describe('useSkills', () => {
   it('returns the skills array unwrapped from the response envelope', async () => {
     setMockHandler('skills.list', async () => ({
-      skills: [{ id: 's1', frontmatter: { name: 'review', description: 'Review' }, content: '', raw: '', filename: 'review.md', source: 'local' }],
+      skills: [skillFixture({ id: 's1', frontmatter: { name: 'review', description: 'Review' }, dirName: 'review' })],
     }))
     const { result } = renderHook(() => useSkills(), { wrapper: wrapper() })
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
     expect(result.current.data).toHaveLength(1)
-    expect(result.current.data?.[0].frontmatter.name).toBe('review')
+    expect(result.current.data?.[0].frontmatter).toMatchObject({ name: 'review' })
   })
 
   it('does not pass origins when all sources are selected', async () => {
@@ -81,19 +82,17 @@ describe('useSkills', () => {
 
 describe('useSkill', () => {
   it('returns the skill unwrapped from the response envelope', async () => {
-    setMockHandler('skills.get', async () => ({
-      skill: { id: 'x', frontmatter: { name: 'x', description: 'd' }, content: '', raw: '', filename: 'x.md', source: 'local' },
-    }))
+    setMockHandler('skills.get', async () => ({ skill: skillFixture() }))
     const { result } = renderHook(() => useSkill({ name: 'x' }), { wrapper: wrapper() })
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
     expect(result.current.data?.id).toBe('x')
   })
 
-  it('forwards locator fields as args', async () => {
+  it('forwards only the locator id alongside the name', async () => {
     let captured: unknown = null
     setMockHandler('skills.get', async (args) => {
       captured = args
-      return { skill: { id: 'x', frontmatter: { name: 'x', description: 'd' }, content: '', raw: '', filename: 'x.md', source: 'local' } }
+      return { skill: skillFixture() }
     })
     renderHook(
       () => useSkill({ name: 'x', locatorId: 'skills:shared:local:global:none:x:abc', source: 'plugin', pluginId: 'p1', scope: 'global' }),
@@ -103,9 +102,6 @@ describe('useSkill', () => {
     expect(captured).toEqual({
       name: 'x',
       locator_id: 'skills:shared:local:global:none:x:abc',
-      source: 'plugin',
-      pluginId: 'p1',
-      scope: 'global',
     })
   })
 

@@ -60,7 +60,7 @@ describe('useSetupStatus', () => {
 
   it('refetches when refetch is called (Retry action)', async () => {
     let calls = 0
-    let state = 'missing_store'
+    let state: 'missing_store' | 'ready' = 'missing_store'
     setMockHandler('setup.status', async () => {
       calls += 1
       return { state }

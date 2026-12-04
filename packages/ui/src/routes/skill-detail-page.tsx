@@ -6,6 +6,7 @@ import { MarkdownRenderer } from '@/components/markdown-renderer'
 import { SkillUsageChart } from '@/components/skill-usage-chart'
 import { useSkillUsage } from '@/hooks/use-skill-usage'
 import { useSkill } from '@/hooks/use-skills'
+import { frontmatterText } from '@/lib/frontmatter'
 import { buildUsageSeries, formatEstimatedTokens } from '@/lib/skill-usage'
 
 const numberFormatter = new Intl.NumberFormat('en-US')
@@ -28,8 +29,8 @@ export function SkillDetailPage() {
     return <div className="py-16 text-[var(--text-tertiary)]">Skill not found</div>
   }
 
-  const name = (typeof skill.frontmatter.name === 'string' && skill.frontmatter.name) || skill.id
-  const description = (typeof skill.frontmatter.description === 'string' && skill.frontmatter.description) || 'No description provided.'
+  const name = frontmatterText(skill.frontmatter, 'name') || skill.id
+  const description = frontmatterText(skill.frontmatter, 'description') || 'No description provided.'
   const usage = usageData?.find(item => item.name === skill.id)
   const uses = usage?.uses ?? 0
   const trend = usage ? buildUsageSeries(usage.weekly, now) : []

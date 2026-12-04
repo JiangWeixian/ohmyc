@@ -30,6 +30,10 @@ export function __emitForTests(event: string, payload: unknown): void {
   }
 }
 
+export function __listenerCountForTests(event: string): number {
+  return listeners.get(event)?.size ?? 0
+}
+
 export function __resetListenersForTests(): void {
   listeners.clear()
 }

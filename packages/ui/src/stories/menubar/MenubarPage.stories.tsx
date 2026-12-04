@@ -43,7 +43,7 @@ const populatedHandlers = (tokens = menubarTokens, sessions = menubarSessions) =
       event_sessions: sessions,
     },
     events: { days: [] },
-    status: { sessionCount: 9, lastSyncAt: Date.UTC(2026, 5, 19, 12, 0, 0) },
+    status: { session_count: 9, last_sync_at: Date.UTC(2026, 5, 19, 12, 0, 0) },
   })
   installQuotaHandlers(quotaSnapshots())
   setMockHandler('setup.status', async () => ({ state: 'ready' }))
@@ -59,7 +59,7 @@ const emptyHandlers = () => {
       event_sessions: [],
     },
     events: { days: [] },
-    status: { sessionCount: 0, lastSyncAt: null },
+    status: { session_count: 0, last_sync_at: null },
   })
   setMockHandler('setup.status', async () => ({ state: 'ready' }))
 }
@@ -154,7 +154,7 @@ export const EventSessionsTooltips: Story = {
         event_sessions: [{ date, value: 2 }],
       },
       events: { days: [] },
-      status: { sessionCount: 5, lastSyncAt: null },
+      status: { session_count: 5, last_sync_at: null },
     })
     setMockHandler('setup.status', async () => ({ state: 'ready' }))
     useMenubarView('heatmap')

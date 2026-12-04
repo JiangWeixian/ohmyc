@@ -104,7 +104,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
           patch.theme!.intensity = migratedIntensity
         }
         try {
-          await request<ResolvedSettings>('settings.set', { patch })
+          await request('settings.set', { patch })
           writeLanded = true
         } catch {
           writeLanded = false
@@ -127,7 +127,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       setMode('settings')
     }
 
-    void request<ResolvedSettings>('settings.get', {})
+    void request('settings.get', {})
       .then(resolved => applyResolved(resolved, true))
       .catch(() => {
         // No settings backend: keep localStorage mode.
@@ -137,7 +137,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       if (document.visibilityState !== 'visible') {
         return
       }
-      void request<ResolvedSettings>('settings.get', {})
+      void request('settings.get', {})
         .then(resolved => applyResolved(resolved, false))
         .catch(() => {})
     }
@@ -179,7 +179,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     }
     await loadThemeFonts(next)
     if (modeRef.current === 'settings') {
-      const resolved = await request<ResolvedSettings>('settings.set', { patch: { theme: { id: next } } })
+      const resolved = await request('settings.set', { patch: { theme: { id: next } } })
       setSources(s => ({ ...s, theme: resolved.themeId.source }))
     } else {
       persistTheme({ theme: next, intensity: currentIntensity })
@@ -194,7 +194,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     if (modeRef.current === 'settings') {
       void (async () => {
         try {
-          const resolved = await request<ResolvedSettings>('settings.set', { patch: { theme: { intensity: next } } })
+          const resolved = await request('settings.set', { patch: { theme: { intensity: next } } })
           setSources(s => ({ ...s, intensity: resolved.themeIntensity.source }))
           setCurrentIntensity(next)
         } catch {

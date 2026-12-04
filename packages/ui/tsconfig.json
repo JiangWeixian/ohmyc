@@ -18,5 +18,5 @@
     "isolatedModules": true,
     "skipLibCheck": true
   },
-  "include": ["src", ".storybook", "vitest.workspace.ts"]
+  "include": ["src", "tests", ".storybook", "vitest.workspace.ts"]
 }

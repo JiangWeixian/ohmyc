@@ -29,7 +29,7 @@ vi.mock('@tauri-apps/api/core', () => ({
 }))
 
 function setupTimelineMock() {
-  setMockHandler('timeline.status', async () => ({ sessionCount: 5, usageMode: 'session' }))
+  setMockHandler('timeline.status', async () => ({ session_count: 5, usage_mode: 'session', usage_incomplete: 0, last_sync_at: null }))
   setMockHandler('timeline.summary', async () => ({ tokens: 15_000, sessions: 4 }))
   setMockHandler('timeline.heatmap', async (args) => {
     const { metric } = args as { metric: string }
@@ -240,7 +240,7 @@ describe.each(['area', 'bars', 'heatmap'] as const)('MenubarPage %s event sessio
   it('uses event sessions in chart tooltips and creation counts in the 16-week total', async () => {
     const today = new Date()
     const date = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-')
-    setMockHandler('timeline.status', async () => ({ sessionCount: 5, usageMode: 'events', usageIncomplete: 1 }))
+    setMockHandler('timeline.status', async () => ({ session_count: 5, usage_mode: 'events', usage_incomplete: 1, last_sync_at: null }))
     setMockHandler('timeline.heatmap', async args => ({
       data: [{ date, value: ({ tokens: 15_000, sessions: 5, event_sessions: 2 } as Record<string, number>)[(args as { metric: string }).metric] }],
     }))

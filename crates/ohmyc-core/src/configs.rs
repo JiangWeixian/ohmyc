@@ -15,6 +15,7 @@ use serde_json::{Map, Value};
 use crate::claude_home;
 use crate::error::ApiError;
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct McpEntry {
     pub name: String,
@@ -23,6 +24,7 @@ pub struct McpEntry {
     pub scope: &'static str,
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct HookEntry {
     pub event: String,
@@ -32,6 +34,7 @@ pub struct HookEntry {
     pub scope: &'static str,
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct LspEntry {
     pub name: String,

@@ -1,11 +1,13 @@
+import type { CommandMap, CommandName } from '@ohmyc/shared'
 import type { Transport } from '../transport'
 
-type Handler = (args: unknown) => Promise<unknown>
+type Handler<K extends CommandName> = (args: CommandMap[K]['args']) => Promise<CommandMap[K]['result']>
+type AnyHandler = (args: CommandMap[CommandName]['args']) => Promise<CommandMap[CommandName]['result']>
 
-const handlers = new Map<string, Handler>()
+const handlers = new Map<CommandName, AnyHandler>()
 
-export function setMockHandler(wire: string, handler: Handler): void {
-  handlers.set(wire, handler)
+export function setMockHandler<K extends CommandName>(wire: K, handler: Handler<K>): void {
+  handlers.set(wire, handler as AnyHandler)
 }
 
 export function resetMock(): void {

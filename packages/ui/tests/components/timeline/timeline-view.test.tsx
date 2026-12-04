@@ -25,7 +25,7 @@ function installTimelineHandlers(options?: { projects?: string[] }) {
 
   setMockHandler('timeline.years', async () => ({ years: [currentYear - 1, currentYear] }))
   setMockHandler('timeline.projects', async () => ({ projects: options?.projects ?? ['alpha', 'beta'] }))
-  setMockHandler('timeline.status', async () => ({ sessionCount: 9, lastSyncAt: Date.UTC(currentYear, 0, 1) }))
+  setMockHandler('timeline.status', async () => ({ session_count: 9, usage_mode: 'session', usage_incomplete: 0, last_sync_at: Date.UTC(currentYear, 0, 1) }))
   setMockHandler('timeline.heatmap', async (args) => {
     capturedHeatmapArgs.push(args)
     const metric = (args as { metric: string }).metric
@@ -120,7 +120,7 @@ describe('TimelineView', () => {
   it('scopes all totals to the full year and project independently of list pagination and metric tab', async () => {
     const user = userEvent.setup()
     const { currentYear } = installTimelineHandlers()
-    setMockHandler('timeline.status', async () => ({ sessionCount: 9999 }))
+    setMockHandler('timeline.status', async () => ({ session_count: 9999, usage_mode: 'session', usage_incomplete: 0, last_sync_at: null }))
     setMockHandler('timeline.heatmap', async (args) => {
       const { metric, project, from, to } = args as { metric: string; project?: string; from: number; to: number }
       const year = new Date(from).getUTCFullYear()

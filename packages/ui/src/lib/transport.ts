@@ -1,6 +1,8 @@
 import { mockTransport } from './transport/mock'
 
-export type Transport = (wire: string, args?: unknown) => Promise<unknown>
+import type { CommandMap, CommandName } from '@ohmyc/shared'
+
+export type Transport = <K extends CommandName>(wire: K, args: CommandMap[K]['args']) => Promise<CommandMap[K]['result']>
 
 export interface ApiError {
   code: string
@@ -33,9 +35,9 @@ async function resolve(name: TransportName): Promise<Transport> {
   }
 }
 
-export async function request<T>(wire: string, args?: unknown): Promise<T> {
+export async function request<K extends CommandName>(wire: K, args: CommandMap[K]['args']): Promise<CommandMap[K]['result']> {
   const transport = await resolve(active)
-  return transport(wire, args) as Promise<T>
+  return transport(wire, args)
 }
 
 export function __setTransportForTests(name: TransportName): void {

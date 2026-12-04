@@ -3,21 +3,25 @@ use ohmyc_core::error::ApiError;
 use ohmyc_core::plugins::{self, InstalledPlugin, Marketplace};
 use serde::Serialize;
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Serialize)]
 pub struct PluginsResponse {
     pub plugins: Vec<InstalledPlugin>,
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Serialize)]
 pub struct PluginResponse {
     pub plugin: InstalledPlugin,
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Serialize)]
 pub struct MarketplacesResponse {
     pub marketplaces: Vec<Marketplace>,
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
 #[derive(Serialize)]
 pub struct MarketplaceResponse {
     pub marketplace: Marketplace,

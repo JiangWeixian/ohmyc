@@ -1,6 +1,8 @@
 // Per-section configuration for entity list pages (agents, skills, commands).
 // Extracted from explorer.tsx so the shared EntityList component and the
 // per-section page components can both consume it without circular deps.
+import { frontmatterText } from '@/lib/frontmatter'
+
 import type {
   Agent,
   Command,
@@ -20,17 +22,17 @@ export const SECTION_DESCRIPTIONS: Record<EntitySection, string> = {
 export const ENTITY_CONFIG = {
   agents: {
     iconAccentVar: '--text-primary',
-    getTitle: (entity: Agent) => entity.frontmatter.name,
-    getDescription: (entity: Agent) => entity.frontmatter.description,
+    getTitle: (entity: Agent) => frontmatterText(entity.frontmatter, 'name'),
+    getDescription: (entity: Agent) => frontmatterText(entity.frontmatter, 'description'),
   },
   skills: {
     iconAccentVar: '--text-secondary',
-    getTitle: (entity: Skill) => entity.frontmatter.name,
-    getDescription: (entity: Skill) => entity.frontmatter.description,
+    getTitle: (entity: Skill) => frontmatterText(entity.frontmatter, 'name'),
+    getDescription: (entity: Skill) => frontmatterText(entity.frontmatter, 'description'),
   },
   commands: {
     iconAccentVar: '--text-tertiary',
-    getTitle: (entity: Command) => `/${entity.frontmatter.name}`,
-    getDescription: (entity: Command) => entity.frontmatter.description,
+    getTitle: (entity: Command) => `/${frontmatterText(entity.frontmatter, 'name') ?? entity.id}`,
+    getDescription: (entity: Command) => frontmatterText(entity.frontmatter, 'description'),
   },
 } as const

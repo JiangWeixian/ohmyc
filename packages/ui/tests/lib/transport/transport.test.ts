@@ -1,7 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest'
 
+import { defaultResolvedSettings } from '@/lib/mock-settings'
 import { resetMock, setMockHandler } from '@/lib/transport/mock'
 import { __setTransportForTests, request, resetTransportForTests } from '@/lib/transport'
+import type { CommandName } from '@ohmyc/shared'
+
+function requestUnknownCommand(wire: unknown): Promise<unknown> {
+  return request(wire as CommandName, {})
+}
 
 describe('transport seam', () => {
   afterEach(() => {
@@ -10,25 +16,26 @@ describe('transport seam', () => {
   })
 
   it('routes wire name to mock handler in tests', async () => {
-    setMockHandler('settings.get', async () => ({ settings: { theme: 'dark' } }))
+    const settings = defaultResolvedSettings()
+    setMockHandler('settings.get', async () => settings)
     __setTransportForTests('mock')
 
-    const result = await request<{ settings: { theme: string } }>('settings.get', {})
+    const result = await request('settings.get', {})
 
-    expect(result).toEqual({ settings: { theme: 'dark' } })
+    expect(result).toEqual(settings)
   })
 
   it('propagates handler arguments to the mock', async () => {
     let captured: unknown = null
     setMockHandler('timeline.heatmap', async (args) => {
       captured = args
-      return []
+      return { data: [] }
     })
     __setTransportForTests('mock')
 
-    await request('timeline.heatmap', { year: 2026, metric: 'tokens' })
+    await request('timeline.heatmap', { from: 0, to: 0, metric: 'tokens' })
 
-    expect(captured).toEqual({ year: 2026, metric: 'tokens' })
+    expect(captured).toEqual({ from: 0, to: 0, metric: 'tokens' })
   })
 
   it('rejects with ApiError shape when handler throws', async () => {
@@ -50,7 +57,10 @@ describe('transport seam', () => {
   it('throws when no handler is registered for a wire name', async () => {
     __setTransportForTests('mock')
 
-    await expect(request('unknown.op', {})).rejects.toMatchObject({
+    await expect(requestUnknownCommand('unknown.op')).rejects.toMatchObject({
+      code: 'Internal',
+    })
+    await expect(requestUnknownCommand('plugins.lst')).rejects.toMatchObject({
       code: 'Internal',
     })
   })

@@ -6,6 +6,9 @@ authors.workspace = true
 license.workspace = true
 description = "Domain logic for OhMyC desktop: ~/.claude I/O, parsing, watchers"
 
+[features]
+ts = ["dep:ts-rs"]
+
 [dependencies]
 serde = { workspace = true }
 serde_json = { workspace = true }
@@ -25,6 +28,7 @@ sha2 = "0.10"
 # Synchronous HTTP for the quota module: rustls (no openssl), no default
 # extras (gzip/cookies) — quota responses are small JSON documents.
 ureq = { version = "3", default-features = false, features = ["rustls"] }
+ts-rs = { workspace = true, optional = true }
 
 [dev-dependencies]
 rstest = { workspace = true }
