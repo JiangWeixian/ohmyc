@@ -33,9 +33,9 @@ export function useSkill(locator: ItemLocator | null) {
   return useQuery({
     queryKey: ['skills', locator?.locatorId, locator?.name, locator?.source, locator?.pluginId, locator?.scope],
     queryFn: async () => {
-      const args: { name: string; locator_id?: string } = { name: locator!.name }
+      const args: { name: string; locatorId?: string } = { name: locator!.name }
       if (locator!.locatorId) {
-        args.locator_id = locator!.locatorId
+        args.locatorId = locator!.locatorId
       }
       const r = await request('skills.get', args)
       return r.skill

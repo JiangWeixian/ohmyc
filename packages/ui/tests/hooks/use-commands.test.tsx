@@ -89,7 +89,7 @@ describe('useCommand', () => {
     await waitFor(() => expect(captured).not.toBeNull())
     expect(captured).toEqual({
       name: 'x',
-      locator_id: 'commands:opencode:local:global:none:x:abc',
+      locatorId: 'commands:opencode:local:global:none:x:abc',
     })
   })
 

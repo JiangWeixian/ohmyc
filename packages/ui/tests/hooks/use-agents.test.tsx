@@ -96,7 +96,7 @@ describe('useAgent', () => {
     await waitFor(() => expect(captured).not.toBeNull())
     expect(captured).toEqual({
       name: 'x',
-      locator_id: 'agents:claude:local:global:none:x:abc',
+      locatorId: 'agents:claude:local:global:none:x:abc',
     })
   })
 

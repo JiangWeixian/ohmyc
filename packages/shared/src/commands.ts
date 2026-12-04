@@ -46,13 +46,13 @@ import type {
 
 export interface CommandMap {
   'agents.list': { args: { origins?: JsonValue }; result: AgentsResponse }
-  'agents.get': { args: { name: string; locator_id?: string }; result: AgentResponse }
+  'agents.get': { args: { name: string; locatorId?: string }; result: AgentResponse }
   'skills.list': { args: { origins?: JsonValue }; result: SkillsResponse }
-  'skills.get': { args: { name: string; locator_id?: string }; result: SkillResponse }
+  'skills.get': { args: { name: string; locatorId?: string }; result: SkillResponse }
   'commands.list': { args: { origins?: JsonValue }; result: CommandsResponse }
-  'commands.get': { args: { name: string; locator_id?: string }; result: CommandResponse }
+  'commands.get': { args: { name: string; locatorId?: string }; result: CommandResponse }
   'plugins.list': { args: { origins?: JsonValue }; result: PluginsResponse }
-  'plugins.get': { args: { id: string; locator_id?: string }; result: PluginResponse }
+  'plugins.get': { args: { id: string; locatorId?: string }; result: PluginResponse }
   'marketplaces.list': { args: Record<string, never>; result: MarketplacesResponse }
   'marketplaces.get': { args: { id: string }; result: MarketplaceResponse }
   'configs.mcp': { args: Record<string, never>; result: McpResponse }
