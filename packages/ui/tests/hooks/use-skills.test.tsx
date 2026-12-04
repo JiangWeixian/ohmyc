@@ -101,7 +101,7 @@ describe('useSkill', () => {
     await waitFor(() => expect(captured).not.toBeNull())
     expect(captured).toEqual({
       name: 'x',
-      locator_id: 'skills:shared:local:global:none:x:abc',
+      locatorId: 'skills:shared:local:global:none:x:abc',
     })
   })
 
