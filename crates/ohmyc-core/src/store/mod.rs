@@ -107,7 +107,7 @@ mod tests {
         assert!(!component_exists(store.path(), ComponentKind::Agents, "../escape"));
     }
 
-    static ENV_LOCK: Mutex<()> = Mutex::new(());
+    static ENV_LOCK: &Mutex<()> = &crate::OHMYC_HOME_ENV_LOCK;
 
     #[test]
     fn base_dir_honors_ohmyc_home_env() {
