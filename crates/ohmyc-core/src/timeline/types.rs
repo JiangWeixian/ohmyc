@@ -94,6 +94,10 @@ pub struct SkillUsage {
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub uses: i64,
     pub weekly: Vec<SkillUsagePoint>,
+    /// Start of the most recent session that used the skill, in epoch milliseconds.
+    #[serde(rename = "lastUsedAt")]
+    #[cfg_attr(feature = "ts", ts(type = "number"))]
+    pub last_used_at: i64,
 }
 
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]

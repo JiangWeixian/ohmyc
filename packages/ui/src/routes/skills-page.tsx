@@ -1,40 +1,40 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
-import { SkillLibrary } from '@/components/skill-library'
+import { SkillActivityTiers } from '@/components/skill-activity-tiers'
+import { AGENT_LABELS, SkillAgentTabs } from '@/components/skill-agent-tabs'
 import { SkillUsageLeaderboard } from '@/components/skill-usage-leaderboard'
-import { useSkillUsage } from '@/hooks/use-skill-usage'
+import { useAgentUsageTotals, useSkillUsage } from '@/hooks/use-skill-usage'
 import { useSkills } from '@/hooks/use-skills'
+import { buildSkillEntries, topEntries } from '@/lib/skill-activity'
 import { skillDetailPath } from '@/lib/skill-detail-route'
+import { summarizeUsage } from '@/lib/skill-usage'
 import { REGISTERED_ORIGINS, useSources } from '@/state/sources'
 
-import type { Origin } from '@ohmyc/shared'
+import type { AgentScope } from '@/hooks/use-skill-usage'
+import type { Skill } from '@ohmyc/shared'
 
 export function SkillsPage() {
   const navigate = useNavigate()
   const { data: skills, isError: isSkillsError } = useSkills()
   const { data: usage, isError: isUsageError } = useSkillUsage()
+  const agentTotals = useAgentUsageTotals()
   const selectedOrigins = useSources(state => state.selected)
   const setSelectedOrigins = useSources(state => state.set)
-  const selectedAgent = selectedOrigins.size === REGISTERED_ORIGINS.length ? 'all' : [...selectedOrigins][0]
+  // A selection saved across several agents matches no single tab.
+  let selectedAgent: AgentScope | null = null
+  if (selectedOrigins.size === REGISTERED_ORIGINS.length) {
+    selectedAgent = 'all'
+  } else if (selectedOrigins.size === 1) {
+    selectedAgent = [...selectedOrigins][0]
+  }
 
-  const usageByName = useMemo(
-    () => new Map((usage ?? []).map(item => [item.name, item])),
-    [usage],
-  )
-  const { totalUses, usedSkillCount } = useMemo(() => {
-    const recorded = (usage ?? []).filter(item => item.uses > 0)
-    return { totalUses: recorded.reduce((sum, item) => sum + item.uses, 0), usedSkillCount: recorded.length }
-  }, [usage])
-  const topSkills = useMemo(() => {
-    // Usage is keyed by name, so duplicate installs of one name share a count; rank only the first copy.
-    const seen = new Set<string>()
-    return (skills ?? [])
-      .filter(skill => !seen.has(skill.id) && seen.add(skill.id))
-      .map(skill => ({ skill, usage: usageByName.get(skill.id) }))
-      .toSorted((a, b) => (b.usage?.uses ?? 0) - (a.usage?.uses ?? 0))
-      .slice(0, 3)
-  }, [skills, usageByName])
+  const [now] = useState(() => new Date())
+  // Recorded usage decides what is shown; the folder scan only enriches matching rows.
+  const entries = useMemo(() => buildSkillEntries(skills ?? [], usage ?? [], now), [skills, usage, now])
+  const top = useMemo(() => topEntries(entries, 3), [entries])
+  const { uses: totalUses, skills: usedSkillCount } = useMemo(() => summarizeUsage(usage ?? []), [usage])
+  const openSkill = (skill: Skill) => navigate(skillDetailPath({ id: skill.id, locatorId: skill.locatorId }))
 
   if (isSkillsError || isUsageError) {
     return <div className="py-16 text-center text-[var(--text-tertiary)]">Failed to load skill usage.</div>
@@ -45,30 +45,20 @@ export function SkillsPage() {
 
   return (
     <div>
-      <header className="mb-8 flex items-start justify-between gap-4">
-        <div>
-          <h1 className="deco-title-shadow font-display text-[31px] leading-[1.15] font-[510] tracking-[-0.02em] text-[var(--text-primary)]">Skills</h1>
-          <p className="mt-2 max-w-2xl text-[14px] leading-[1.65] text-[var(--text-tertiary)] text-pretty">
-            Your three most-used skills, ranked by recorded sessions, followed by every skill OhMyC found locally. Move across a chart to inspect its twelve-week history.
-          </p>
-        </div>
-        <label className="flex shrink-0 items-center gap-2 font-mono text-[11px] text-[var(--text-tertiary)]">
-          Agent
-          <select
-            aria-label="Agent"
-            className="h-8 rounded-md border border-[var(--border-standard)] bg-[var(--surface-raised)] px-2 font-sans text-[12px] text-[var(--text-secondary)]"
-            value={selectedAgent}
-            onChange={event => setSelectedOrigins(event.target.value === 'all' ? [...REGISTERED_ORIGINS] : [event.target.value as Origin])}
-          >
-            <option value="all">All agents</option>
-            <option value="codex">Codex</option>
-            <option value="claude">Claude</option>
-            <option value="opencode">OpenCode</option>
-          </select>
-        </label>
+      <header className="mb-6">
+        <h1 className="deco-title-shadow font-display text-[31px] leading-[1.15] font-[510] tracking-[-0.02em] text-[var(--text-primary)]">Skills</h1>
+        <p className="mt-2 max-w-2xl text-[14px] leading-[1.65] text-[var(--text-tertiary)] text-pretty">
+          Your most-used skills from recorded sessions, then every skill grouped by when you last used it. Move across a trend to inspect its twelve-week history.
+        </p>
       </header>
 
-      {topSkills.length === 0
+      <SkillAgentTabs
+        value={selectedAgent}
+        totals={agentTotals}
+        onChange={scope => setSelectedOrigins(scope === 'all' ? [...REGISTERED_ORIGINS] : [scope])}
+      />
+
+      {entries.length === 0
         ? (
         <div className="grid gap-2 rounded-lg border border-[var(--border-standard)] px-6 py-14 text-center">
           <h2 className="text-[16px] font-[510] text-[var(--text-primary)]">No skills found</h2>
@@ -77,16 +67,17 @@ export function SkillsPage() {
           )
         : (
         <>
-          <SkillUsageLeaderboard
-            entries={topSkills}
-            totalUses={totalUses}
-            skillCount={usedSkillCount}
-            onOpen={skill => navigate(skillDetailPath({ id: skill.id, locatorId: skill.locatorId }))}
-          />
-          <SkillLibrary
-            skills={skills}
-            usageByName={usageByName}
-            onOpen={skill => navigate(skillDetailPath({ id: skill.id, locatorId: skill.locatorId }))}
+          {top.length > 0
+            ? <SkillUsageLeaderboard entries={top} totalUses={totalUses} skillCount={usedSkillCount} onOpen={openSkill} />
+            : (
+                <p className="rounded-lg border border-[var(--border-standard)] px-6 py-8 text-center text-[13px] text-[var(--text-tertiary)]">
+                  No recorded skill uses{selectedAgent && selectedAgent !== 'all' ? ` in ${AGENT_LABELS[selectedAgent]} sessions` : ''} yet.
+                </p>
+              )}
+          <SkillActivityTiers
+            entries={entries}
+            agentLabel={selectedAgent && selectedAgent !== 'all' ? AGENT_LABELS[selectedAgent] : null}
+            onOpen={openSkill}
           />
         </>
           )}

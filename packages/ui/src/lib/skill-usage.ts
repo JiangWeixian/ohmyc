@@ -6,7 +6,7 @@ const DAY_MS = 86_400_000
 const WEEK_MS = DAY_MS * 7
 const numberFormatter = new Intl.NumberFormat('en-US')
 
-function startOfUtcMonday(value: Date): Date {
+export function startOfUtcMonday(value: Date): Date {
   const date = new Date(Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate()))
   date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7))
   return date
@@ -48,8 +48,16 @@ function compact(value: number): string {
   return `${String(rounded).replace(/\.0$/, '')}${units[unit]}`
 }
 
+export function estimateTokens(content: string): number {
+  return Math.ceil(content.length / 4)
+}
+
+export function formatTokenCount(tokens: number): string {
+  return `≈ ${compact(tokens)}`
+}
+
 export function formatEstimatedTokens(content: string): string {
-  return `≈ ${compact(Math.ceil(content.length / 4))}`
+  return formatTokenCount(estimateTokens(content))
 }
 
 interface UsageChartBox {
@@ -85,3 +93,22 @@ export function usageGeometry(trend: SkillUsagePoint[], { width, height, pad }: 
 export function formatUses(value: number): string {
   return `${numberFormatter.format(value)} ${value === 1 ? 'use' : 'uses'}`
 }
+
+/** A share of a total as a whole percent; non-zero shares under 1% read `<1%`. */
+export function formatShare(share: number): string {
+  return share > 0 && share < 0.01 ? '<1%' : `${Math.round(share * 100)}%`
+}
+
+export interface UsageSummary {
+  uses: number
+  skills: number
+}
+
+/** Total recorded uses, and how many skills have at least one. */
+export function summarizeUsage(usage: readonly SkillUsage[]): UsageSummary {
+  const recorded = usage.filter(item => item.uses > 0)
+  return { uses: recorded.reduce((sum, item) => sum + item.uses, 0), skills: recorded.length }
+}
+
+/** Accent opacity per usage rank, shared by the Top 3 share strip, its rows, and the Agent tab bars. */
+export const RANK_SHADES = [0.92, 0.56, 0.32]

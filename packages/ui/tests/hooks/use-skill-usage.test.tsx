@@ -1,5 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { renderHook, waitFor } from '@testing-library/react'
+import {
+  act,
+  renderHook,
+  waitFor,
+} from '@testing-library/react'
 import {
   afterEach,
   beforeEach,
@@ -8,7 +12,7 @@ import {
   it,
 } from 'vitest'
 
-import { useSkillUsage } from '@/hooks/use-skill-usage'
+import { useAgentUsageTotals, useSkillUsage } from '@/hooks/use-skill-usage'
 import { __setTransportForTests, resetTransportForTests } from '@/lib/transport'
 import { resetMock, setMockHandler } from '@/lib/transport/mock'
 import { useSources } from '@/state/sources'
@@ -25,7 +29,8 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  useSources.getState().set(['codex', 'claude', 'opencode'])
+  // The hook is still mounted here and subscribes to the store.
+  act(() => useSources.getState().set(['codex', 'claude', 'opencode']))
   resetMock()
   resetTransportForTests()
 })
@@ -54,5 +59,25 @@ describe('useSkillUsage', () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
     expect(received).toEqual({ origins: 'claude' })
+  })
+
+  it('totals recorded uses for all agents and for each registered agent', async () => {
+    const byOrigins: Record<string, unknown[]> = {
+      all: [{ name: 'qa', uses: 5, weekly: [] }, { name: 'tdd', uses: 2, weekly: [] }, { name: 'unused', uses: 0, weekly: [] }],
+      codex: [{ name: 'qa', uses: 3, weekly: [] }],
+      claude: [{ name: 'qa', uses: 2, weekly: [] }, { name: 'tdd', uses: 2, weekly: [] }],
+      opencode: [],
+    }
+    setMockHandler('timeline.skill_usage', async args => ({ data: byOrigins[(args as { origins?: string }).origins ?? 'all'] }))
+
+    const { result } = renderHook(() => useAgentUsageTotals(), { wrapper: wrapper() })
+
+    await waitFor(() => expect(Object.keys(result.current)).toHaveLength(4))
+    expect(result.current).toEqual({
+      all: { uses: 7, skills: 2 },
+      codex: { uses: 3, skills: 1 },
+      claude: { uses: 4, skills: 2 },
+      opencode: { uses: 0, skills: 0 },
+    })
   })
 })
