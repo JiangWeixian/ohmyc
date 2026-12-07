@@ -1,6 +1,7 @@
 // Joins recorded skill usage with the folder scan for the Skills page (DESIGN.md → Library pages).
 // Recorded usage decides what is shown; a scanned skill only enriches the row that matches it.
 
+import { frontmatterText } from '@/lib/frontmatter'
 import { buildUsageSeries, startOfUtcMonday } from './skill-usage'
 
 import type { SkillUsage, SkillUsagePoint } from './skill-usage'
@@ -31,7 +32,7 @@ export interface SkillEntry {
 }
 
 function skillName(skill: Skill): string {
-  return (typeof skill.frontmatter.name === 'string' && skill.frontmatter.name) || skill.id
+  return frontmatterText(skill.frontmatter, 'name') || skill.id
 }
 
 /** Plugin name without its marketplace, e.g. `superpowers` from `superpowers@openai-curated`. */
@@ -164,8 +165,7 @@ export function entryDescription(entry: SkillEntry): string | null {
   if (!entry.skill) {
     return null
   }
-  const description = entry.skill.frontmatter.description
-  return (typeof description === 'string' && description) || 'No description provided.'
+  return frontmatterText(entry.skill.frontmatter, 'description') || 'No description provided.'
 }
 
 export type SourceKind = 'plugin' | 'npx' | 'linked' | 'project' | 'local' | 'session'

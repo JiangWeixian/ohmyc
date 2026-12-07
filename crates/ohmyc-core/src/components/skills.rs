@@ -39,13 +39,16 @@ pub struct Skill {
     pub plugin_id: Option<String>,
     /// Repository an npx skills lock file says this copy was installed from, e.g. `emilkowalski/skills`.
     #[serde(rename = "installSource", skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub install_source: Option<String>,
     /// Folder holding the skill's directory at its real location, with `~` for home.
     #[serde(rename = "realDir", skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
     pub real_dir: Option<String>,
     /// The listing reached the skill through a symlink, so `real_dir` is outside the scanned folder.
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    pub linked: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub linked: Option<bool>,
 }
 
 /// One npx skills lock file and the `.agents/skills` folder it installs into.
@@ -232,7 +235,7 @@ fn parse_skill_with_meta(
         plugin_id: meta.plugin_id.map(str::to_string),
         install_source: None,
         real_dir,
-        linked,
+        linked: Some(linked),
     }))
 }
 
@@ -362,10 +365,10 @@ mod tests {
         let skills = list(dir.path()).unwrap();
         let real = |path: &Path| super::super::abbreviate_home(&path.canonicalize().unwrap());
         let alpha = skills.iter().find(|s| s.id == "alpha").unwrap();
-        assert!(!alpha.linked);
+        assert_eq!(alpha.linked, Some(false));
         assert_eq!(alpha.real_dir.as_deref(), Some(real(dir.path()).as_str()));
         let link = skills.iter().find(|s| s.id == "linked").unwrap();
-        assert!(link.linked);
+        assert_eq!(link.linked, Some(true));
         assert_eq!(link.real_dir.as_deref(), Some(real(elsewhere.path()).as_str()));
     }
 

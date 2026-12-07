@@ -1,4 +1,4 @@
-import type { SkillUsagePoint } from '@ohmyc/shared'
+import type { SkillUsage, SkillUsagePoint } from '@ohmyc/shared'
 
 export type { SkillUsage, SkillUsagePoint } from '@ohmyc/shared'
 

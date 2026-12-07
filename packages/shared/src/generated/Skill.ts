@@ -10,12 +10,12 @@ export type Skill = { id: string, frontmatter: JsonValue, content: string, raw: 
 /**
  * Repository an npx skills lock file says this copy was installed from, e.g. `emilkowalski/skills`.
  */
-installSource: string | null,
+installSource?: string,
 /**
  * Folder holding the skill's directory at its real location, with `~` for home.
  */
-realDir: string | null,
+realDir?: string,
 /**
  * The listing reached the skill through a symlink, so `real_dir` is outside the scanned folder.
  */
-linked: boolean, };
+linked?: boolean, };

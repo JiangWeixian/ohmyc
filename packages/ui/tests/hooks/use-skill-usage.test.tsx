@@ -38,13 +38,13 @@ afterEach(() => {
 describe('useSkillUsage', () => {
   it('returns the usage array from the timeline response', async () => {
     setMockHandler('timeline.skill_usage', async () => ({
-      data: [{ name: 'qa', uses: 1, weekly: [{ week: '2026-W47', uses: 1 }] }],
+      data: [{ name: 'qa', uses: 1, weekly: [{ week: '2026-W47', uses: 1 }], lastUsedAt: 0 }],
     }))
 
     const { result } = renderHook(() => useSkillUsage(), { wrapper: wrapper() })
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
-    expect(result.current.data).toEqual([{ name: 'qa', uses: 1, weekly: [{ week: '2026-W47', uses: 1 }] }])
+    expect(result.current.data).toEqual([{ name: 'qa', uses: 1, weekly: [{ week: '2026-W47', uses: 1 }], lastUsedAt: 0 }])
   })
 
   it('passes the selected agent origins to the usage query', async () => {
@@ -62,10 +62,10 @@ describe('useSkillUsage', () => {
   })
 
   it('totals recorded uses for all agents and for each registered agent', async () => {
-    const byOrigins: Record<string, unknown[]> = {
-      all: [{ name: 'qa', uses: 5, weekly: [] }, { name: 'tdd', uses: 2, weekly: [] }, { name: 'unused', uses: 0, weekly: [] }],
-      codex: [{ name: 'qa', uses: 3, weekly: [] }],
-      claude: [{ name: 'qa', uses: 2, weekly: [] }, { name: 'tdd', uses: 2, weekly: [] }],
+    const byOrigins: Record<string, import('@ohmyc/shared').SkillUsage[]> = {
+      all: [{ name: 'qa', uses: 5, weekly: [], lastUsedAt: 0 }, { name: 'tdd', uses: 2, weekly: [], lastUsedAt: 0 }, { name: 'unused', uses: 0, weekly: [], lastUsedAt: 0 }],
+      codex: [{ name: 'qa', uses: 3, weekly: [], lastUsedAt: 0 }],
+      claude: [{ name: 'qa', uses: 2, weekly: [], lastUsedAt: 0 }, { name: 'tdd', uses: 2, weekly: [], lastUsedAt: 0 }],
       opencode: [],
     }
     setMockHandler('timeline.skill_usage', async args => ({ data: byOrigins[(args as { origins?: string }).origins ?? 'all'] }))

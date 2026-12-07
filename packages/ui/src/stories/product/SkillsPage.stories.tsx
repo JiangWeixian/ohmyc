@@ -10,6 +10,7 @@ import {
 } from '@/stories/decorators/storybook-decorators'
 import { ThemeProvider } from '@/theme/theme-provider'
 
+import type { Origin } from '@ohmyc/shared'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 
 // `last` is weeks since last use, so the fixture fills every activity tier; `scanned: false` is a skill
@@ -50,9 +51,9 @@ const SOURCES: Record<string, Record<string, unknown>> = {
 // Each agent's slice of the all-agent fixture, so the Agent tabs show distinct totals.
 const AGENT_SHARE: Record<string, number> = { claude: 0.62, codex: 0.31, opencode: 0.07 }
 
-function originsOf(args: unknown): string[] | null {
+function originsOf(args: unknown): Origin[] | null {
   const origins = (args as { origins?: string } | undefined)?.origins
-  return origins ? origins.split(',') : null
+  return origins ? origins.split(',') as Origin[] : null
 }
 
 function installSkillHandlers() {
@@ -60,17 +61,17 @@ function installSkillHandlers() {
     skills: FIXTURES.filter(item => item.scanned !== false).map(item => ({
       id: item.name,
       locatorId: `local:${item.name}`,
-      frontmatter: { name: item.name, description: item.description },
+      frontmatter: { name: item.name, description: item.description ?? '' },
       content: 'x'.repeat(6000),
       raw: '',
       filename: `${item.name}/SKILL.md`,
       dirName: item.name,
-      source: 'local',
-      scope: 'global',
-      origins: item.name.startsWith('s') ? ['claude'] : ['codex', 'opencode'],
+      source: 'local' as const,
+      scope: 'global' as const,
+      origins: (item.name.startsWith('s') ? ['claude'] : ['codex', 'opencode']) as Origin[],
       badges: [],
-      sourceProvider: 'claude',
-      sourceKind: 'global',
+      sourceProvider: 'claude' as const,
+      sourceKind: 'global' as const,
       ...SOURCES[item.name],
     })).filter(skill => originsOf(args)?.some(origin => skill.origins.includes(origin)) ?? true),
   }))
