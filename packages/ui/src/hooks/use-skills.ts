@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 
 import { REGISTERED_ORIGINS, useSources } from '../state/sources'
 import { request } from '@/lib/transport'
@@ -26,6 +26,8 @@ export function useSkills() {
       const r = await request('skills.list', args)
       return r.skills
     },
+    // Keep the current list on screen while another agent's skills load.
+    placeholderData: keepPreviousData,
   })
 }
 

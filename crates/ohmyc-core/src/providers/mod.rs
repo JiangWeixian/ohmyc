@@ -84,6 +84,15 @@ impl ProviderRegistry {
                 .skills()?,
         );
         let mut out = dedupe_by_real_path(out, |skill| skill.source_path.as_deref(), |skill| &mut skill.origins);
+        // Only the global lock: project skills read `Project`, so a project lock's sources are never shown.
+        let locks: Vec<_> = paths::shared_agents_home()
+            .map(|home| crate::components::skills::InstallLock {
+                file: home.join(".skill-lock.json"),
+                skills_dir: home.join("skills"),
+            })
+            .into_iter()
+            .collect();
+        crate::components::skills::apply_install_sources(&mut out, &locks);
         out.retain(|skill| matches_origin_filter(origins, &skill.origins));
         out.sort_by(|a, b| a.id.cmp(&b.id).then_with(|| a.locator_id.cmp(&b.locator_id)));
         Ok(out)

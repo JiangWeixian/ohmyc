@@ -27,7 +27,7 @@ pub fn skill_usage_for_agents(conn: &Connection, agent_names: Option<&[String]>)
 
     let mut usage = std::collections::BTreeMap::new();
     let totals_sql = format!(
-        "SELECT ss.skill_name, COUNT(*) FROM session_skills ss \
+        "SELECT ss.skill_name, COUNT(*), MAX(s.started_at) FROM session_skills ss \
          JOIN sessions s ON s.session_id = ss.session_id WHERE 1 = 1 {agent_filter} GROUP BY ss.skill_name"
     );
     let mut totals = conn
@@ -39,6 +39,7 @@ pub fn skill_usage_for_agents(conn: &Connection, agent_names: Option<&[String]>)
                 name: row.get(0)?,
                 uses: row.get(1)?,
                 weekly: Vec::new(),
+                last_used_at: row.get(2)?,
             })
         })
         .map_err(|e| ApiError::Internal(format!("query skill usage totals: {e}")))?;
@@ -138,6 +139,18 @@ mod tests {
         let claude_only = usage.iter().find(|item| item.name == "claude-only").unwrap();
         assert_eq!(claude_only.uses, 1);
         assert!(usage.iter().all(|item| item.weekly.iter().all(|point| point.uses == 1)));
+    }
+
+    #[test]
+    fn skill_usage_reports_the_most_recent_use() {
+        let conn = empty_db();
+        for (id, started) in [("s1", "2026-01-05"), ("s2", "2026-01-12"), ("s3", "2025-12-31")] {
+            insert_session(&conn, id, "p", date_ms(started), 1, 0, 0, 0);
+            insert_skill(&conn, id, "review");
+        }
+
+        let usage = skill_usage(&conn).unwrap();
+        assert_eq!(usage[0].last_used_at, date_ms("2026-01-12"));
     }
 
     #[test]

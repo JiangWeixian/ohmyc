@@ -5,8 +5,8 @@ use serde_json::Value;
 
 use super::frontmatter;
 use super::{
-    is_safe_name, locator_id, read_md_or_skip, resolved_entries, ComponentKind, ComponentMeta, ComponentSource,
-    EntryKind, Origin, Scope, SourceKind, SourceProvider, Visited,
+    holding_dir, is_safe_name, locator_id, read_md_or_skip, real_location, resolved_entries, ComponentKind,
+    ComponentMeta, ComponentSource, EntryKind, Origin, Scope, SourceKind, SourceProvider, Visited,
 };
 use crate::error::ApiError;
 
@@ -37,6 +37,61 @@ pub struct Skill {
     #[serde(rename = "pluginId", skip_serializing_if = "Option::is_none")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub plugin_id: Option<String>,
+    /// Repository an npx skills lock file says this copy was installed from, e.g. `emilkowalski/skills`.
+    #[serde(rename = "installSource", skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub install_source: Option<String>,
+    /// Folder holding the skill's directory at its real location, with `~` for home.
+    #[serde(rename = "realDir", skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub real_dir: Option<String>,
+    /// The listing reached the skill through a symlink, so `real_dir` is outside the scanned folder.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub linked: Option<bool>,
+}
+
+/// One npx skills lock file and the `.agents/skills` folder it installs into.
+pub struct InstallLock {
+    pub file: PathBuf,
+    pub skills_dir: PathBuf,
+}
+
+/// Credits each lock entry's `source` to the copy that lock installed: the skill of that name in the
+/// lock's own skills folder. A same-named skill anywhere else keeps no install source.
+pub fn apply_install_sources(skills: &mut [Skill], locks: &[InstallLock]) {
+    for lock in locks {
+        let Some(sources) = read_lock_sources(&lock.file) else {
+            continue;
+        };
+        let Ok(lock_dir) = lock.skills_dir.canonicalize() else {
+            continue;
+        };
+        for skill in skills.iter_mut().filter(|skill| skill.plugin_id.is_none()) {
+            let Some(source) = sources.get(&skill.id) else {
+                continue;
+            };
+            let real_holding = skill
+                .source_path
+                .as_deref()
+                .and_then(|path| Path::new(path).canonicalize().ok())
+                .and_then(|path| holding_dir(&path));
+            if real_holding.as_deref() == Some(lock_dir.as_path()) {
+                skill.install_source = Some(source.clone());
+            }
+        }
+    }
+}
+
+fn read_lock_sources(file: &Path) -> Option<std::collections::HashMap<String, String>> {
+    let lock: Value = serde_json::from_str(&std::fs::read_to_string(file).ok()?).ok()?;
+    Some(
+        lock.get("skills")?
+            .as_object()?
+            .iter()
+            .filter_map(|(name, entry)| Some((name.clone(), entry.get("source")?.as_str()?.to_string())))
+            .collect(),
+    )
 }
 
 pub fn list(dir: &Path) -> Result<Vec<Skill>, ApiError> {
@@ -154,6 +209,7 @@ fn parse_skill_with_meta(
         obj.insert("name".to_string(), Value::String(name));
         obj.insert("description".to_string(), Value::String(description));
     }
+    let (real_dir, linked) = source_path.map(real_location).unwrap_or((None, false));
     Ok(Some(Skill {
         id: dir_name.to_string(),
         frontmatter,
@@ -177,6 +233,9 @@ fn parse_skill_with_meta(
         source_provider: meta.provider,
         source_kind: meta.kind,
         plugin_id: meta.plugin_id.map(str::to_string),
+        install_source: None,
+        real_dir,
+        linked: Some(linked),
     }))
 }
 
@@ -291,6 +350,53 @@ mod tests {
 
         let ids: Vec<String> = list(dir.path()).unwrap().into_iter().map(|s| s.id).collect();
         assert_eq!(ids, vec!["alpha", "bravo", "linked"]);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn list_marks_symlinked_skills_with_their_real_folder() {
+        let dir = seeded_dir();
+        let elsewhere = tempfile::tempdir().unwrap();
+        let linked = elsewhere.path().join("linked");
+        std::fs::create_dir(&linked).unwrap();
+        std::fs::write(linked.join("SKILL.md"), "body").unwrap();
+        std::os::unix::fs::symlink(&linked, dir.path().join("linked")).unwrap();
+
+        let skills = list(dir.path()).unwrap();
+        let real = |path: &Path| super::super::abbreviate_home(&path.canonicalize().unwrap());
+        let alpha = skills.iter().find(|s| s.id == "alpha").unwrap();
+        assert_eq!(alpha.linked, Some(false));
+        assert_eq!(alpha.real_dir.as_deref(), Some(real(dir.path()).as_str()));
+        let link = skills.iter().find(|s| s.id == "linked").unwrap();
+        assert_eq!(link.linked, Some(true));
+        assert_eq!(link.real_dir.as_deref(), Some(real(elsewhere.path()).as_str()));
+    }
+
+    #[test]
+    fn install_sources_credit_only_the_copy_in_the_lock_folder() {
+        let agents = tempfile::tempdir().unwrap();
+        let other = tempfile::tempdir().unwrap();
+        for root in [agents.path().join("skills"), other.path().to_path_buf()] {
+            std::fs::create_dir_all(root.join("animate")).unwrap();
+            std::fs::write(root.join("animate/SKILL.md"), "body").unwrap();
+        }
+        std::fs::write(
+            agents.path().join(".skill-lock.json"),
+            r#"{"version":1,"skills":{"animate":{"source":"emilkowalski/skills"}}}"#,
+        )
+        .unwrap();
+        let mut skills = list(&agents.path().join("skills")).unwrap();
+        skills.extend(list(other.path()).unwrap());
+
+        apply_install_sources(
+            &mut skills,
+            &[InstallLock {
+                file: agents.path().join(".skill-lock.json"),
+                skills_dir: agents.path().join("skills"),
+            }],
+        );
+        assert_eq!(skills[0].install_source.as_deref(), Some("emilkowalski/skills"));
+        assert_eq!(skills[1].install_source, None);
     }
 
     #[cfg(unix)]
