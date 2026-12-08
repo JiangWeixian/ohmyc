@@ -65,7 +65,7 @@ mod tests {
     }
 
     use std::sync::Mutex;
-    static ENV_LOCK: Mutex<()> = Mutex::new(());
+    static ENV_LOCK: &Mutex<()> = &crate::OHMYC_HOME_ENV_LOCK;
 
     #[test]
     fn open_db_creates_a_readable_connection() {
