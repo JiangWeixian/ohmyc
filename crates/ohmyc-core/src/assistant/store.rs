@@ -134,6 +134,7 @@ struct ClientBinding {
     key: SessionKey,
     locator: SessionLocator,
     occurred_at_ms: i64,
+    busy: bool,
 }
 
 #[derive(Debug, Default)]
@@ -195,6 +196,13 @@ impl AssistantStore {
     pub fn disconnect_client(&mut self, connection: u64) -> bool {
         self.connection_sources.remove(&connection);
         self.clients.remove(&connection).is_some()
+    }
+
+    pub fn set_client_busy(&mut self, connection: u64, busy: bool) -> bool {
+        let Some(binding) = self.clients.get_mut(&connection) else {
+            return false;
+        };
+        std::mem::replace(&mut binding.busy, busy) != busy
     }
 
     /// Drop hook reports with no activity inside their time limit. A turn
@@ -549,6 +557,7 @@ impl AssistantStore {
             return previous.is_some_and(|binding| binding.key == key) && self.disconnect_client(connection);
         }
         let opened = previous.is_none_or(|binding| binding.key != key);
+        let busy = previous.is_some_and(|binding| binding.key == key && binding.busy);
         let target_changed =
             previous.is_none_or(|binding| binding.locator != locator && !binding.locator.same_tmux_binding(&locator));
         if let SessionLocator::TmuxPane {
@@ -589,6 +598,7 @@ impl AssistantStore {
                 key,
                 locator,
                 occurred_at_ms,
+                busy,
             },
         );
         opened || target_changed || metadata_changed
@@ -638,7 +648,7 @@ impl AssistantStore {
         self.sessions.entry(key.clone()).or_insert(record)
     }
 
-    fn status(&self, key: &SessionKey, record: &SessionRecord) -> (AssistantStatus, Option<String>) {
+    fn status(&self, key: &SessionKey, record: &SessionRecord, busy: bool) -> (AssistantStatus, Option<String>) {
         if !record.pending_approvals.is_empty() {
             // While waiting on approval, clicking only returns to the host and
             // must not clear any earlier turn's unread receipt.
@@ -657,7 +667,7 @@ impl AssistantStore {
                 TurnOutcome::Failed => AssistantStatus::Failed,
                 TurnOutcome::Interrupted => AssistantStatus::Interrupted,
             }
-        } else if matches!(&record.latest_turn, Some(turn) if matches!(turn.phase, TurnPhase::Running(_))) {
+        } else if busy || matches!(&record.latest_turn, Some(turn) if matches!(turn.phase, TurnPhase::Running(_))) {
             AssistantStatus::Working
         } else {
             AssistantStatus::Recent
@@ -678,6 +688,12 @@ impl AssistantStore {
             .filter(|binding| matches!(binding.locator, SessionLocator::TmuxPane { .. }))
             .map(|binding| &binding.key)
             .collect();
+        let busy: HashSet<&SessionKey> = self
+            .clients
+            .values()
+            .filter(|binding| binding.busy)
+            .map(|binding| &binding.key)
+            .collect();
         let agents = AGENT_SPECS
             .iter()
             .map(|spec| {
@@ -686,7 +702,7 @@ impl AssistantStore {
                     .iter()
                     .filter(|(key, _)| key.agent == spec.id)
                     .filter_map(|(key, record)| {
-                        let (status, unread_turn_id) = self.status(key, record);
+                        let (status, unread_turn_id) = self.status(key, record, busy.contains(key));
                         let needs_client = match status {
                             AssistantStatus::Recent => true,
                             AssistantStatus::Working => !matches!(

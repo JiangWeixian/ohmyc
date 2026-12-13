@@ -488,6 +488,22 @@ fn jump(app: &AppHandle, running: &Arc<Running>, key: &SessionKey, expected_turn
                     reason: "The session's client has closed".to_string(),
                 };
             }
+            let claude_matches_pane = || {
+                key.agent != AssistantAgentId::Claude
+                    || claude_presence::matches_pane(
+                        &SystemRunner,
+                        tmux_program(),
+                        socket_path.as_deref(),
+                        pane_id,
+                        *client_pid,
+                        &key.session_id,
+                    )
+            };
+            if !claude_matches_pane() {
+                return JumpOutcome::Unconfirmed {
+                    reason: "This pane no longer shows the Claude session".to_string(),
+                };
+            }
             let target = TmuxTarget {
                 socket_path: socket_path.as_deref(),
                 pane_id,
@@ -508,9 +524,11 @@ fn jump(app: &AppHandle, running: &Arc<Running>, key: &SessionKey, expected_turn
                 .locator(key)
                 .is_some_and(|current| current.same_tmux_binding(&locator));
             match outcome {
-                JumpOutcome::Confirmed if !still_bound || !client_is_alive(*client_pid) => JumpOutcome::Unconfirmed {
-                    reason: "The pane is in front, but it no longer shows this session".to_string(),
-                },
+                JumpOutcome::Confirmed if !still_bound || !client_is_alive(*client_pid) || !claude_matches_pane() => {
+                    JumpOutcome::Unconfirmed {
+                        reason: "The pane is in front, but it no longer shows this session".to_string(),
+                    }
+                }
                 other => other,
             }
         }

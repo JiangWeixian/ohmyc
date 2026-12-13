@@ -8,6 +8,7 @@ use serde::Deserialize;
 use tokio::process::Command;
 
 use super::ingest::next_client_id;
+use super::jump::Runner;
 
 pub(super) const POLL_INTERVAL: Duration = Duration::from_secs(5);
 const QUERY_TIMEOUT: Duration = Duration::from_secs(3);
@@ -20,12 +21,15 @@ struct AgentViewRow {
     session_id: Option<String>,
     name: Option<String>,
     cwd: Option<String>,
+    status: Option<String>,
+    tmux: Option<String>,
 }
 
 pub(super) struct OpenSession {
     key: SessionKey,
     title: Option<String>,
     cwd: Option<String>,
+    busy: bool,
 }
 
 #[derive(Default)]
@@ -56,6 +60,7 @@ impl ClaudePresence {
                     occurred_at_ms: now,
                 },
             );
+            changed |= store.set_client_busy(client_id, session.busy);
         }
         changed
     }
@@ -92,6 +97,52 @@ pub(super) async fn read_open_sessions(program: &Path) -> Option<HashMap<u32, Op
     parse_open_sessions(&output.stdout)
 }
 
+pub(super) fn matches_pane(
+    runner: &impl Runner,
+    tmux: &str,
+    socket: Option<&str>,
+    pane: &str,
+    pid: i32,
+    session_id: &str,
+) -> bool {
+    let home = std::env::var_os("CLAUDE_CONFIG_DIR")
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
+        .or_else(|| ohmyc_core::claude_home::resolve().ok());
+    let (Some(home), Some(socket)) = (home, socket) else {
+        return false;
+    };
+    let row = std::fs::read(home.join("sessions").join(format!("{pid}.json")))
+        .ok()
+        .and_then(|bytes| serde_json::from_slice::<AgentViewRow>(&bytes).ok());
+    if !row.is_some_and(|row| {
+        row.kind.as_deref() == Some("interactive")
+            && row.pid == u32::try_from(pid).ok()
+            && row.session_id.as_deref() == Some(session_id)
+            && row
+                .tmux
+                .as_deref()
+                .and_then(|target| target.rsplit_once('.'))
+                .map(|(_, id)| id)
+                == Some(pane)
+    }) {
+        return false;
+    }
+    let tty = runner.run("/bin/ps", &["-o", "tty=", "-p", &pid.to_string()]);
+    let pane_tty = runner.run(
+        tmux,
+        &["-S", socket, "display-message", "-p", "-t", pane, "#{pane_tty}"],
+    );
+    match (tty.as_deref(), pane_tty.as_deref()) {
+        (Some(tty), Some(pane_tty)) => {
+            let tty = tty.trim();
+            let pane_tty = pane_tty.trim();
+            pane_tty.starts_with("/dev/") && pane_tty.trim_start_matches("/dev/") == tty.trim_start_matches("/dev/")
+        }
+        _ => false,
+    }
+}
+
 fn parse_open_sessions(output: &[u8]) -> Option<HashMap<u32, OpenSession>> {
     let rows: Vec<AgentViewRow> = serde_json::from_slice(output).ok()?;
     Some(
@@ -109,6 +160,7 @@ fn parse_open_sessions(output: &[u8]) -> Option<HashMap<u32, OpenSession>> {
                         },
                         title: row.name,
                         cwd: row.cwd,
+                        busy: row.status.as_deref() == Some("busy"),
                     },
                 ))
             })
@@ -182,5 +234,36 @@ mod tests {
         assert_eq!(visible(&store), ["one"]);
         assert!(presence.update(&mut store, HashMap::new(), 4));
         assert!(visible(&store).is_empty());
+    }
+
+    #[test]
+    fn busy_discovery_drives_working_without_fabricating_an_unread_turn() {
+        let mut presence = ClaudePresence::default();
+        let mut store = AssistantStore::new();
+        let row = |status: &str| {
+            parse_open_sessions(
+                format!(r#"[{{"pid":11,"kind":"interactive","sessionId":"a","status":"{status}"}}]"#).as_bytes(),
+            )
+            .unwrap()
+        };
+        let snapshot = |store: &AssistantStore| {
+            store
+                .snapshot()
+                .agents
+                .into_iter()
+                .find(|agent| agent.agent == AssistantAgentId::Claude)
+                .unwrap()
+                .sessions
+                .into_iter()
+                .next()
+                .unwrap()
+        };
+        assert!(presence.update(&mut store, row("busy"), 1));
+        assert_eq!(snapshot(&store).status, ohmyc_core::assistant::AssistantStatus::Working);
+        assert!(!presence.update(&mut store, row("busy"), 2));
+        assert!(presence.update(&mut store, row("idle"), 3));
+        let session = snapshot(&store);
+        assert_eq!(session.status, ohmyc_core::assistant::AssistantStatus::Recent);
+        assert!(session.unread_turn_id.is_none());
     }
 }
