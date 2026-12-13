@@ -143,6 +143,89 @@ pub fn frontmost_pid() -> Option<i32> {
         .map(|app| app.processIdentifier())
 }
 
+#[repr(C)]
+struct AppleEventAddress {
+    descriptor_type: u32,
+    data_handle: *mut c_void,
+}
+
+#[link(name = "ApplicationServices", kind = "framework")]
+unsafe extern "C" {
+    fn AECreateDesc(kind: u32, data: *const c_void, size: isize, address: *mut AppleEventAddress) -> i16;
+    fn AEDisposeDesc(address: *mut AppleEventAddress) -> i16;
+    fn AEDeterminePermissionToAutomateTarget(
+        address: *const AppleEventAddress,
+        event_class: u32,
+        event_id: u32,
+        ask: u8,
+    ) -> i32;
+}
+
+fn can_automate(pid: i32) -> bool {
+    let mut address = AppleEventAddress {
+        descriptor_type: 0,
+        data_handle: std::ptr::null_mut(),
+    };
+    // SAFETY: kpid takes a native pid_t. An initialized descriptor is disposed exactly once.
+    unsafe {
+        if AECreateDesc(
+            u32::from_be_bytes(*b"kpid"),
+            (&pid as *const i32).cast(),
+            4,
+            &mut address,
+        ) != 0
+        {
+            return false;
+        }
+        let wildcard = u32::from_be_bytes(*b"****");
+        let permitted = AEDeterminePermissionToAutomateTarget(&address, wildcard, wildcard, 0) == 0;
+        AEDisposeDesc(&mut address);
+        permitted
+    }
+}
+
+pub fn ghostty_with_terminal_tty() -> Option<i32> {
+    let apps = NSRunningApplication::runningApplicationsWithBundleIdentifier(&objc2_foundation::NSString::from_str(
+        "com.mitchellh.ghostty",
+    ))
+    .to_vec();
+    let [app] = apps.as_slice() else { return None };
+    let pid = app.processIdentifier();
+    let bundle = std::path::PathBuf::from(app.bundleURL()?.path()?.to_string());
+    let dictionary = std::fs::read_to_string(bundle.join("Contents/Resources/Ghostty.sdef")).ok()?;
+    (pid > 0 && dictionary.contains("code=\"Gtty\"") && dictionary.contains("code=\"Gpid\"") && can_automate(pid))
+        .then_some(pid)
+}
+
+pub fn ghostty_terminals() -> Option<String> {
+    let script = r#"with timeout of 2 seconds
+    tell application id "com.mitchellh.ghostty"
+        set results to {linefeed}
+        try
+            set selectedTerminal to focused terminal of selected tab of front window
+            set results to {(id of front window) & tab & (id of selectedTerminal) & linefeed}
+        end try
+        repeat with w in windows
+            set windowID to id of w
+            repeat with t in tabs of w
+                repeat with term in terminals of t
+                    set end of results to windowID & tab & (id of term) & tab & («class Gtty» of term) & tab & («class Gpid» of term as text) & linefeed
+                end repeat
+            end repeat
+        end repeat
+        return results as text
+    end tell
+end timeout"#;
+    let output = std::process::Command::new("/usr/bin/osascript")
+        .args(["-e", script])
+        .output()
+        .ok()?;
+    output
+        .status
+        .success()
+        .then_some(String::from_utf8(output.stdout).ok()?)
+}
+
 fn applescript_quote(raw: &str) -> String {
     let escaped = raw.replace('\\', "\\\\").replace('"', "\\\"");
     format!("\"{escaped}\"")

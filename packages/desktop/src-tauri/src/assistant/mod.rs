@@ -12,6 +12,8 @@ pub mod ingest;
 #[cfg(target_os = "macos")]
 mod claude_presence;
 #[cfg(target_os = "macos")]
+mod ghostty;
+#[cfg(target_os = "macos")]
 mod macos;
 #[cfg(target_os = "macos")]
 mod runtime;

@@ -7,8 +7,8 @@ use ohmyc_core::assistant::{AssistantAgentId, AssistantStore, HostEvent, Session
 use serde::Deserialize;
 use tokio::process::Command;
 
-use super::ingest::next_client_id;
 use super::jump::Runner;
+use super::{ghostty, ingest::next_client_id};
 
 pub(super) const POLL_INTERVAL: Duration = Duration::from_secs(5);
 const QUERY_TIMEOUT: Duration = Duration::from_secs(3);
@@ -30,6 +30,7 @@ pub(super) struct OpenSession {
     title: Option<String>,
     cwd: Option<String>,
     busy: bool,
+    locator: SessionLocator,
 }
 
 #[derive(Default)]
@@ -54,7 +55,7 @@ impl ClaudePresence {
                 HostEvent::ClientBound {
                     event_id: format!("claude:{pid}:{now}"),
                     key: session.key,
-                    locator: SessionLocator::Attached,
+                    locator: session.locator,
                     title: session.title,
                     cwd: session.cwd,
                     occurred_at_ms: now,
@@ -94,7 +95,45 @@ pub(super) async fn read_open_sessions(program: &Path) -> Option<HashMap<u32, Op
     if !output.status.success() {
         return None;
     }
-    parse_open_sessions(&output.stdout)
+    let mut sessions = parse_open_sessions(&output.stdout)?;
+    let direct = tauri::async_runtime::spawn_blocking(move || {
+        let mut counts = HashMap::new();
+        for session in sessions.values() {
+            *counts.entry(session.key.session_id.as_str()).or_insert(0usize) += 1;
+        }
+        let pids = sessions.iter().filter_map(|(&pid, session)| {
+            let pid = i32::try_from(pid).ok()?;
+            (counts.get(session.key.session_id.as_str()) == Some(&1)
+                && matches_direct_session(pid, &session.key.session_id))
+            .then_some(pid)
+        });
+        for (pid, locator) in ghostty::bindings(pids) {
+            if let Some(session) = sessions.get_mut(&(pid as u32)) {
+                session.locator = locator;
+            }
+        }
+        sessions
+    })
+    .await
+    .ok()?;
+    Some(direct)
+}
+
+fn interactive_row(pid: i32, session_id: &str) -> Option<AgentViewRow> {
+    let home = std::env::var_os("CLAUDE_CONFIG_DIR")
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
+        .or_else(|| ohmyc_core::claude_home::resolve().ok())?;
+    let bytes = std::fs::read(home.join("sessions").join(format!("{pid}.json"))).ok()?;
+    let row = serde_json::from_slice::<AgentViewRow>(&bytes).ok()?;
+    (row.kind.as_deref() == Some("interactive")
+        && row.pid == u32::try_from(pid).ok()
+        && row.session_id.as_deref() == Some(session_id))
+    .then_some(row)
+}
+
+pub(super) fn matches_direct_session(pid: i32, session_id: &str) -> bool {
+    interactive_row(pid, session_id).is_some_and(|row| row.tmux.as_deref().is_none_or(str::is_empty))
 }
 
 pub(super) fn matches_pane(
@@ -105,27 +144,11 @@ pub(super) fn matches_pane(
     pid: i32,
     session_id: &str,
 ) -> bool {
-    let home = std::env::var_os("CLAUDE_CONFIG_DIR")
-        .filter(|value| !value.is_empty())
-        .map(PathBuf::from)
-        .or_else(|| ohmyc_core::claude_home::resolve().ok());
-    let (Some(home), Some(socket)) = (home, socket) else {
-        return false;
-    };
-    let row = std::fs::read(home.join("sessions").join(format!("{pid}.json")))
-        .ok()
-        .and_then(|bytes| serde_json::from_slice::<AgentViewRow>(&bytes).ok());
-    if !row.is_some_and(|row| {
-        row.kind.as_deref() == Some("interactive")
-            && row.pid == u32::try_from(pid).ok()
-            && row.session_id.as_deref() == Some(session_id)
-            && row
-                .tmux
-                .as_deref()
-                .and_then(|target| target.rsplit_once('.'))
-                .map(|(_, id)| id)
-                == Some(pane)
-    }) {
+    let Some(socket) = socket else { return false };
+    let matched = interactive_row(pid, session_id)
+        .and_then(|row| row.tmux)
+        .is_some_and(|target| target.rsplit_once('.').is_some_and(|(_, id)| id == pane));
+    if !matched {
         return false;
     }
     let tty = runner.run("/bin/ps", &["-o", "tty=", "-p", &pid.to_string()]);
@@ -161,6 +184,7 @@ fn parse_open_sessions(output: &[u8]) -> Option<HashMap<u32, OpenSession>> {
                         title: row.name,
                         cwd: row.cwd,
                         busy: row.status.as_deref() == Some("busy"),
+                        locator: SessionLocator::Attached,
                     },
                 ))
             })

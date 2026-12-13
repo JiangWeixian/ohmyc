@@ -44,6 +44,13 @@ pub enum SessionLocator {
         host_terminal_id: Option<String>,
         bound_at_ms: i64,
     },
+    GhosttyTerminal {
+        host_pid: i32,
+        client_pid: i32,
+        tty: String,
+        window_id: String,
+        terminal_id: String,
+    },
     CodexThread {
         thread_id: String,
     },
@@ -55,6 +62,10 @@ pub enum SessionLocator {
 }
 
 impl SessionLocator {
+    pub(super) fn is_terminal(&self) -> bool {
+        matches!(self, Self::TmuxPane { .. } | Self::GhosttyTerminal { .. })
+    }
+
     /// True when both locators point at the same tmux pane and client process,
     /// ignoring heartbeat timestamp (`bound_at_ms`) refreshes.
     pub fn same_tmux_binding(&self, other: &Self) -> bool {

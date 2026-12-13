@@ -186,7 +186,7 @@ impl AssistantStore {
     pub fn locator(&self, key: &SessionKey) -> Option<SessionLocator> {
         self.clients
             .values()
-            .filter(|binding| &binding.key == key && matches!(binding.locator, SessionLocator::TmuxPane { .. }))
+            .filter(|binding| &binding.key == key && binding.locator.is_terminal())
             .max_by_key(|binding| binding.occurred_at_ms)
             .map(|binding| binding.locator.clone())
             .or_else(|| self.codex_thread(key))
@@ -685,7 +685,7 @@ impl AssistantStore {
         let jumpable: HashSet<&SessionKey> = self
             .clients
             .values()
-            .filter(|binding| matches!(binding.locator, SessionLocator::TmuxPane { .. }))
+            .filter(|binding| binding.locator.is_terminal())
             .map(|binding| &binding.key)
             .collect();
         let busy: HashSet<&SessionKey> = self

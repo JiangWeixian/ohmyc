@@ -19,7 +19,7 @@ use super::geometry::{
 };
 use super::ingest::{self, BindError, EventSink, IngestHandle, CLIENT_GRACE, SOCKET_FILENAME, SOURCE_GRACE};
 use super::jump::{jump_to_tmux_pane, Desktop, JumpGate, Runner, TmuxTarget};
-use super::{claude_presence, macos, AssistantLayout, ASSISTANT_CHANGED_EVENT, ASSISTANT_WINDOW_LABEL};
+use super::{claude_presence, ghostty, macos, AssistantLayout, ASSISTANT_CHANGED_EVENT, ASSISTANT_WINDOW_LABEL};
 
 /// Window moves reported this soon after the panel resized itself are its
 /// own, not the user dragging.
@@ -538,6 +538,12 @@ fn jump(app: &AppHandle, running: &Arc<Running>, key: &SessionKey, expected_turn
                 reason: "Codex logs could not be located".to_string(),
             },
         },
+        SessionLocator::GhosttyTerminal { client_pid, .. } if key.agent == AssistantAgentId::Claude => {
+            ghostty::jump(&locator, || {
+                running.store.lock().unwrap().locator(key).as_ref() == Some(&locator)
+                    && claude_presence::matches_direct_session(*client_pid, &key.session_id)
+            })
+        }
         _ => JumpOutcome::Unavailable {
             reason: "No active session attached".to_string(),
         },
