@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "assistant-panel",
+  "description": "Lets the assistant panel window subscribe to backend events (assistant:changed, quota:changed, settings:changed). Without it the panel only updates on its refetch interval.",
+  "windows": ["assistant"],
+  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten"]
+}

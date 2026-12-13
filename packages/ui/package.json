@@ -10,6 +10,7 @@
     "./hooks/*": "./src/hooks/*.ts",
     "./state/*": "./src/state/*.ts",
     "./lib/*": "./src/lib/*.ts",
+    "./theme/theme-provider": "./src/theme/theme-provider.tsx",
     "./globals.css": "./src/globals.css"
   },
   "scripts": {

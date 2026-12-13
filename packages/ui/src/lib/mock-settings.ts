@@ -28,6 +28,7 @@ export function defaultResolvedSettings(): ResolvedSettings {
     menubarView: { value: 'area', source: 'default', envVar: null },
     themeId: { value: 'phosphor', source: 'default', envVar: null },
     themeIntensity: { value: 'expressive', source: 'default', envVar: null },
+    assistantEnabled: { value: false, source: 'default', envVar: null },
   }
 }
 
@@ -59,6 +60,9 @@ export function mergeSettingsPatch(base: ResolvedSettings, patch: SettingsPatch)
   }
   if (patch.theme?.intensity !== undefined) {
     next.themeIntensity = { value: patch.theme.intensity, source: 'settings', envVar: null }
+  }
+  if (patch.assistant?.enabled !== undefined) {
+    next.assistantEnabled = { value: patch.assistant.enabled, source: 'settings', envVar: null }
   }
   return next
 }

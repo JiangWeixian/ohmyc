@@ -2,6 +2,9 @@ import type {
   AgentResponse,
   AgentsResponse,
   AppSettingsFile as SettingsPatch,
+  AssistantAgentId,
+  AssistantLayout,
+  AssistantSnapshot,
   CommandResponse,
   CommandsResponse,
   CreateAgentBody,
@@ -16,6 +19,7 @@ import type {
   HeatmapResponse,
   HooksResponse,
   JsonValue,
+  JumpOutcome,
   ListAgents,
   ListCommands,
   ListModelConfigs,
@@ -83,6 +87,14 @@ export interface CommandMap {
   'update.check': { args: Record<string, never>; result: UpdateEnvelope }
   'update.set_channel': { args: { channel: UpdateChannel }; result: UpdateEnvelope }
   'update.install_and_restart': { args: Record<string, never>; result: void }
+  'assistant.snapshot': { args: Record<string, never>; result: AssistantSnapshot }
+  'assistant.set_expanded': { args: { expanded: boolean }; result: AssistantLayout }
+  'assistant.start_drag': { args: Record<string, never>; result: null }
+  'assistant.open_session': {
+    args: { agent: AssistantAgentId; sessionId: string; expectedTurnId?: string }
+    result: JumpOutcome
+  }
+  'assistant.mark_viewed': { args: { agent: AssistantAgentId; sessionId: string; turnId: string }; result: boolean }
   'store.agents_list': { args: Record<string, never>; result: ListAgents }
   'store.agents_get': { args: { name: string }; result: GetAgent }
   'store.agents_create': { args: { body: CreateAgentBody }; result: GetAgent }

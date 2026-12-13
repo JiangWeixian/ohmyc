@@ -25,10 +25,17 @@ pub fn settings_set(app: AppHandle, patch: SettingsPatch) -> Result<ResolvedSett
     if let Some(visible) = patch.menubar.as_ref().and_then(|m| m.icon_visible) {
         apply_menubar_visibility(&app, visible);
     }
+    let resolved = settings::resolve();
+    if patch.assistant.as_ref().is_some_and(|a| a.enabled.is_some()) {
+        // The resolved value, not the patch: an env override wins over the file.
+        crate::assistant::apply_enabled(&app, resolved.assistant_enabled.value);
+    }
+    if patch.quota.is_some() {
+        crate::assistant::refresh_settings(&app, &resolved);
+    }
     if should_wake_poller(&patch) {
         app.state::<PollerWake>().0.send(()).ok();
     }
-    let resolved = settings::resolve();
     let _ = app.emit(SETTINGS_CHANGED_EVENT, &resolved);
     Ok(resolved)
 }

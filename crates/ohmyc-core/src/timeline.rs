@@ -13,7 +13,7 @@ mod types;
 pub mod usage;
 
 #[cfg(test)]
-mod test_db;
+pub(crate) mod test_db;
 
 pub use db::{default_db_path, open_db};
 pub use events::events;

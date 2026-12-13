@@ -1,4 +1,5 @@
 pub mod agents;
+pub mod assistant;
 pub mod commands;
 pub mod configs;
 pub mod plugins;

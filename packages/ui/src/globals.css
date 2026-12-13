@@ -827,6 +827,13 @@
     opacity: var(--scanline-opacity, 0); mix-blend-mode: normal;
   }
 
+  /* The assistant window is transparent: a full-viewport overlay would be
+     drawn onto whatever is behind the panel. */
+  [data-window='assistant'] body::before,
+  [data-window='assistant'] body::after {
+    display: none;
+  }
+
   #root {
     min-height: 100dvh;
   }

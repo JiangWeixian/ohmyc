@@ -7,6 +7,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 
+import { Assistant } from './assistant'
 import { Menubar } from './menubar'
 
 const docStyle = document.documentElement.style
@@ -18,6 +19,7 @@ const bodyStyle = document.body.style
  *  - `popover` → transparent body, rounded-corner mask, render <Menubar />.
  *  - `main`    → opaque body, normal scroll, render full <App /> with
  *                initial route seeded to `/explore/timeline`.
+ *  - `assistant` → transparent body like the popover, render <Assistant />.
  */
 const label = getCurrentWebviewWindow().label
 
@@ -52,10 +54,13 @@ if (label === 'main') {
   docStyle.height = '100vh'
   bodyStyle.height = '100vh'
   bodyStyle.margin = '0'
+  if (label === 'assistant') {
+    document.documentElement.dataset.window = 'assistant'
+  }
 
   ReactDOM.createRoot(document.querySelector('#root')!).render(
     <React.StrictMode>
-      <Menubar />
+      {label === 'assistant' ? <Assistant /> : <Menubar />}
     </React.StrictMode>,
   )
 }

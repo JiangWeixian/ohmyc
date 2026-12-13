@@ -1,0 +1,548 @@
+//! Owns everything the assistant panel runs: its state, the event socket,
+//! and the window. Nothing here exists while the setting is off.
+
+use std::ffi::c_void;
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+use ohmyc_core::assistant::persist::{self, PanelAnchor, PersistedState};
+use ohmyc_core::assistant::{
+    AssistantAgentId, AssistantSnapshot, AssistantStore, HostEvent, JumpOutcome, SessionKey, SessionLocator,
+};
+use ohmyc_core::settings::ResolvedSettings;
+use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+
+use super::codex_jump::{jump_to_codex_thread, CodexHost};
+use super::geometry::{
+    anchor_from_window, clamp_anchor, default_anchor, frame_for, WorkArea, PANEL_HEIGHT, RAIL_WIDTH,
+};
+use super::ingest::{self, BindError, EventSink, IngestHandle, CLIENT_GRACE, SOCKET_FILENAME, SOURCE_GRACE};
+use super::jump::{jump_to_tmux_pane, Desktop, JumpGate, Runner, TmuxTarget};
+use super::{claude_presence, macos, AssistantLayout, ASSISTANT_CHANGED_EVENT, ASSISTANT_WINDOW_LABEL};
+
+/// Window moves reported this soon after the panel resized itself are its
+/// own, not the user dragging.
+const OWN_MOVE_WINDOW: Duration = Duration::from_millis(500);
+
+/// Tauri state. `None` while the panel is off.
+#[derive(Default)]
+pub struct AssistantRuntime(Mutex<Option<Arc<Running>>>);
+
+struct View {
+    anchor: PanelAnchor,
+    expanded: bool,
+    mirrored: bool,
+    ignore_moves_until: Instant,
+}
+
+struct Running {
+    app: AppHandle,
+    store: Mutex<AssistantStore>,
+    view: Mutex<View>,
+    settings: Mutex<ResolvedSettings>,
+    ingest: Mutex<Option<IngestHandle>>,
+    claude_presence: Mutex<Option<tauri::async_runtime::JoinHandle<()>>>,
+    state_path: Option<PathBuf>,
+    jump_gate: JumpGate,
+}
+
+impl Running {
+    fn snapshot(&self) -> AssistantSnapshot {
+        let mut snapshot = {
+            let mut store = self.store.lock().unwrap();
+            // Hook reports have no disconnect; they age out here, on every
+            // read (the panel also refetches on a timer).
+            store.expire_reports(chrono::Utc::now().timestamp_millis());
+            store.snapshot()
+        };
+        let settings = self.settings.lock().unwrap();
+        // Show a host with a visible conversation even if quota display is disabled.
+        snapshot.agents.retain(|agent| {
+            agent.live
+                || !agent.sessions.is_empty()
+                || agent
+                    .quota_provider
+                    .is_some_and(|provider| settings.quota_enabled.value && settings.provider_enabled(provider))
+        });
+        snapshot
+    }
+
+    fn emit_changed(&self) {
+        let _ = self.app.emit(ASSISTANT_CHANGED_EVENT, self.snapshot());
+    }
+
+    fn persist(&self) {
+        let Some(path) = &self.state_path else { return };
+        let state = PersistedState {
+            viewed: self.store.lock().unwrap().viewed_receipts(),
+            anchor: Some(self.view.lock().unwrap().anchor),
+        };
+        if let Err(e) = persist::save_at(path, &state) {
+            eprintln!("assistant: could not save state: {e}");
+        }
+    }
+
+    fn layout(&self) -> AssistantLayout {
+        let view = self.view.lock().unwrap();
+        AssistantLayout {
+            expanded: view.expanded,
+            mirrored: view.mirrored,
+        }
+    }
+
+    fn window(&self) -> Option<WebviewWindow> {
+        self.app.get_webview_window(ASSISTANT_WINDOW_LABEL)
+    }
+}
+
+impl EventSink for Running {
+    fn apply(&self, connection: u64, event: HostEvent) {
+        if self.store.lock().unwrap().apply_from_client(connection, event) {
+            self.emit_changed();
+        }
+    }
+
+    fn disconnect_client(&self, connection: u64) {
+        if self.store.lock().unwrap().disconnect_client(connection) {
+            self.emit_changed();
+        }
+    }
+
+    fn expire_source(&self, agent: AssistantAgentId, source_id: &str) {
+        if self.store.lock().unwrap().expire_source(agent, source_id) {
+            self.emit_changed();
+        }
+    }
+}
+
+fn running(app: &AppHandle) -> Option<Arc<Running>> {
+    app.state::<AssistantRuntime>().0.lock().unwrap().clone()
+}
+
+/// Start or stop the whole runtime to match the setting.
+pub fn apply_enabled(app: &AppHandle, enabled: bool) {
+    let state = app.state::<AssistantRuntime>();
+    let mut slot = state.0.lock().unwrap();
+    match (enabled, slot.is_some()) {
+        (true, false) => *slot = start(app),
+        (false, true) => {
+            if let Some(running) = slot.take() {
+                stop(&running);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Update cached quota visibility settings and notify the panel when settings
+/// change, avoiding disk reads on every socket event.
+pub fn refresh_settings(app: &AppHandle, resolved: &ResolvedSettings) {
+    let Some(running) = running(app) else {
+        return;
+    };
+    *running.settings.lock().unwrap() = resolved.clone();
+    running.emit_changed();
+}
+
+fn start(app: &AppHandle) -> Option<Arc<Running>> {
+    let state_path = persist::state_path().ok();
+    let persisted = state_path.as_deref().map(persist::load_at).unwrap_or_default();
+
+    let mut store = AssistantStore::new();
+    store.restore_viewed(persisted.viewed);
+
+    let work = work_area(app, persisted.anchor);
+    let anchor = clamp_anchor(persisted.anchor.unwrap_or_else(|| default_anchor(work)), work);
+    let running = Arc::new(Running {
+        app: app.clone(),
+        store: Mutex::new(store),
+        view: Mutex::new(View {
+            anchor,
+            expanded: false,
+            mirrored: false,
+            ignore_moves_until: Instant::now() + OWN_MOVE_WINDOW,
+        }),
+        settings: Mutex::new(ohmyc_core::settings::resolve()),
+        ingest: Mutex::new(None),
+        claude_presence: Mutex::new(None),
+        state_path,
+        jump_gate: JumpGate::default(),
+    });
+
+    if let Err(e) = open_window(&running, anchor) {
+        eprintln!("assistant: could not open the panel: {e}");
+        return None;
+    }
+    start_ingest(&running);
+    start_claude_presence(&running);
+    Some(running)
+}
+
+fn stop(running: &Arc<Running>) {
+    if let Some(task) = running.claude_presence.lock().unwrap().take() {
+        task.abort();
+    }
+    // Taking the handle also breaks the Running <-> sink reference cycle.
+    if let Some(ingest) = running.ingest.lock().unwrap().take() {
+        ingest.stop();
+    }
+    running.persist();
+    if let Some(window) = running.window() {
+        let _ = window.destroy();
+    }
+}
+
+fn start_ingest(running: &Arc<Running>) {
+    let Ok(base) = ohmyc_core::store::base_dir() else {
+        return;
+    };
+    let path = base.join(SOCKET_FILENAME);
+    match ingest::bind(&path) {
+        Ok(listener) => {
+            let sink: Arc<dyn EventSink> = running.clone();
+            *running.ingest.lock().unwrap() = Some(ingest::spawn(listener, path, sink, SOURCE_GRACE, CLIENT_GRACE));
+        }
+        Err(BindError::AlreadyRunning) => {
+            eprintln!("assistant: another OhMyC instance owns the event socket; live events go to it");
+        }
+        Err(BindError::Io(e)) => eprintln!("assistant: could not bind the event socket: {e}"),
+    }
+}
+
+fn start_claude_presence(running: &Arc<Running>) {
+    let Some(program) = claude_presence::binary() else {
+        return;
+    };
+    let runtime = Arc::downgrade(running);
+    let task = tauri::async_runtime::spawn(async move {
+        let mut presence = claude_presence::ClaudePresence::default();
+        let mut last_success = Instant::now();
+        loop {
+            let snapshot = claude_presence::read_open_sessions(&program).await;
+            let sessions = match snapshot {
+                Some(sessions) => {
+                    last_success = Instant::now();
+                    Some(sessions)
+                }
+                None if last_success.elapsed() >= CLIENT_GRACE => Some(Default::default()),
+                None => None,
+            };
+            if let Some(sessions) = sessions {
+                let Some(running) = runtime.upgrade() else {
+                    break;
+                };
+                if presence.update(
+                    &mut running.store.lock().unwrap(),
+                    sessions,
+                    chrono::Utc::now().timestamp_millis(),
+                ) {
+                    running.emit_changed();
+                }
+            }
+            tokio::time::sleep(claude_presence::POLL_INTERVAL).await;
+        }
+    });
+    *running.claude_presence.lock().unwrap() = Some(task);
+}
+
+/// The work area of the monitor holding `near`, else the primary monitor's.
+fn work_area(app: &AppHandle, near: Option<PanelAnchor>) -> WorkArea {
+    let logical = |monitor: &tauri::Monitor| {
+        let scale = monitor.scale_factor();
+        let area = monitor.work_area();
+        WorkArea {
+            x: f64::from(area.position.x) / scale,
+            y: f64::from(area.position.y) / scale,
+            width: f64::from(area.size.width) / scale,
+            height: f64::from(area.size.height) / scale,
+        }
+    };
+    let monitors = app.available_monitors().unwrap_or_default();
+    let holding = near.and_then(|anchor| {
+        monitors.iter().map(logical).find(|area| {
+            anchor.x >= area.x
+                && anchor.x < area.x + area.width
+                && anchor.y >= area.y
+                && anchor.y < area.y + area.height
+        })
+    });
+    holding
+        .or_else(|| app.primary_monitor().ok().flatten().as_ref().map(logical))
+        .or_else(|| monitors.first().map(logical))
+        .unwrap_or(WorkArea {
+            x: 0.0,
+            y: 0.0,
+            width: 1440.0,
+            height: 900.0,
+        })
+}
+
+/// Run `f` with the panel's `NSWindow` on the main thread.
+fn with_ns_window(window: &WebviewWindow, f: impl FnOnce(*mut c_void) + Send + 'static) {
+    let target = window.clone();
+    let _ = window.run_on_main_thread(move || {
+        if let Ok(ns_window) = target.ns_window() {
+            f(ns_window);
+        }
+    });
+}
+
+fn open_window(running: &Arc<Running>, anchor: PanelAnchor) -> tauri::Result<()> {
+    let window = WebviewWindowBuilder::new(
+        &running.app,
+        ASSISTANT_WINDOW_LABEL,
+        WebviewUrl::App("index.html".into()),
+    )
+    .title("OhMyC Assistant")
+    .inner_size(RAIL_WIDTH, PANEL_HEIGHT)
+    .position(anchor.x, anchor.y)
+    .decorations(false)
+    .transparent(true)
+    .resizable(false)
+    .shadow(false)
+    .always_on_top(true)
+    .skip_taskbar(true)
+    .accept_first_mouse(true)
+    .focused(false)
+    // Shown by `convert_to_panel`; a normal `show()` would take focus.
+    .visible(false)
+    .build()?;
+
+    // SAFETY: `with_ns_window` passes this window's live NSWindow on the
+    // main thread.
+    with_ns_window(&window, |ns_window| unsafe { macos::convert_to_panel(ns_window) });
+
+    let on_move = running.clone();
+    let moved_window = window.clone();
+    window.on_window_event(move |event| {
+        let tauri::WindowEvent::Moved(position) = event else {
+            return;
+        };
+        let scale = moved_window.scale_factor().unwrap_or(1.0);
+        let changed = {
+            let mut view = on_move.view.lock().unwrap();
+            if Instant::now() < view.ignore_moves_until {
+                return;
+            }
+            let anchor = anchor_from_window(
+                f64::from(position.x) / scale,
+                f64::from(position.y) / scale,
+                view.expanded,
+                view.mirrored,
+            );
+            let changed = anchor != view.anchor;
+            view.anchor = anchor;
+            changed
+        };
+        if changed {
+            on_move.persist();
+        }
+    });
+    Ok(())
+}
+
+pub fn snapshot(app: &AppHandle) -> AssistantSnapshot {
+    running(app).map_or(AssistantSnapshot { agents: Vec::new() }, |running| running.snapshot())
+}
+
+/// Resize between the rail and the full panel without moving the rail.
+pub fn set_expanded(app: &AppHandle, expanded: bool) -> AssistantLayout {
+    let Some(running) = running(app) else {
+        return AssistantLayout::default();
+    };
+    let Some(window) = running.window() else {
+        return running.layout();
+    };
+    let frame = {
+        let mut view = running.view.lock().unwrap();
+        let (frame, mirrored) = frame_for(view.anchor, expanded, work_area(app, Some(view.anchor)));
+        view.expanded = expanded;
+        view.mirrored = mirrored;
+        view.ignore_moves_until = Instant::now() + OWN_MOVE_WINDOW;
+        frame
+    };
+    if objc2::MainThreadMarker::new().is_some() {
+        if let Ok(ns_window) = window.ns_window() {
+            // SAFETY: the window was converted to the panel when it was opened,
+            // and `MainThreadMarker` confirms we are on the main thread.
+            unsafe {
+                macos::set_frame_and_key(ns_window, frame.x, frame.y, frame.width, PANEL_HEIGHT, expanded);
+            }
+            return running.layout();
+        }
+    }
+    // SAFETY: `with_ns_window` runs on the main thread with this panel's live NSWindow.
+    with_ns_window(&window, move |ns_window| unsafe {
+        macos::set_frame_and_key(ns_window, frame.x, frame.y, frame.width, PANEL_HEIGHT, expanded);
+    });
+    running.layout()
+}
+
+pub fn start_drag(app: &AppHandle) {
+    if let Some(window) = running(app).and_then(|running| running.window()) {
+        let _ = window.start_dragging();
+    }
+}
+
+pub fn mark_viewed(app: &AppHandle, key: &SessionKey, turn_id: &str) -> bool {
+    let Some(running) = running(app) else {
+        return false;
+    };
+    let marked = running
+        .store
+        .lock()
+        .unwrap()
+        .mark_viewed(key, turn_id, chrono::Utc::now().timestamp_millis());
+    if marked {
+        running.persist();
+        running.emit_changed();
+    }
+    marked
+}
+
+struct SystemRunner;
+
+impl Runner for SystemRunner {
+    fn run(&self, program: &str, args: &[&str]) -> Option<String> {
+        let output = std::process::Command::new(program).args(args).output().ok()?;
+        output
+            .status
+            .success()
+            .then(|| String::from_utf8_lossy(&output.stdout).into_owned())
+    }
+}
+
+struct SystemDesktop;
+
+impl Desktop for SystemDesktop {
+    fn activate(&self, pid: i32) -> bool {
+        macos::activate_app(pid)
+    }
+    fn frontmost_pid(&self) -> Option<i32> {
+        macos::frontmost_pid()
+    }
+    fn focus_ghostty_terminal(&self, window_id: &str, terminal_id: &str) -> bool {
+        macos::focus_ghostty_terminal(window_id, terminal_id)
+    }
+    fn wait_ms(&self, ms: u64) {
+        std::thread::sleep(Duration::from_millis(ms));
+    }
+}
+
+impl CodexHost for SystemDesktop {
+    fn frontmost_bundle_id(&self) -> Option<String> {
+        macos::frontmost_bundle_id()
+    }
+}
+
+fn codex_log_root() -> Option<PathBuf> {
+    Some(PathBuf::from(std::env::var_os("HOME")?).join("Library/Logs/com.openai.codex"))
+}
+
+/// A GUI app's PATH rarely includes Homebrew, so look where tmux lives.
+fn tmux_program() -> &'static str {
+    ["/opt/homebrew/bin/tmux", "/usr/local/bin/tmux", "/usr/bin/tmux"]
+        .into_iter()
+        .find(|path| std::path::Path::new(path).exists())
+        .unwrap_or("tmux")
+}
+
+/// Jump to a session. On a confirmed landing, mark only the turn the user
+/// clicked as viewed; every other outcome leaves unread untouched.
+pub fn open_session(app: &AppHandle, key: &SessionKey, expected_turn_id: Option<&str>) -> JumpOutcome {
+    let Some(running) = running(app) else {
+        return JumpOutcome::Unavailable {
+            reason: "The assistant panel is off".to_string(),
+        };
+    };
+    let gate_running = running.clone();
+    gate_running
+        .jump_gate
+        .run(|| jump(app, &running, key, expected_turn_id))
+        .unwrap_or_else(|| JumpOutcome::Unavailable {
+            reason: "Skipped: a newer jump was requested".to_string(),
+        })
+}
+
+fn jump(app: &AppHandle, running: &Arc<Running>, key: &SessionKey, expected_turn_id: Option<&str>) -> JumpOutcome {
+    let Some(locator) = running.store.lock().unwrap().locator(key) else {
+        return JumpOutcome::Unavailable {
+            reason: "No active session attached".to_string(),
+        };
+    };
+    let outcome = match &locator {
+        SessionLocator::TmuxPane {
+            socket_path,
+            pane_id,
+            client_pid,
+            client_tty,
+            host_pid,
+            host_bundle_id,
+            host_window_id,
+            host_terminal_id,
+            ..
+        } => {
+            if !client_is_alive(*client_pid) {
+                return JumpOutcome::Unavailable {
+                    reason: "The session's client has closed".to_string(),
+                };
+            }
+            let target = TmuxTarget {
+                socket_path: socket_path.as_deref(),
+                pane_id,
+                client_tty: client_tty.as_deref(),
+                host_pid: *host_pid,
+                host_bundle_id: host_bundle_id.as_deref(),
+                host_window_id: host_window_id.as_deref(),
+                host_terminal_id: host_terminal_id.as_deref(),
+            };
+            let outcome = jump_to_tmux_pane(&target, tmux_program(), &SystemRunner, &SystemDesktop);
+            // The store only ever holds a pane's newest client-reported
+            // binding; ignore heartbeat timestamp refreshes when verifying
+            // that the pane still belongs to this session.
+            let still_bound = running
+                .store
+                .lock()
+                .unwrap()
+                .locator(key)
+                .is_some_and(|current| current.same_tmux_binding(&locator));
+            match outcome {
+                JumpOutcome::Confirmed if !still_bound || !client_is_alive(*client_pid) => JumpOutcome::Unconfirmed {
+                    reason: "The pane is in front, but it no longer shows this session".to_string(),
+                },
+                other => other,
+            }
+        }
+        SessionLocator::CodexThread { thread_id } => match codex_log_root() {
+            Some(root) => jump_to_codex_thread(thread_id, &root, &SystemRunner, &SystemDesktop),
+            None => JumpOutcome::Unavailable {
+                reason: "Codex logs could not be located".to_string(),
+            },
+        },
+        _ => JumpOutcome::Unavailable {
+            reason: "No active session attached".to_string(),
+        },
+    };
+    match (&outcome, expected_turn_id) {
+        (JumpOutcome::Confirmed, Some(turn_id)) => {
+            mark_viewed(app, key, turn_id);
+        }
+        (JumpOutcome::Confirmed, None) => {}
+        _ => {
+            // Raising another app took the keyboard; the panel stays open,
+            // so give it back for arrow keys and `m`.
+            if running.layout().expanded {
+                if let Some(window) = running.window() {
+                    // SAFETY: the window was converted to the panel when it was opened.
+                    with_ns_window(&window, |ns_window| unsafe { macos::set_key(ns_window, true) });
+                }
+            }
+        }
+    }
+    outcome
+}
+
+fn client_is_alive(pid: i32) -> bool {
+    pid > 0 && SystemRunner.run("/bin/kill", &["-0", &pid.to_string()]).is_some()
+}

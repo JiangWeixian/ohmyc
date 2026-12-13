@@ -3,4 +3,8 @@ import type { MenubarView } from "./MenubarView";
 import type { QuotaProvider } from "./QuotaProvider";
 import type { ResolvedSetting } from "./ResolvedSetting";
 
-export type ResolvedSettings = { quotaEnabled: ResolvedSetting<boolean>, quotaPollSecs: ResolvedSetting<number>, providers: { [key in QuotaProvider]?: ResolvedSetting<boolean> }, menubarIconVisible: ResolvedSetting<boolean>, menubarView: ResolvedSetting<MenubarView>, themeId: ResolvedSetting<string>, themeIntensity: ResolvedSetting<string>, };
+export type ResolvedSettings = { quotaEnabled: ResolvedSetting<boolean>, quotaPollSecs: ResolvedSetting<number>, providers: { [key in QuotaProvider]?: ResolvedSetting<boolean> }, menubarIconVisible: ResolvedSetting<boolean>, menubarView: ResolvedSetting<MenubarView>, themeId: ResolvedSetting<string>, themeIntensity: ResolvedSetting<string>, 
+/**
+ * Desktop assistant panel. Off also stops its socket and watchers.
+ */
+assistantEnabled: ResolvedSetting<boolean>, };

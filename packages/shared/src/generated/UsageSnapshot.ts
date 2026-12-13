@@ -5,7 +5,7 @@ import type { QuotaProvider } from "./QuotaProvider";
 import type { UsageMeter } from "./UsageMeter";
 import type { UsageWindow } from "./UsageWindow";
 
-export type UsageSnapshot = { provider: QuotaProvider,
+export type UsageSnapshot = { provider: QuotaProvider, 
 /**
  * Sorted ascending by `window_seconds` (`None` sorts last).
  */

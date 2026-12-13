@@ -67,6 +67,8 @@ pub struct ResolvedSettings {
     pub menubar_view: ResolvedSetting<String>,
     pub theme_id: ResolvedSetting<String>,
     pub theme_intensity: ResolvedSetting<String>,
+    /// Desktop assistant panel. Off also stops its socket and watchers.
+    pub assistant_enabled: ResolvedSetting<bool>,
 }
 
 impl ResolvedSettings {
@@ -88,6 +90,7 @@ pub struct AppSettingsFile {
     pub quota: Option<QuotaSettings>,
     pub menubar: Option<MenubarSettings>,
     pub theme: Option<ThemeSettings>,
+    pub assistant: Option<AssistantSettings>,
 }
 
 fn schema_version() -> u32 {
@@ -134,6 +137,14 @@ pub struct MenubarSettings {
 pub struct ThemeSettings {
     pub id: Option<String>,
     pub intensity: Option<String>,
+}
+
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[cfg_attr(feature = "ts", ts(optional_fields))]
+#[derive(Debug, Default, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AssistantSettings {
+    pub enabled: Option<bool>,
 }
 
 pub fn settings_path() -> Result<PathBuf, ApiError> {
@@ -201,6 +212,12 @@ fn merge(file: &mut AppSettingsFile, patch: &SettingsPatch) {
         }
         if pt.intensity.is_some() {
             theme.intensity = pt.intensity.clone();
+        }
+    }
+    if let Some(pa) = &patch.assistant {
+        let assistant = file.assistant.get_or_insert_with(AssistantSettings::default);
+        if pa.enabled.is_some() {
+            assistant.enabled = pa.enabled;
         }
     }
 }
@@ -360,6 +377,12 @@ pub fn resolve_with(file: &AppSettingsFile, env: &dyn Fn(&str) -> Option<String>
     let theme = file.theme.clone().unwrap_or_default();
     let theme_id = pick_string(env, "OHMYC_THEME", theme.id, "phosphor");
     let theme_intensity = pick_string(env, "OHMYC_THEME_INTENSITY", theme.intensity, "expressive");
+    let assistant_enabled = pick_bool(
+        env,
+        "OHMYC_ASSISTANT_ENABLED",
+        file.assistant.as_ref().and_then(|a| a.enabled),
+        false,
+    );
     ResolvedSettings {
         quota_enabled,
         quota_poll_secs,
@@ -368,6 +391,7 @@ pub fn resolve_with(file: &AppSettingsFile, env: &dyn Fn(&str) -> Option<String>
         menubar_view,
         theme_id,
         theme_intensity,
+        assistant_enabled,
     }
 }
 
@@ -411,6 +435,24 @@ mod tests {
             SettingSource::Default
         ));
         assert!(matches!(r.theme_id.source, SettingSource::Default));
+    }
+
+    #[test]
+    fn assistant_is_off_by_default_and_follows_file_then_env() {
+        assert!(
+            !resolve_with(&AppSettingsFile::default(), &no_env)
+                .assistant_enabled
+                .value
+        );
+        let file = AppSettingsFile {
+            assistant: Some(AssistantSettings { enabled: Some(true) }),
+            ..AppSettingsFile::default()
+        };
+        assert!(resolve_with(&file, &no_env).assistant_enabled.value);
+        let env = |name: &str| (name == "OHMYC_ASSISTANT_ENABLED").then(|| "0".to_string());
+        let r = resolve_with(&file, &env);
+        assert!(!r.assistant_enabled.value);
+        assert!(matches!(r.assistant_enabled.source, SettingSource::Env));
     }
 
     #[test]
