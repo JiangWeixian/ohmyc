@@ -17,3 +17,6 @@ pub mod timeline;
 pub mod watcher;
 
 pub use error::ApiError;
+
+#[cfg(test)]
+static OHMYC_HOME_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
