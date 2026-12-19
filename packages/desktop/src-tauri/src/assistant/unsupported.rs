@@ -8,7 +8,7 @@ use tauri::AppHandle;
 use super::{AssistantLayout, AssistantSurface};
 
 #[derive(Default)]
-pub struct AssistantRuntime;
+pub struct AssistantRuntime {}
 
 pub fn apply_enabled(_app: &AppHandle, _enabled: bool) {}
 

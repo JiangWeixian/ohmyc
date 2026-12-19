@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::time::Duration;
@@ -20,14 +20,22 @@ struct AgentViewRow {
     pid: Option<u32>,
     session_id: Option<String>,
     name: Option<String>,
+    name_source: Option<String>,
     cwd: Option<String>,
     status: Option<String>,
     tmux: Option<String>,
 }
 
+impl AgentViewRow {
+    fn is_direct(&self) -> bool {
+        self.tmux.as_deref().is_none_or(str::is_empty)
+    }
+}
+
 pub(super) struct OpenSession {
     key: SessionKey,
     title: Option<String>,
+    instance_name: Option<String>,
     cwd: Option<String>,
     busy: bool,
     locator: SessionLocator,
@@ -61,6 +69,9 @@ impl ClaudePresence {
                     occurred_at_ms: now,
                 },
             );
+            if let Some(name) = session.instance_name {
+                changed |= store.set_client_fallback_title(client_id, name);
+            }
             changed |= store.set_client_busy(client_id, session.busy);
         }
         changed
@@ -79,7 +90,7 @@ pub(super) fn binary() -> Option<PathBuf> {
     paths.into_iter().find(|path| path.is_file())
 }
 
-pub(super) async fn read_open_sessions(program: &Path) -> Option<HashMap<u32, OpenSession>> {
+async fn query_sessions(program: &Path) -> Option<HashMap<u32, OpenSession>> {
     let mut command = Command::new(program);
     command
         .args(["agents", "--json"])
@@ -95,18 +106,31 @@ pub(super) async fn read_open_sessions(program: &Path) -> Option<HashMap<u32, Op
     if !output.status.success() {
         return None;
     }
-    let mut sessions = parse_open_sessions(&output.stdout)?;
-    let direct = tauri::async_runtime::spawn_blocking(move || {
-        let mut counts = HashMap::new();
-        for session in sessions.values() {
-            *counts.entry(session.key.session_id.as_str()).or_insert(0usize) += 1;
-        }
-        let pids = sessions.iter().filter_map(|(&pid, session)| {
-            let pid = i32::try_from(pid).ok()?;
-            (counts.get(session.key.session_id.as_str()) == Some(&1)
-                && matches_direct_session(pid, &session.key.session_id))
-            .then_some(pid)
-        });
+    parse_open_sessions(&output.stdout)
+}
+
+fn unique_clients(sessions: &HashMap<u32, OpenSession>) -> impl Iterator<Item = (i32, &str)> {
+    let mut counts = HashMap::new();
+    for session in sessions.values() {
+        *counts.entry(session.key.session_id.as_str()).or_insert(0usize) += 1;
+    }
+    sessions.iter().filter_map(move |(&pid, session)| {
+        let id = session.key.session_id.as_str();
+        (counts.get(id) == Some(&1)).then_some((i32::try_from(pid).ok()?, id))
+    })
+}
+
+/// Called from the blocking jump worker, including after a permission prompt.
+pub(super) fn direct_pid(session_id: &str) -> Option<i32> {
+    let sessions = tauri::async_runtime::block_on(query_sessions(&binary()?))?;
+    let (pid, _) = unique_clients(&sessions).find(|(_, id)| *id == session_id)?;
+    matches_direct_session(pid, session_id).then_some(pid)
+}
+
+pub(super) async fn read_open_sessions(program: &Path) -> Option<HashMap<u32, OpenSession>> {
+    let mut sessions = query_sessions(program).await?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let pids = enrich_sessions(&mut sessions, interactive_row);
         for (pid, locator) in ghostty::bindings(pids) {
             if let Some(session) = sessions.get_mut(&(pid as u32)) {
                 session.locator = locator;
@@ -115,8 +139,28 @@ pub(super) async fn read_open_sessions(program: &Path) -> Option<HashMap<u32, Op
         sessions
     })
     .await
-    .ok()?;
-    Some(direct)
+    .ok()
+}
+
+// The agents list supplies instance names. Only a matching registry row
+// can identify an explicit rename. Reuse that read for direct terminal lookup.
+fn enrich_sessions(
+    sessions: &mut HashMap<u32, OpenSession>,
+    read: impl Fn(i32, &str) -> Option<AgentViewRow>,
+) -> HashSet<i32> {
+    let mut direct: HashSet<_> = unique_clients(sessions).map(|(pid, _)| pid).collect();
+    for (&pid, session) in sessions {
+        let Ok(pid) = i32::try_from(pid) else { continue };
+        let row = read(pid, &session.key.session_id);
+        if !row.as_ref().is_some_and(AgentViewRow::is_direct) {
+            direct.remove(&pid);
+        }
+        session.title = row
+            .filter(|row| row.name_source.as_deref() == Some("user"))
+            .and_then(|row| row.name)
+            .filter(|name| !name.trim().is_empty());
+    }
+    direct
 }
 
 fn interactive_row(pid: i32, session_id: &str) -> Option<AgentViewRow> {
@@ -133,7 +177,7 @@ fn interactive_row(pid: i32, session_id: &str) -> Option<AgentViewRow> {
 }
 
 pub(super) fn matches_direct_session(pid: i32, session_id: &str) -> bool {
-    interactive_row(pid, session_id).is_some_and(|row| row.tmux.as_deref().is_none_or(str::is_empty))
+    interactive_row(pid, session_id).is_some_and(|row| row.is_direct())
 }
 
 pub(super) fn matches_pane(
@@ -181,7 +225,8 @@ fn parse_open_sessions(output: &[u8]) -> Option<HashMap<u32, OpenSession>> {
                             agent: AssistantAgentId::Claude,
                             session_id,
                         },
-                        title: row.name,
+                        title: None,
+                        instance_name: row.name,
                         cwd: row.cwd,
                         busy: row.status.as_deref() == Some("busy"),
                         locator: SessionLocator::Attached,
@@ -207,6 +252,93 @@ mod tests {
             .into_iter()
             .map(|session| session.session_id)
             .collect()
+    }
+
+    fn discovery(pid: u32) -> HashMap<u32, OpenSession> {
+        parse_open_sessions(
+            format!(r#"[{{"pid":{pid},"kind":"interactive","sessionId":"one","name":"demo-1"}}]"#).as_bytes(),
+        )
+        .unwrap()
+    }
+
+    fn timeline_title() -> HostEvent {
+        HostEvent::MetadataUpdated {
+            event_id: "rename".into(),
+            key: SessionKey {
+                agent: AssistantAgentId::Claude,
+                session_id: "one".into(),
+            },
+            title: Some("Manual C".into()),
+            cwd: None,
+            project: None,
+            occurred_at_ms: 2,
+        }
+    }
+
+    fn title(store: &AssistantStore) -> String {
+        store
+            .snapshot()
+            .agents
+            .into_iter()
+            .flat_map(|a| a.sessions)
+            .next()
+            .unwrap()
+            .title
+    }
+
+    #[test]
+    fn discovery_keeps_a_timeline_title_across_polls_and_pid_changes() {
+        let mut presence = ClaudePresence::default();
+        let mut store = AssistantStore::new();
+        presence.update(&mut store, discovery(11), 1);
+        assert_eq!(title(&store), "demo-1");
+        store.apply(timeline_title());
+        assert_eq!(title(&store), "Manual C");
+        presence.update(&mut store, discovery(11), 3);
+        assert_eq!(title(&store), "Manual C");
+        presence.update(&mut store, discovery(12), 4);
+        assert_eq!(title(&store), "Manual C");
+    }
+
+    #[test]
+    fn discovery_keeps_a_title_received_before_the_first_poll() {
+        let mut presence = ClaudePresence::default();
+        let mut store = AssistantStore::new();
+        store.apply(timeline_title());
+        presence.update(&mut store, discovery(11), 3);
+        assert_eq!(title(&store), "Manual C");
+    }
+
+    #[test]
+    fn only_a_verified_user_name_can_rename_an_existing_session() {
+        let mut presence = ClaudePresence::default();
+        let mut store = AssistantStore::new();
+        store.apply(timeline_title());
+        for (now, row, expected) in [
+            (3, r#"{"name":"demo-1","nameSource":"derived"}"#, "Manual C"),
+            (4, r#"{"name":"  ","nameSource":"user"}"#, "Manual C"),
+            (5, r#"{"name":"Manual D","nameSource":"user"}"#, "Manual D"),
+            (6, r#"{"name":"demo-1","nameSource":"derived"}"#, "Manual D"),
+        ] {
+            let mut sessions = discovery(11);
+            enrich_sessions(&mut sessions, |_, _| Some(serde_json::from_str(row).unwrap()));
+            presence.update(&mut store, sessions, now);
+            assert_eq!(title(&store), expected);
+        }
+    }
+
+    #[test]
+    fn only_unique_session_ids_can_be_resolved_even_with_matching_titles_and_paths() {
+        let sessions = parse_open_sessions(
+            br#"[
+            {"pid":11,"kind":"interactive","sessionId":"one","name":"Same","cwd":"/work"},
+            {"pid":12,"kind":"interactive","sessionId":"two","name":"Same","cwd":"/work"},
+            {"pid":13,"kind":"interactive","sessionId":"one","name":"Same","cwd":"/work"},
+            {"pid":14,"kind":"background","sessionId":"two"}
+        ]"#,
+        )
+        .unwrap();
+        assert_eq!(unique_clients(&sessions).collect::<Vec<_>>(), [(12, "two")]);
     }
 
     #[test]

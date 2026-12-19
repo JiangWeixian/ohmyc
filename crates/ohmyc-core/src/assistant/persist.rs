@@ -2,6 +2,7 @@
 //! receipts and where the user left the panel. A missing or corrupt file
 //! loads as empty.
 
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -46,12 +47,14 @@ pub fn save_at(path: &Path, state: &PersistedState) -> Result<(), ApiError> {
     state.viewed.truncate(MAX_RECEIPTS);
     let raw = serde_json::to_string_pretty(&state)
         .map_err(|e| ApiError::Internal(format!("serialize assistant state: {e}")))?;
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent).map_err(|e| ApiError::Io(format!("create {}: {e}", parent.display())))?;
-    }
-    let tmp = path.with_extension("json.tmp");
-    std::fs::write(&tmp, raw).map_err(|e| ApiError::Io(format!("write {}: {e}", tmp.display())))?;
-    std::fs::rename(&tmp, path).map_err(|e| ApiError::Io(format!("rename to {}: {e}", path.display())))?;
+    let parent = path.parent().unwrap_or_else(|| Path::new("."));
+    std::fs::create_dir_all(parent).map_err(|e| ApiError::Io(format!("create {}: {e}", parent.display())))?;
+    let mut tmp = tempfile::NamedTempFile::new_in(parent)
+        .map_err(|e| ApiError::Io(format!("create temp file in {}: {e}", parent.display())))?;
+    tmp.write_all(raw.as_bytes())
+        .map_err(|e| ApiError::Io(format!("write {}: {e}", tmp.path().display())))?;
+    tmp.persist(path)
+        .map_err(|e| ApiError::Io(format!("rename to {}: {e}", path.display())))?;
     Ok(())
 }
 
@@ -84,7 +87,33 @@ mod tests {
         };
         save_at(&path, &state).unwrap();
         assert_eq!(load_at(&path), state);
-        assert!(!path.with_extension("json.tmp").exists());
+        assert_eq!(dir.path().read_dir().unwrap().count(), 1);
+    }
+
+    #[test]
+    fn concurrent_saves_replace_the_whole_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("assistant-state.json");
+        let start = std::sync::Barrier::new(8);
+        std::thread::scope(|scope| {
+            for i in 0..8 {
+                let path = &path;
+                let start = &start;
+                scope.spawn(move || {
+                    let state = PersistedState {
+                        viewed: vec![receipt(i)],
+                        anchor: Some(PanelAnchor { x: i as f64, y: 0.0 }),
+                    };
+                    start.wait();
+                    for _ in 0..10 {
+                        save_at(path, &state).unwrap();
+                        let loaded = load_at(path);
+                        assert_eq!(loaded.viewed, [receipt(loaded.anchor.unwrap().x as i64)]);
+                    }
+                });
+            }
+        });
+        assert_eq!(dir.path().read_dir().unwrap().count(), 1);
     }
 
     #[test]

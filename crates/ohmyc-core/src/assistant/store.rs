@@ -16,10 +16,10 @@ use super::types::{
 const SEEN_EVENTS_PER_SESSION: usize = 128;
 /// Turns remembered per session so a clicked turn id resolves to its order.
 const TURNS_PER_SESSION: usize = 16;
-/// Metadata held for sessions that have not started a turn yet.
-const MAX_PENDING_META: usize = 256;
+/// Early metadata and close reports held before a session appears.
+const MAX_PENDING_SESSIONS: usize = 256;
 const MAX_TOMBSTONES: usize = 1024;
-/// Rows shown per agent.
+/// Idle rows shown per agent, in addition to all active and unread sessions.
 pub const MAX_SESSIONS_PER_AGENT: usize = 50;
 /// How long a hook-reported session stays open after its last activity.
 pub const REPORT_IDLE_TTL_MS: i64 = 2 * 60 * 60 * 1000;
@@ -52,34 +52,61 @@ struct TurnState {
     phase: TurnPhase,
 }
 
-#[derive(Debug, Clone)]
-struct PendingApproval {
-    source_id: String,
-    occurred_at_ms: i64,
+/// Request ids are local to the source and session.
+type ApprovalId = (String, String); // (source_id, request_id)
+
+#[derive(Debug, Clone, Default)]
+struct MetadataField {
+    value: String,
+    // An explicit metadata update wins a tie with incidental host metadata.
+    version: Option<(i64, bool)>,
+}
+
+impl MetadataField {
+    fn update(&mut self, value: Option<String>, version: (i64, bool)) -> bool {
+        let Some(value) = value.filter(|v| !v.trim().is_empty()) else {
+            return false;
+        };
+        if self.version.is_some_and(|prev| prev > version) {
+            return false;
+        }
+        self.version = Some(version);
+        if self.value == value {
+            return false;
+        }
+        self.value = value;
+        true
+    }
 }
 
 #[derive(Debug, Clone, Default)]
 struct SessionRecord {
-    pending_approvals: BTreeMap<String, PendingApproval>,
+    pending_approvals: BTreeMap<ApprovalId, i64>,
     turn_orders: VecDeque<TurnOrder>,
     latest_turn: Option<TurnState>,
-    title: String,
-    project: String,
-    cwd: Option<String>,
+    title: MetadataField,
+    project: MetadataField,
+    cwd: MetadataField,
+    closed_at_ms: Option<i64>,
     last_activity_at_ms: i64,
-    seen_events: VecDeque<String>,
+    seen_events: VecDeque<(Option<String>, String)>,
 }
 
 impl SessionRecord {
     /// Returns false when this event id was already applied.
-    fn remember_event(&mut self, event_id: &str) -> bool {
-        if self.seen_events.iter().any(|seen| seen == event_id) {
+    fn remember_event(&mut self, source: Option<&str>, event_id: &str) -> bool {
+        if self
+            .seen_events
+            .iter()
+            .any(|(owner, seen)| owner.as_deref() == source && seen == event_id)
+        {
             return false;
         }
         if self.seen_events.len() == SEEN_EVENTS_PER_SESSION {
             self.seen_events.pop_front();
         }
-        self.seen_events.push_back(event_id.to_string());
+        self.seen_events
+            .push_back((source.map(str::to_owned), event_id.to_string()));
         true
     }
 
@@ -97,30 +124,27 @@ impl SessionRecord {
         self.last_activity_at_ms = self.last_activity_at_ms.max(at_ms);
     }
 
-    fn set_meta(&mut self, title: Option<String>, project: Option<String>, cwd: Option<String>) {
-        if let Some(title) = title.filter(|t| !t.is_empty()) {
-            self.title = title;
-        }
-        if let Some(project) = project.filter(|p| !p.is_empty()) {
-            self.project = project;
-        }
-        if cwd.is_some() {
-            self.cwd = cwd;
+    fn set_meta(
+        &mut self,
+        title: Option<String>,
+        project: Option<String>,
+        cwd: Option<String>,
+        version: (i64, bool),
+    ) -> bool {
+        let mut changed = self.title.update(title, version);
+        changed |= self.project.update(project, version);
+        changed |= self.cwd.update(cwd, version);
+        changed
+    }
+
+    fn close_report(&mut self, at_ms: i64) {
+        self.closed_at_ms = Some(at_ms);
+        if let Some(turn) = &mut self.latest_turn {
+            if matches!(turn.phase, TurnPhase::Running(None)) && turn.occurred_at_ms <= at_ms {
+                turn.phase = TurnPhase::Disconnected;
+            }
         }
     }
-}
-
-#[derive(Debug, Clone, Default)]
-struct PendingMeta {
-    title: Option<String>,
-    project: Option<String>,
-    cwd: Option<String>,
-}
-
-#[derive(Debug, Clone)]
-struct Tombstone {
-    source_id: String,
-    at_ms: i64,
 }
 
 /// Proof that the user saw a session up to one turn. Persisted.
@@ -152,11 +176,12 @@ struct ClientBinding {
 #[derive(Debug, Default)]
 pub struct AssistantStore {
     sessions: HashMap<SessionKey, SessionRecord>,
-    pending_meta: HashMap<SessionKey, PendingMeta>,
-    pending_meta_order: VecDeque<SessionKey>,
+    pending: HashMap<SessionKey, SessionRecord>,
+    pending_order: VecDeque<SessionKey>,
     connection_sources: HashMap<u64, (AssistantAgentId, String)>,
     source_last_sync_at_ms: HashMap<(AssistantAgentId, String), i64>,
-    tombstones: HashMap<(AssistantAgentId, String), Tombstone>,
+    /// Recently closed request IDs outlive their source's sync watermark.
+    tombstones: HashMap<(SessionKey, ApprovalId), i64>,
     viewed: HashMap<SessionKey, ViewedReceipt>,
     /// Newest binding time seen per tmux pane, kept even after the pane
     /// moves on, so a replayed older binding cannot take the pane back.
@@ -164,7 +189,7 @@ pub struct AssistantStore {
     clients: HashMap<u64, ClientBinding>,
     /// Sessions a hook-based host reported open. Unlike `clients`, nothing
     /// disconnects to end these; `expire_reports` does.
-    reported: HashSet<SessionKey>,
+    reported: HashMap<SessionKey, i64>,
 }
 
 impl AssistantStore {
@@ -179,8 +204,7 @@ impl AssistantStore {
                 continue;
             }
             let record = self.create_session(&row.key);
-            record.title = row.title;
-            record.project = row.project;
+            record.set_meta(Some(row.title), Some(row.project), None, (row.ended_at_ms, false));
             record.last_activity_at_ms = row.ended_at_ms;
         }
     }
@@ -210,6 +234,21 @@ impl AssistantStore {
         self.clients.remove(&connection).is_some()
     }
 
+    /// Apply a discovery label only after binding has merged any pending metadata.
+    pub fn set_client_fallback_title(&mut self, connection: u64, title: String) -> bool {
+        let Some(binding) = self.clients.get(&connection) else {
+            return false;
+        };
+        let Some(record) = self.sessions.get_mut(&binding.key) else {
+            return false;
+        };
+        if !record.title.value.trim().is_empty() || title.trim().is_empty() {
+            return false;
+        }
+        record.title.value = title;
+        true
+    }
+
     pub fn set_client_busy(&mut self, connection: u64, busy: bool) -> bool {
         let Some(binding) = self.clients.get_mut(&connection) else {
             return false;
@@ -222,15 +261,15 @@ impl AssistantStore {
     pub fn expire_reports(&mut self, now_ms: i64) -> bool {
         let sessions = &mut self.sessions;
         let before = self.reported.len();
-        self.reported.retain(|key| {
+        self.reported.retain(|key, _| {
             let Some(record) = sessions.get_mut(key) else {
                 return false;
             };
             let running = record
                 .latest_turn
-                .as_mut()
-                .filter(|turn| matches!(turn.phase, TurnPhase::Running(_)));
-            let limit = if running.is_some() {
+                .as_ref()
+                .is_some_and(|turn| matches!(turn.phase, TurnPhase::Running(_)));
+            let limit = if running {
                 REPORT_RUNNING_TTL_MS
             } else {
                 REPORT_IDLE_TTL_MS
@@ -238,9 +277,7 @@ impl AssistantStore {
             if now_ms - record.last_activity_at_ms <= limit {
                 return true;
             }
-            if let Some(turn) = running {
-                turn.phase = TurnPhase::Disconnected;
-            }
+            record.close_report(record.last_activity_at_ms);
             false
         });
         self.reported.len() != before
@@ -250,7 +287,7 @@ impl AssistantStore {
     /// `codex://threads/<id>` opens. Only sessions the host has reported
     /// live get one; history alone is not a jump target.
     fn codex_thread(&self, key: &SessionKey) -> Option<SessionLocator> {
-        let live = self.reported.contains(key)
+        let live = self.reported.contains_key(key)
             || self
                 .sessions
                 .get(key)
@@ -290,15 +327,16 @@ impl AssistantStore {
 
     /// Clear pending approvals and running turns owned by a disconnected host.
     pub fn expire_source(&mut self, agent: AssistantAgentId, source_id: &str) -> bool {
+        // Ingest expires only the last connection after its reconnect grace.
+        // A fresh connection starts with a snapshot. Keep resolution tombstones.
+        self.source_last_sync_at_ms.remove(&(agent, source_id.to_owned()));
         let mut changed = false;
         for (key, record) in &mut self.sessions {
             if key.agent != agent {
                 continue;
             }
             let before = record.pending_approvals.len();
-            record
-                .pending_approvals
-                .retain(|_, pending| pending.source_id != source_id);
+            record.pending_approvals.retain(|(owner, _), _| owner != source_id);
             changed |= record.pending_approvals.len() != before;
             if let Some(turn) = &mut record.latest_turn {
                 if matches!(&turn.phase, TurnPhase::Running(Some(owner)) if owner == source_id) {
@@ -376,23 +414,18 @@ impl AssistantStore {
                     .source_last_sync_at_ms
                     .get(&(key.agent, source_id.clone()))
                     .copied();
+                let id = (source_id, request_id);
                 if watermark.is_some_and(|at| occurred_at_ms <= at)
-                    || self.tombstones.contains_key(&(key.agent, request_id.clone()))
+                    || self.tombstones.contains_key(&(key.clone(), id.clone()))
                 {
                     return false;
                 }
                 let record = self.session_mut(&key);
-                if !record.remember_event(&event_id) {
+                if !record.remember_event(Some(&id.0), &event_id) {
                     return false;
                 }
                 record.touch(occurred_at_ms);
-                record.pending_approvals.insert(
-                    request_id,
-                    PendingApproval {
-                        source_id,
-                        occurred_at_ms,
-                    },
-                );
+                record.pending_approvals.insert(id, occurred_at_ms);
                 true
             }
             HostEvent::ApprovalResolved {
@@ -404,12 +437,16 @@ impl AssistantStore {
             } => {
                 // Recorded even when the request is unknown: a replayed
                 // request arriving after its own resolution must stay dead.
-                self.add_tombstone(key.agent, request_id.clone(), source_id, occurred_at_ms);
+                let id = (source_id, request_id);
+                self.add_tombstone(key.clone(), id.clone(), occurred_at_ms);
                 let Some(record) = self.sessions.get_mut(&key) else {
                     return false;
                 };
+                if record.pending_approvals.remove(&id).is_none() {
+                    return false;
+                }
                 record.touch(occurred_at_ms);
-                record.pending_approvals.remove(&request_id).is_some()
+                true
             }
             HostEvent::SyncPendingApprovals {
                 agent,
@@ -436,39 +473,40 @@ impl AssistantStore {
                 occurred_at_ms,
                 ..
             } => {
+                // A close wins a tie. Keep its timestamp even if the first
+                // thing we hear about this session is that it ended.
+                if self.reported.get(&key).is_some_and(|at| *at > occurred_at_ms)
+                    || self.closed_at_or_after(&key, occurred_at_ms)
+                {
+                    return false;
+                }
                 if !open {
-                    return self.reported.remove(&key);
+                    let record = self.session_or_pending_mut(&key);
+                    if record
+                        .latest_turn
+                        .as_ref()
+                        .is_some_and(|turn| turn.occurred_at_ms > occurred_at_ms)
+                    {
+                        return false;
+                    }
+                    record.close_report(occurred_at_ms);
+                    return self.reported.remove(&key).is_some();
                 }
                 let record = self.session_mut(&key);
-                record.set_meta(title, None, cwd);
+                let changed = record.set_meta(title, None, cwd, (occurred_at_ms, false));
                 record.touch(occurred_at_ms);
-                self.reported.insert(key);
-                true
+                self.reported.insert(key, occurred_at_ms) != Some(occurred_at_ms) || changed
             }
             HostEvent::MetadataUpdated {
                 key,
                 title,
                 cwd,
                 project,
+                occurred_at_ms,
                 ..
-            } => {
-                match self.sessions.get_mut(&key) {
-                    Some(record) => record.set_meta(title, project, cwd),
-                    None => {
-                        let meta = self.pending_meta_mut(&key);
-                        if title.is_some() {
-                            meta.title = title;
-                        }
-                        if project.is_some() {
-                            meta.project = project;
-                        }
-                        if cwd.is_some() {
-                            meta.cwd = cwd;
-                        }
-                    }
-                }
-                true
-            }
+            } => self
+                .session_or_pending_mut(&key)
+                .set_meta(title, project, cwd, (occurred_at_ms, true)),
         }
     }
 
@@ -481,8 +519,11 @@ impl AssistantStore {
         (title, project, cwd): (Option<String>, Option<String>, Option<String>),
         occurred_at_ms: i64,
     ) -> bool {
+        if matches!(phase, TurnPhase::Running(None)) && self.closed_at_or_after(key, occurred_at_ms) {
+            return false;
+        }
         let record = self.session_mut(key);
-        if !record.remember_event(event_id) {
+        if !record.remember_event(None, event_id) {
             return false;
         }
         let accept = match &record.latest_turn {
@@ -497,7 +538,7 @@ impl AssistantStore {
         };
         if accept {
             record.touch(occurred_at_ms);
-            record.set_meta(title, project, cwd);
+            record.set_meta(title, project, cwd, (occurred_at_ms, false));
             record.remember_turn(&order);
             record.latest_turn = Some(TurnState {
                 order,
@@ -527,39 +568,38 @@ impl AssistantStore {
             return false;
         }
         self.source_last_sync_at_ms.insert(source, snapshot_started_at_ms);
-        let watermark = snapshot_started_at_ms;
 
-        let active_ids: HashSet<&str> = active_requests.iter().map(|r| r.request_id.as_str()).collect();
+        let active_ids: HashSet<_> = active_requests.iter().map(|r| (&r.key, &r.request_id)).collect();
+        let mut cleared = Vec::new();
         for (key, record) in &mut self.sessions {
             if key.agent != agent {
                 continue;
             }
             // Only this server's requests that predate the snapshot are
             // judged by it; anything newer arrived live and is kept.
-            record.pending_approvals.retain(|request_id, pending| {
-                pending.source_id != source_id
-                    || pending.occurred_at_ms > snapshot_started_at_ms
-                    || active_ids.contains(request_id.as_str())
+            record.pending_approvals.retain(|id, occurred_at_ms| {
+                let keep =
+                    id.0 != source_id || *occurred_at_ms > snapshot_started_at_ms || active_ids.contains(&(key, &id.1));
+                if !keep {
+                    cleared.push((key.clone(), id.clone()));
+                }
+                keep
             });
         }
+        // Claude can close a request with an empty snapshot instead of a
+        // resolution. A socket timeout alone never confirms a closure.
+        for (key, id) in cleared {
+            self.add_tombstone(key, id, snapshot_started_at_ms);
+        }
         for request in active_requests {
-            if request.key.agent != agent || self.tombstones.contains_key(&(agent, request.request_id.clone())) {
+            let id = (source_id.clone(), request.request_id);
+            if request.key.agent != agent || self.tombstones.contains_key(&(request.key.clone(), id.clone())) {
                 continue;
             }
             let record = self.session_mut(&request.key);
             record.touch(request.occurred_at_ms);
-            record
-                .pending_approvals
-                .entry(request.request_id)
-                .or_insert(PendingApproval {
-                    source_id: source_id.clone(),
-                    occurred_at_ms: request.occurred_at_ms,
-                });
+            record.pending_approvals.entry(id).or_insert(request.occurred_at_ms);
         }
-        // The watermark now rejects every older request from this server, so
-        // its older tombstones have nothing left to guard.
-        self.tombstones
-            .retain(|(a, _), stone| *a != agent || stone.source_id != source_id || stone.at_ms > watermark);
         true
     }
 
@@ -606,11 +646,7 @@ impl AssistantStore {
             });
         }
         let record = self.session_mut(&key);
-        let metadata_changed = title
-            .as_ref()
-            .is_some_and(|title| !title.is_empty() && title != &record.title)
-            || cwd.as_ref().is_some_and(|cwd| Some(cwd) != record.cwd.as_ref());
-        record.set_meta(title, None, cwd);
+        let metadata_changed = record.set_meta(title, None, cwd, (occurred_at_ms, false));
         if opened {
             record.touch(occurred_at_ms);
         }
@@ -626,32 +662,45 @@ impl AssistantStore {
         opened || target_changed || metadata_changed
     }
 
-    fn add_tombstone(&mut self, agent: AssistantAgentId, request_id: String, source_id: String, at_ms: i64) {
-        if self.tombstones.len() >= MAX_TOMBSTONES {
+    fn add_tombstone(&mut self, key: SessionKey, id: ApprovalId, at_ms: i64) {
+        self.tombstones
+            .entry((key, id))
+            .and_modify(|previous| *previous = (*previous).max(at_ms))
+            .or_insert(at_ms);
+        if self.tombstones.len() > MAX_TOMBSTONES {
             if let Some(oldest) = self
                 .tombstones
                 .iter()
-                .min_by_key(|(_, stone)| stone.at_ms)
+                .min_by_key(|(_, at)| *at)
                 .map(|(key, _)| key.clone())
             {
                 self.tombstones.remove(&oldest);
             }
         }
-        self.tombstones
-            .insert((agent, request_id), Tombstone { source_id, at_ms });
     }
 
-    fn pending_meta_mut(&mut self, key: &SessionKey) -> &mut PendingMeta {
-        if !self.pending_meta.contains_key(key) {
-            while self.pending_meta.len() >= MAX_PENDING_META {
-                let Some(oldest) = self.pending_meta_order.pop_front() else {
+    fn closed_at_or_after(&self, key: &SessionKey, at_ms: i64) -> bool {
+        self.sessions
+            .get(key)
+            .or_else(|| self.pending.get(key))
+            .and_then(|record| record.closed_at_ms)
+            .is_some_and(|closed| closed >= at_ms)
+    }
+
+    fn session_or_pending_mut(&mut self, key: &SessionKey) -> &mut SessionRecord {
+        if let Some(record) = self.sessions.get_mut(key) {
+            return record;
+        }
+        if !self.pending.contains_key(key) {
+            while self.pending.len() >= MAX_PENDING_SESSIONS {
+                let Some(oldest) = self.pending_order.pop_front() else {
                     break;
                 };
-                self.pending_meta.remove(&oldest);
+                self.pending.remove(&oldest);
             }
-            self.pending_meta_order.push_back(key.clone());
+            self.pending_order.push_back(key.clone());
         }
-        self.pending_meta.entry(key.clone()).or_default()
+        self.pending.entry(key.clone()).or_default()
     }
 
     fn session_mut(&mut self, key: &SessionKey) -> &mut SessionRecord {
@@ -662,12 +711,11 @@ impl AssistantStore {
     }
 
     fn create_session(&mut self, key: &SessionKey) -> &mut SessionRecord {
-        let mut record = SessionRecord::default();
-        if let Some(meta) = self.pending_meta.remove(key) {
-            self.pending_meta_order.retain(|k| k != key);
-            record.set_meta(meta.title, meta.project, meta.cwd);
+        let record = self.pending.remove(key);
+        if record.is_some() {
+            self.pending_order.retain(|k| k != key);
         }
-        self.sessions.entry(key.clone()).or_insert(record)
+        self.sessions.entry(key.clone()).or_insert(record.unwrap_or_default())
     }
 
     fn status<'a>(
@@ -712,7 +760,7 @@ impl AssistantStore {
             .clients
             .values()
             .map(|binding| &binding.key)
-            .chain(&self.reported)
+            .chain(self.reported.keys())
             .collect();
         let jumpable: HashSet<&SessionKey> = self
             .clients
@@ -752,8 +800,8 @@ impl AssistantStore {
                         Some(AssistantSession {
                             agent: key.agent,
                             session_id: key.session_id.clone(),
-                            title: record.title.clone(),
-                            project: project_label(&record.project, record.cwd.as_deref()),
+                            title: record.title.value.clone(),
+                            project: project_label(&record.project.value, &record.cwd.value),
                             status,
                             last_activity_at_ms: unread.map_or(record.last_activity_at_ms, |turn| turn.occurred_at_ms),
                             unread_turn_id: unread.map(|turn| turn.order.turn_id.clone()),
@@ -774,7 +822,8 @@ impl AssistantStore {
                         .then(a.session_id.cmp(&b.session_id))
                 });
                 let pending_sessions = sessions.iter().filter(|s| s.pending_approvals > 0).count() as u32;
-                sessions.truncate(MAX_SESSIONS_PER_AGENT);
+                let active = sessions.partition_point(|s| s.status != AssistantStatus::Recent);
+                sessions.truncate(active + MAX_SESSIONS_PER_AGENT);
                 AssistantAgent {
                     agent: spec.id,
                     display_name: spec.display_name.to_string(),
@@ -789,8 +838,8 @@ impl AssistantStore {
     }
 }
 
-fn project_label(project: &str, cwd: Option<&str>) -> String {
-    let source = if project.is_empty() { cwd.unwrap_or("") } else { project };
+fn project_label(project: &str, cwd: &str) -> String {
+    let source = if project.is_empty() { cwd } else { project };
     source
         .trim_end_matches('/')
         .rsplit('/')
@@ -1047,6 +1096,93 @@ mod tests {
 
     fn codex_row(store: &AssistantStore) -> Option<AssistantSession> {
         store.snapshot().agents[0].sessions.first().cloned()
+    }
+
+    #[test]
+    fn hook_reports_follow_host_time_even_when_the_close_arrives_first() {
+        let mut store = AssistantStore::new();
+        store.apply(codex_reported(false, 200));
+        assert!(!store.apply(codex_reported(true, 100)));
+        assert!(!store.apply(codex_reported(true, 200)));
+        assert!(codex_row(&store).is_none());
+
+        assert!(store.apply(codex_reported(true, 300)));
+        assert!(!store.apply(codex_reported(false, 250)));
+        assert_eq!(codex_row(&store).unwrap().status, AssistantStatus::Recent);
+        assert!(store.apply(codex_reported(false, 300)));
+        assert!(!store.apply(codex_reported(true, 300)));
+        assert!(codex_row(&store).is_none());
+    }
+
+    #[test]
+    fn reopening_a_hook_session_does_not_resume_its_old_turn_or_lose_a_late_reply() {
+        let mut store = AssistantStore::new();
+        store.apply(codex_reported(true, 100));
+        store.apply(codex_turn(100, false));
+        store.apply(codex_reported(false, 200));
+        store.apply(codex_reported(true, 300));
+        assert_eq!(codex_row(&store).unwrap().status, AssistantStatus::Recent);
+        store.apply(codex_turn(190, true));
+        store.apply(codex_reported(false, 400));
+        assert_eq!(codex_row(&store).unwrap().unread_turn_id.as_deref(), Some("t1"));
+        store.mark_viewed(&codex_key(), "t1", 500);
+        assert!(codex_row(&store).is_none());
+    }
+
+    #[test]
+    fn a_delayed_start_cannot_revive_a_closed_turn() {
+        let mut store = AssistantStore::new();
+        store.apply(codex_reported(false, 200));
+        store.apply(codex_reported(true, 300));
+        store.apply(codex_turn(100, false));
+        assert_eq!(codex_row(&store).unwrap().status, AssistantStatus::Recent);
+    }
+
+    #[test]
+    fn partial_metadata_is_ordered_per_field_before_and_after_opening() {
+        let rename = |at, name: &str| HostEvent::MetadataUpdated {
+            event_id: format!("rename-{at}"),
+            key: codex_key(),
+            title: Some(name.into()),
+            project: None,
+            cwd: None,
+            occurred_at_ms: at,
+        };
+        let mut store = AssistantStore::new();
+        store.apply(rename(300, "Pending"));
+        store.apply(rename(200, "Old"));
+        store.apply(codex_reported(true, 100));
+        let row = codex_row(&store).unwrap();
+        assert_eq!((row.title.as_str(), row.project.as_str()), ("Pending", "app"));
+        store.apply(rename(500, "Renamed"));
+        store.apply(codex_reported(true, 100));
+        store.apply(codex_reported(true, 400));
+        store.apply(rename(450, "Older"));
+        let row = codex_row(&store).unwrap();
+        assert_eq!(row.title, "Renamed");
+        assert_eq!(row.last_activity_at_ms, 400);
+        store.apply(codex_reported(true, 500));
+        assert_eq!(codex_row(&store).unwrap().title, "Renamed");
+        store.apply(codex_reported(true, 600));
+        assert_eq!(codex_row(&store).unwrap().title, "Codex thread");
+    }
+
+    #[test]
+    fn untitled_presence_does_not_block_a_delayed_title_from_replacing_a_fallback() {
+        let mut store = AssistantStore::new();
+        store.apply_from_client(1, bound_at("s1", "%1", 200));
+        assert!(store.set_client_fallback_title(1, "Fallback".into()));
+        store.apply_from_client(1, bound_at("s1", "%1", 300));
+        store.apply(HostEvent::MetadataUpdated {
+            event_id: "rename".into(),
+            key: key("s1"),
+            title: Some("Named".into()),
+            cwd: None,
+            project: None,
+            occurred_at_ms: 100,
+        });
+        assert!(!store.set_client_fallback_title(1, "Fallback".into()));
+        assert_eq!(row(&store, "s1").title, "Named");
     }
 
     #[test]
@@ -1335,6 +1471,59 @@ mod tests {
     }
 
     #[test]
+    fn only_idle_rows_are_capped() {
+        let mut store = AssistantStore::new();
+        for i in 0..50 {
+            store.apply(finished(&format!("unread-{i}"), i, "t"));
+        }
+        store.apply(bound("busy", "%1"));
+        store.apply(started("busy", 1, "t"));
+        assert_eq!(row(&store, "busy").status, AssistantStatus::Working);
+        store.apply(finished("extra", 51, "t"));
+        for i in 1..=51 {
+            store.apply(requested(&format!("pending-{i}"), SRC, "r", i));
+            store.apply_from_client(i as u64, bound_at(&format!("idle-{i}"), &format!("%{i}0"), i));
+        }
+        let snapshot = opencode(&store);
+        let count = |status| snapshot.sessions.iter().filter(|s| s.status == status).count();
+        assert_eq!(snapshot.pending_sessions, 51);
+        assert_eq!(count(AssistantStatus::NeedsApproval), 51);
+        assert_eq!(count(AssistantStatus::Replied), 51);
+        assert_eq!(count(AssistantStatus::Working), 1);
+        assert_eq!(count(AssistantStatus::Recent), 50);
+        assert_eq!(snapshot.sessions.last().unwrap().session_id, "idle-2");
+    }
+
+    #[test]
+    fn resolutions_and_replays_are_scoped_to_the_requesting_session_and_server() {
+        let mut store = AssistantStore::new();
+        store.apply(requested("s1", SRC, "r", 10));
+        assert!(store.apply(requested("s1", "server-b", "r", 10)));
+        assert_eq!(row(&store, "s1").pending_approvals, 2);
+        assert!(store.apply(resolved("s1", SRC, "r", 20)));
+        assert_eq!(row(&store, "s1").pending_approvals, 1);
+        assert!(!store.apply(resolved("s1", SRC, "r", 21)));
+        assert!(!store.apply(requested("s1", SRC, "r", 11)));
+        assert!(store.apply(requested("s2", SRC, "r", 10)));
+        assert!(store.apply(requested("s3", "server-b", "r", 10)));
+        assert_eq!(opencode(&store).pending_sessions, 3);
+    }
+
+    #[test]
+    fn a_snapshot_matches_request_ids_within_one_server_and_session() {
+        let mut store = AssistantStore::new();
+        store.apply(sync(SRC, &[("s1", "r", 10), ("s2", "r", 10)], 20));
+        store.apply(sync(SRC, &[("s2", "r", 10)], 30));
+        assert_eq!(opencode(&store).pending_sessions, 1);
+        store.apply(sync("server-b", &[("s1", "r", 10), ("s2", "r", 10)], 40));
+        assert_eq!(row(&store, "s1").pending_approvals, 1);
+        assert_eq!(row(&store, "s2").pending_approvals, 2);
+        store.expire_source(AssistantAgentId::Opencode, "server-b");
+        assert_eq!(row(&store, "s2").pending_approvals, 1);
+        assert_eq!(opencode(&store).pending_sessions, 1);
+    }
+
+    #[test]
     fn resolved_request_replayed_later_stays_dead() {
         let mut store = AssistantStore::new();
         store.apply(started("s1", 1, "t"));
@@ -1363,11 +1552,11 @@ mod tests {
         assert!(!store.apply(requested("s9", SRC, "r-stale", 90)));
         assert!(opencode(&store).sessions.iter().all(|s| s.session_id != "s9"));
 
-        // Still rejected after the tombstone for r1 has been pruned by a
-        // later sync: the watermark alone holds the line.
+        // A later sync must not let an old request through after expiry.
         store.apply(resolved("s1", SRC, "r1", 120));
         store.apply(sync(SRC, &[], 200));
-        assert!(store.tombstones.is_empty());
+        store.disconnect_client(0);
+        store.expire_source(AssistantAgentId::Opencode, SRC);
         assert!(!store.apply(requested("s1", SRC, "r1", 40)));
         assert_eq!(opencode(&store).pending_sessions, 0);
     }
@@ -1401,6 +1590,90 @@ mod tests {
         assert!(store.expire_source(AssistantAgentId::Opencode, "server-a"));
         assert_eq!(opencode(&store).pending_sessions, 1);
         assert!(!store.expire_source(AssistantAgentId::Opencode, "server-a"));
+    }
+
+    #[test]
+    fn closed_request_replay_protection_is_bounded_across_expired_sources() {
+        let mut store = AssistantStore::new();
+        let agent = AssistantAgentId::Opencode;
+        for i in 0..=MAX_TOMBSTONES {
+            let source = format!("source-{i}");
+            let request = format!("request-{i}");
+            store.apply(sync(&source, &[("s1", &request, i as i64)], i as i64));
+            store.apply(resolved("s1", &source, &request, i as i64 + 1));
+            store.disconnect_client(0);
+            store.expire_source(agent, &source);
+        }
+        assert!(store.source_last_sync_at_ms.is_empty());
+        assert_eq!(store.tombstones.len(), MAX_TOMBSTONES);
+        assert!(!store
+            .tombstones
+            .contains_key(&(key("s1"), ("source-0".into(), "request-0".into()))));
+    }
+
+    #[test]
+    fn a_reconnecting_source_restores_pending_but_not_snapshot_cleared_requests() {
+        let mut store = AssistantStore::new();
+        let agent = AssistantAgentId::Opencode;
+        let pending = &[("s1", "cleared", 10), ("s1", "waiting", 11)];
+        store.apply_from_client(1, sync(SRC, pending, 20));
+        store.apply_from_client(1, sync(SRC, &[("s1", "waiting", 11)], 30));
+        store.disconnect_client(1);
+        assert!(store.expire_source(agent, SRC));
+        assert!(opencode(&store).sessions.is_empty());
+
+        store.apply_from_client(2, sync(SRC, &[("s1", "cleared", 10)], 15));
+        assert!(opencode(&store).sessions.is_empty());
+        store.apply_from_client(2, sync(SRC, &[("s1", "waiting", 11)], 40));
+        assert_eq!(row(&store, "s1").pending_approvals, 1);
+        assert!(store.sessions[&key("s1")]
+            .pending_approvals
+            .contains_key(&(SRC.into(), "waiting".into())));
+    }
+
+    #[test]
+    fn claude_approval_sources_release_their_watermarks_only_after_expiry() {
+        let mut store = AssistantStore::new();
+        let agent = AssistantAgentId::Claude;
+        let key = SessionKey {
+            agent,
+            session_id: "s1".into(),
+        };
+        let source = "claude:s1:tool-1";
+        let snapshot = |at| HostEvent::SyncPendingApprovals {
+            agent,
+            source_id: source.into(),
+            snapshot_started_at_ms: at,
+            active_requests: vec![PendingApprovalSnapshot {
+                key: key.clone(),
+                request_id: "tool-1".into(),
+                summary: String::new(),
+                subagent_session_id: None,
+                occurred_at_ms: 10,
+            }],
+        };
+        store.apply_from_client(1, snapshot(20));
+        store.disconnect_client(1);
+        // A reconnect inside the grace period still rejects a stale snapshot.
+        assert!(!store.apply_from_client(2, snapshot(15)));
+        assert!(store.apply_from_client(2, snapshot(30)));
+        assert!(store.apply_from_client(
+            2,
+            HostEvent::ApprovalResolved {
+                event_id: "resolved".into(),
+                key: key.clone(),
+                source_id: source.into(),
+                request_id: "tool-1".into(),
+                outcome: ApprovalOutcome::Approved,
+                occurred_at_ms: 40,
+            }
+        ));
+        store.disconnect_client(2);
+        assert!(!store.expire_source(agent, source), "no visible change");
+        assert!(store.source_last_sync_at_ms.is_empty());
+        // An already resolved tool must not be resurrected by a replay.
+        store.apply_from_client(3, snapshot(30));
+        assert!(store.sessions[&key].pending_approvals.is_empty());
     }
 
     #[test]
@@ -1514,7 +1787,7 @@ mod tests {
     #[test]
     fn pending_metadata_evicts_only_the_oldest_entry() {
         let mut store = AssistantStore::new();
-        for i in 0..=MAX_PENDING_META {
+        for i in 0..=MAX_PENDING_SESSIONS {
             let id = format!("idle-{i}");
             store.apply(HostEvent::MetadataUpdated {
                 event_id: id.clone(),
@@ -1525,6 +1798,8 @@ mod tests {
                 occurred_at_ms: i as i64,
             });
         }
+        // A known-open report must not evict another pending session.
+        store.apply(codex_reported(true, 100));
         store.apply_from_client(1, bound("idle-0", "%1"));
         store.apply_from_client(2, bound("idle-1", "%2"));
         assert!(row(&store, "idle-0").title.is_empty());

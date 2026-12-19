@@ -42,6 +42,7 @@ struct Running {
     ingest: Mutex<Option<IngestHandle>>,
     claude_presence: Mutex<Option<tauri::async_runtime::JoinHandle<()>>>,
     state_path: Option<PathBuf>,
+    persist_lock: Mutex<()>,
     jump_gate: JumpGate,
 }
 
@@ -74,8 +75,12 @@ impl Running {
 
     fn persist(&self) {
         let Some(path) = &self.state_path else { return };
+        // Serialize snapshot and write together so a delayed window move
+        // cannot overwrite a newer viewed receipt with an older snapshot.
+        let _guard = self.persist_lock.lock().unwrap();
+        let viewed = self.store.lock().unwrap().viewed_receipts();
         let state = PersistedState {
-            viewed: self.store.lock().unwrap().viewed_receipts(),
+            viewed,
             anchor: Some(self.frame().anchor()),
         };
         if let Err(e) = persist::save_at(path, &state) {
@@ -162,6 +167,7 @@ fn start(app: &AppHandle) -> Option<Arc<Running>> {
         ingest: Mutex::new(None),
         claude_presence: Mutex::new(None),
         state_path,
+        persist_lock: Mutex::new(()),
         jump_gate: JumpGate::default(),
     });
 
@@ -459,10 +465,25 @@ pub fn open_session(app: &AppHandle, key: &SessionKey, expected_turn_id: Option<
 }
 
 fn jump(app: &AppHandle, running: &Arc<Running>, key: &SessionKey, expected_turn_id: Option<&str>) -> JumpOutcome {
-    let Some(locator) = running.store.lock().unwrap().locator(key) else {
-        return JumpOutcome::Unavailable {
-            reason: "No active session attached".to_string(),
-        };
+    // A first click may wait for macOS consent. Keep the store available to the watchers.
+    let stored = running.store.lock().unwrap().locator(key);
+    let on_demand = stored.is_none();
+    let locator = match stored {
+        Some(locator) => locator,
+        None if key.agent == AssistantAgentId::Claude => {
+            match claude_presence::direct_pid(&key.session_id)
+                .ok_or("No unique active Claude session")
+                .and_then(ghostty::binding_on_click)
+            {
+                Ok(locator) => locator,
+                Err(reason) => return JumpOutcome::Unavailable { reason: reason.into() },
+            }
+        }
+        None => {
+            return JumpOutcome::Unavailable {
+                reason: "No active session attached".into(),
+            }
+        }
     };
     let outcome = match &locator {
         SessionLocator::TmuxPane {
@@ -532,8 +553,15 @@ fn jump(app: &AppHandle, running: &Arc<Running>, key: &SessionKey, expected_turn
             },
         },
         SessionLocator::GhosttyTerminal { client_pid, .. } if key.agent == AssistantAgentId::Claude => {
+            if on_demand && claude_presence::direct_pid(&key.session_id) != Some(*client_pid) {
+                return JumpOutcome::Unconfirmed {
+                    reason: "The Claude session changed while waiting for access".into(),
+                };
+            }
             ghostty::jump(&locator, || {
-                running.store.lock().unwrap().locator(key).as_ref() == Some(&locator)
+                let current = running.store.lock().unwrap().locator(key);
+                // The silent watcher may not have caught up with a new grant yet.
+                (current.as_ref() == Some(&locator) || (on_demand && current.is_none()))
                     && claude_presence::matches_direct_session(*client_pid, &key.session_id)
             })
         }

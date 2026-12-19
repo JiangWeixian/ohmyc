@@ -119,6 +119,11 @@ export function AssistantPanel({ keyDisplay = 'off' }: { keyDisplay?: KeyMode })
     }
   }
 
+  function focusTrigger() {
+    const trigger = preview ? 'button[data-working]' : 'button[aria-expanded="true"]'
+    rootRef.current?.querySelector<HTMLButtonElement>(trigger)?.focus()
+  }
+
   function collapse() {
     if (agent) {
       show('rail')
@@ -128,8 +133,7 @@ export function AssistantPanel({ keyDisplay = 'off' }: { keyDisplay?: KeyMode })
     if (preview || view === 'unread') {
       dismissPreview()
     }
-    const trigger = preview ? 'button[data-working]' : 'button[aria-expanded="true"]'
-    rootRef.current?.querySelector<HTMLButtonElement>(trigger)?.focus()
+    focusTrigger()
     show('home')
   }
 
@@ -285,6 +289,7 @@ export function AssistantPanel({ keyDisplay = 'off' }: { keyDisplay?: KeyMode })
           working={view === 'working'}
           preview={preview}
           onExpand={() => show('unread')}
+          onEmptyFocus={focusTrigger}
           {...actions}
         />
       )}

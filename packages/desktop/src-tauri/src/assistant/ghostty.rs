@@ -31,7 +31,12 @@ struct Inventory {
 impl Inventory {
     fn read() -> Option<Self> {
         let host_pid = macos::ghostty_with_terminal_tty()?;
+        macos::check_ghostty_access(host_pid, false).ok()?;
         let report = macos::ghostty_terminals()?;
+        Self::with_processes(host_pid, &report)
+    }
+
+    fn with_processes(host_pid: i32, report: &str) -> Option<Self> {
         let output = Command::new("/bin/ps")
             .args(["-axo", "pid=,ppid=,pgid=,tpgid=,tty="])
             .output()
@@ -39,7 +44,7 @@ impl Inventory {
         if !output.status.success() {
             return None;
         }
-        Some(Self::parse(host_pid, &String::from_utf8(output.stdout).ok()?, &report))
+        Some(Self::parse(host_pid, &String::from_utf8(output.stdout).ok()?, report))
     }
 
     fn parse(host_pid: i32, processes: &str, surfaces: &str) -> Self {
@@ -100,11 +105,14 @@ impl Inventory {
         false
     }
 
-    fn locate(&self, client_pid: i32) -> Option<SessionLocator> {
+    fn foreground_client(&self, client_pid: i32) -> Option<&Process> {
         let process = self.processes.get(&client_pid)?;
-        if process.foreground <= 0 || process.group != process.foreground || !self.owns(client_pid) {
-            return None;
-        }
+        (process.foreground > 0 && process.group == process.foreground && process.tty != "??" && self.owns(client_pid))
+            .then_some(process)
+    }
+
+    fn locate(&self, client_pid: i32) -> Option<SessionLocator> {
+        let process = self.foreground_client(client_pid)?;
         let mut matches = self.surfaces.iter().filter(|surface| surface.tty == process.tty);
         let surface = matches.next()?;
         if matches.next().is_some() || surface.foreground != process.foreground {
@@ -118,6 +126,37 @@ impl Inventory {
             terminal_id: surface.terminal_id.clone(),
         })
     }
+
+    fn resolve_click(
+        &self,
+        client_pid: i32,
+        authorize: impl FnOnce(i32) -> Result<(), &'static str>,
+        refresh: impl FnOnce() -> Option<Self>,
+    ) -> Result<SessionLocator, &'static str> {
+        let before = self
+            .foreground_client(client_pid)
+            .ok_or("No active Claude session in Ghostty")?;
+        authorize(self.host_pid)?;
+        let current = refresh().ok_or("Could not read Ghostty terminals")?;
+        if current.host_pid != self.host_pid
+            || current
+                .foreground_client(client_pid)
+                .is_none_or(|p| p.tty != before.tty || p.group != before.group)
+        {
+            return Err("The Claude session changed while waiting for access");
+        }
+        current.locate(client_pid).ok_or("No verified Ghostty terminal")
+    }
+}
+
+pub(super) fn binding_on_click(client_pid: i32) -> Result<SessionLocator, &'static str> {
+    let host_pid = macos::ghostty_with_terminal_tty().ok_or("Open Claude directly in Ghostty 1.4 or later")?;
+    let before = Inventory::with_processes(host_pid, "").ok_or("Could not check the Claude process")?;
+    before.resolve_click(
+        client_pid,
+        |pid| macos::check_ghostty_access(pid, true),
+        Inventory::read,
+    )
 }
 
 pub(super) fn bindings(clients: impl IntoIterator<Item = i32>) -> HashMap<i32, SessionLocator> {
@@ -186,6 +225,33 @@ mod tests {
 
     const PROCESSES: &str = "42 10 42 42 ttys014\n43 11 43 43 ttys015\n        10 1 10 0 ??\n11 10 11 0 ??\n        44 10 44 42 ttys014\n45 1 45 45 ttys014";
     const SURFACES: &str = "window\tleft\nwindow\tleft\t/dev/ttys014\t42\nwindow\tright\t/dev/ttys015\t43";
+
+    #[test]
+    fn a_click_can_bind_the_second_client_after_granting_access() {
+        let before = Inventory::parse(10, PROCESSES, "");
+        let refreshed = || Some(Inventory::parse(10, PROCESSES, SURFACES));
+        assert!(before.locate(43).is_none());
+        let target = before.resolve_click(43, |_| Ok(()), refreshed).unwrap();
+        assert!(matches!(
+            target,
+            SessionLocator::GhosttyTerminal { client_pid: 43, terminal_id, .. } if terminal_id == "right"
+        ));
+        for pid in [44, 45, 99] {
+            assert!(before
+                .resolve_click(pid, |_| panic!("unrelated or inactive client"), refreshed)
+                .is_err());
+        }
+        let denied = before.resolve_click(43, |_| Err("denied"), || panic!("read without permission"));
+        assert_eq!(denied, Err("denied"));
+    }
+
+    #[test]
+    fn a_click_rejects_a_client_that_moved_during_the_prompt() {
+        let before = Inventory::parse(10, PROCESSES, "");
+        let moved = Inventory::parse(10, "43 10 43 43 ttys016", "\nwindow\tother\t/dev/ttys016\t43");
+        assert!(moved.locate(43).is_some());
+        assert!(before.resolve_click(43, |_| Ok(()), || Some(moved)).is_err());
+    }
 
     #[test]
     fn binds_each_foreground_client_to_its_own_surface_in_a_shared_window() {

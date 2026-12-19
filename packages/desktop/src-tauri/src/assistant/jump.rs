@@ -76,20 +76,23 @@ impl<R: Runner> Tmux<'_, R> {
         self.runner.run(self.program, &full)
     }
 
-    fn clients(&self) -> Vec<Client> {
-        self.run(&["list-clients", "-F", FORMAT_CLIENTS])
-            .unwrap_or_default()
-            .lines()
-            .filter_map(|line| {
-                let mut parts = line.split('\t');
-                Some(Client {
-                    name: parts.next()?.to_string(),
-                    tty: parts.next()?.to_string(),
-                    pid: parts.next()?.parse().ok(),
-                    focused: parts.next()?.split(',').any(|flag| flag == "focused"),
-                })
+    fn clients(&self, session: Option<&str>) -> Vec<Client> {
+        match session {
+            Some(id) => self.run(&["list-clients", "-t", id, "-F", FORMAT_CLIENTS]),
+            None => self.run(&["list-clients", "-F", FORMAT_CLIENTS]),
+        }
+        .unwrap_or_default()
+        .lines()
+        .filter_map(|line| {
+            let mut parts = line.split('\t');
+            Some(Client {
+                name: parts.next()?.to_string(),
+                tty: parts.next()?.to_string(),
+                pid: parts.next()?.parse().ok(),
+                focused: parts.next()?.split(',').any(|flag| flag == "focused"),
             })
-            .collect()
+        })
+        .collect()
     }
 }
 
@@ -124,15 +127,16 @@ pub fn jump_to_tmux_pane<R: Runner, D: Desktop>(
         parts.next().unwrap_or_default(),
     );
 
-    let clients = tmux.clients();
+    // Without the original TTY, only a client already attached to this session is eligible.
+    let clients = tmux.clients(target.client_tty.is_none().then_some(session_id));
     let client = match (clients.as_slice(), target.client_tty) {
         ([], _) => return unavailable("The tmux session is detached"),
-        (all, Some(tty)) if all.iter().any(|c| c.tty == tty) => all.iter().find(|c| c.tty == tty).cloned(),
-        ([only], _) => Some(only.clone()),
-        _ => None,
-    };
-    let Some(client) = client else {
-        return unconfirmed("Several tmux clients are attached and none matches this session");
+        (all, Some(tty)) => match all.iter().find(|c| c.tty == tty) {
+            Some(client) => client,
+            None => return unconfirmed("The original tmux client is no longer attached"),
+        },
+        ([only], None) => only,
+        _ => return unconfirmed("Several tmux clients are attached and none matches this session"),
     };
 
     let switched = tmux
@@ -162,7 +166,10 @@ pub fn jump_to_tmux_pane<R: Runner, D: Desktop>(
     for _ in 0..10 {
         frontmost = desktop.frontmost_pid() == Some(host_pid);
         if !focused {
-            focused = tmux.clients().iter().any(|c| c.name == client.name && c.focused);
+            focused = tmux
+                .clients(Some(session_id))
+                .iter()
+                .any(|c| c.name == client.name && c.focused);
         }
         if frontmost && focused {
             break;
@@ -240,6 +247,7 @@ mod tests {
 
     struct Fake {
         clients: RefCell<Vec<&'static str>>,
+        attached_session: &'static str,
         landed: &'static str,
         pane_exists: bool,
         calls: RefCell<Vec<String>>,
@@ -253,6 +261,7 @@ mod tests {
         fn new(clients: &[&'static str]) -> Self {
             Self {
                 clients: RefCell::new(clients.to_vec()),
+                attached_session: "$1",
                 landed: TRIPLE,
                 pane_exists: true,
                 calls: RefCell::new(Vec::new()),
@@ -278,6 +287,7 @@ mod tests {
             match args.as_slice() {
                 ["display-message", "-p", "-t", ..] => self.pane_exists.then(|| format!("{TRIPLE}\n")),
                 ["display-message", "-c", ..] => Some(format!("{}\n", self.landed)),
+                ["list-clients", "-t", session, ..] if *session != self.attached_session => Some(String::new()),
                 ["list-clients", ..] => Some(self.clients.borrow().join("\n")),
                 ["show-options", "-gqv", "focus-events"] => Some(format!("{}\n", self.focus_events)),
                 _ => Some(String::new()),
@@ -371,6 +381,23 @@ mod tests {
             !fake.calls.borrow().iter().any(|c| c.contains("switch-client")),
             "nothing is switched when the client is ambiguous"
         );
+    }
+
+    #[test]
+    fn a_missing_original_tty_never_switches_the_remaining_client() {
+        let fake = Fake::new(&["b\t/dev/ttys002\t501\tfocused"]);
+        let outcome = jump(&fake, &target(Some("/dev/ttys001")));
+        assert!(!fake.calls.borrow().iter().any(|c| c.contains("switch-client")));
+        assert!(matches!(outcome, JumpOutcome::Unconfirmed { .. }));
+    }
+
+    #[test]
+    fn without_a_tty_a_client_attached_elsewhere_is_not_a_candidate() {
+        let mut fake = Fake::new(&["b\t/dev/ttys002\t501\tfocused"]);
+        fake.attached_session = "$2";
+        let outcome = jump(&fake, &target(None));
+        assert!(!fake.calls.borrow().iter().any(|c| c.contains("switch-client")));
+        assert!(matches!(outcome, JumpOutcome::Unavailable { .. }));
     }
 
     #[test]

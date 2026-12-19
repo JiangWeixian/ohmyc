@@ -367,9 +367,30 @@ mod tests {
         assert!(
             matches!(&events[1], HostEvent::TurnStarted { turn_order, .. } if turn_order.host_started_at_ms == 1_797_071_548_417)
         );
-        assert!(matches!(&events[3], HostEvent::TurnFinished { .. }));
+        assert!(matches!(
+            &events[3],
+            HostEvent::TurnFinished {
+                outcome: TurnOutcome::Replied,
+                reply_preview: None,
+                ..
+            }
+        ));
         assert!(matches!(&events[4], HostEvent::SessionReported { open: false, .. }));
         assert_eq!(events.len(), 5);
+    }
+
+    /// Timeline's Codex Stop hook can also send a preview on the same v1 wire.
+    #[test]
+    fn parses_codex_stop_with_reply_preview() {
+        let event = parse_frame(include_str!("fixtures/codex-stop-preview.ndjson")).unwrap();
+        assert!(matches!(
+            event,
+            HostEvent::TurnFinished {
+                outcome: TurnOutcome::Replied,
+                reply_preview: Some(preview),
+                ..
+            } if preview == "Tests passed. All checks green."
+        ));
     }
 
     #[test]

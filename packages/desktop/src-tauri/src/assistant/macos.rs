@@ -220,7 +220,14 @@ pub unsafe fn set_frame_and_key(webview: &PlatformWebview, frame: Frame) {
         panel.setFrame_display(rect, true);
         sync_mouse();
     }
-    set_key(ns_window, frame.layout.expanded);
+    if let Some(key) = layout_key_change(ACCEPTS_KEY.load(Ordering::SeqCst), frame) {
+        set_key(ns_window, key);
+    }
+}
+
+// The panel may have lost focus while expanded. A passive resize must not take it back.
+fn layout_key_change(was_expanded: bool, frame: Frame) -> Option<bool> {
+    (was_expanded != frame.layout.expanded).then_some(frame.layout.expanded)
 }
 
 /// Take or give back keyboard focus. Expanded, the panel is key so arrow
@@ -267,7 +274,8 @@ pub fn frontmost_pid() -> Option<i32> {
         .map(|app| app.processIdentifier())
 }
 
-#[repr(C)]
+// AEDataModel.h packs AEDesc on two-byte boundaries.
+#[repr(C, packed(2))]
 struct AppleEventAddress {
     descriptor_type: u32,
     data_handle: *mut c_void,
@@ -285,7 +293,7 @@ unsafe extern "C" {
     ) -> i32;
 }
 
-fn can_automate(pid: i32) -> bool {
+pub fn check_ghostty_access(pid: i32, ask: bool) -> Result<(), &'static str> {
     let mut address = AppleEventAddress {
         descriptor_type: 0,
         data_handle: std::ptr::null_mut(),
@@ -299,12 +307,16 @@ fn can_automate(pid: i32) -> bool {
             &mut address,
         ) != 0
         {
-            return false;
+            return Err("Could not check Ghostty automation access");
         }
         let wildcard = u32::from_be_bytes(*b"****");
-        let permitted = AEDeterminePermissionToAutomateTarget(&address, wildcard, wildcard, 0) == 0;
+        let status = AEDeterminePermissionToAutomateTarget(&address, wildcard, wildcard, u8::from(ask));
         AEDisposeDesc(&mut address);
-        permitted
+        match status {
+            0 => Ok(()),
+            -1743 | -1744 => Err("Allow OhMyC to control Ghostty in System Settings → Privacy & Security → Automation"),
+            _ => Err("Could not check Ghostty automation access"),
+        }
     }
 }
 
@@ -317,31 +329,32 @@ pub fn ghostty_with_terminal_tty() -> Option<i32> {
     let pid = app.processIdentifier();
     let bundle = std::path::PathBuf::from(app.bundleURL()?.path()?.to_string());
     let dictionary = std::fs::read_to_string(bundle.join("Contents/Resources/Ghostty.sdef")).ok()?;
-    (pid > 0 && dictionary.contains("code=\"Gtty\"") && dictionary.contains("code=\"Gpid\"") && can_automate(pid))
-        .then_some(pid)
+    (pid > 0 && dictionary.contains("code=\"Gtty\"") && dictionary.contains("code=\"Gpid\"")).then_some(pid)
 }
 
-pub fn ghostty_terminals() -> Option<String> {
-    let script = r#"with timeout of 2 seconds
+// Ghostty defines a "tab" class. Use an explicit "\t" in both scripts.
+const GHOSTTY_TERMINALS_SCRIPT: &str = r#"with timeout of 2 seconds
     tell application id "com.mitchellh.ghostty"
         set results to {linefeed}
         try
             set selectedTerminal to focused terminal of selected tab of front window
-            set results to {(id of front window) & tab & (id of selectedTerminal) & linefeed}
+            set results to {(id of front window) & "\t" & (id of selectedTerminal) & linefeed}
         end try
         repeat with w in windows
             set windowID to id of w
             repeat with t in tabs of w
                 repeat with term in terminals of t
-                    set end of results to windowID & tab & (id of term) & tab & («class Gtty» of term) & tab & («class Gpid» of term as text) & linefeed
+                    set end of results to windowID & "\t" & (id of term) & "\t" & («class Gtty» of term) & "\t" & («class Gpid» of term as text) & linefeed
                 end repeat
             end repeat
         end repeat
         return results as text
     end tell
 end timeout"#;
+
+pub fn ghostty_terminals() -> Option<String> {
     let output = std::process::Command::new("/usr/bin/osascript")
-        .args(["-e", script])
+        .args(["-e", GHOSTTY_TERMINALS_SCRIPT])
         .output()
         .ok()?;
     output
@@ -355,10 +368,8 @@ fn applescript_quote(raw: &str) -> String {
     format!("\"{escaped}\"")
 }
 
-/// Focus a specific Ghostty window and terminal split via AppleScript,
-/// returning true only when Ghostty reports both in its front window.
-pub fn focus_ghostty_terminal(window_id: &str, terminal_id: &str) -> bool {
-    let script = format!(
+fn ghostty_focus_script(window_id: &str, terminal_id: &str) -> String {
+    format!(
         r#"tell application id "com.mitchellh.ghostty"
     set targetWindow to first window whose id is {win}
     set found to missing value
@@ -373,11 +384,17 @@ pub fn focus_ghostty_terminal(window_id: &str, terminal_id: &str) -> bool {
     end repeat
     if found is missing value then error "terminal not found"
     focus found
-    return (id of front window) & tab & (id of focused terminal of selected tab of front window)
+    return (id of front window) & "\t" & (id of focused terminal of selected tab of front window)
 end tell"#,
         win = applescript_quote(window_id),
         term = applescript_quote(terminal_id),
-    );
+    )
+}
+
+/// Focus a specific Ghostty window and terminal split via AppleScript,
+/// returning true only when Ghostty reports both in its front window.
+pub fn focus_ghostty_terminal(window_id: &str, terminal_id: &str) -> bool {
+    let script = ghostty_focus_script(window_id, terminal_id);
     let Ok(output) = std::process::Command::new("/usr/bin/osascript")
         .args(["-e", &script])
         .output()
@@ -395,6 +412,38 @@ end tell"#,
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn resizing_an_expanded_list_does_not_reclaim_keyboard_focus() {
+        use super::super::geometry::{default_anchor, frame_for, WorkArea};
+        use super::super::AssistantSurface::{List, Mini};
+
+        let work = WorkArea {
+            x: 0.0,
+            y: 0.0,
+            width: 1440.0,
+            height: 900.0,
+        };
+        let layout = |surface, rows| frame_for(default_anchor(work), surface, rows, work);
+        assert_eq!(layout_key_change(false, layout(List, 6)), Some(true));
+        assert_eq!(layout_key_change(true, layout(List, 7)), None);
+        assert_eq!(layout_key_change(true, layout(Mini, 0)), Some(false));
+        assert_eq!(layout_key_change(false, layout(Mini, 0)), None);
+    }
+
+    #[test]
+    fn ghostty_reports_use_explicit_tabs_for_each_column_boundary() {
+        let separators = |script: &str| script.matches(r#" & "\t" & "#).count();
+        assert_eq!(separators(GHOSTTY_TERMINALS_SCRIPT), 4);
+        assert_eq!(separators(&ghostty_focus_script("w", "right")), 1);
+    }
+
+    #[test]
+    fn apple_event_address_matches_macos_sdk() {
+        assert_eq!(std::mem::size_of::<AppleEventAddress>(), 12);
+        assert_eq!(std::mem::align_of::<AppleEventAddress>(), 2);
+        assert_eq!(std::mem::offset_of!(AppleEventAddress, data_handle), 4);
+    }
 
     #[test]
     fn assistant_panel_class_preserves_tao_focusable_ivar() {

@@ -18,6 +18,7 @@ interface SessionCardsProps extends SessionActions {
   working: boolean
   preview: boolean
   onExpand: () => void
+  onEmptyFocus: () => void
 }
 
 function fadeEdges(list: HTMLElement) {
@@ -28,8 +29,9 @@ function fadeEdges(list: HTMLElement) {
   list.style.maskImage = above > 1 || below > 1 ? `linear-gradient(${top}, ${bottom})` : 'none'
 }
 
-export function SessionCards({ sessions, agents, working, preview, onExpand, notice, nowMs, onOpen, onMarkViewed }: SessionCardsProps) {
+export function SessionCards({ sessions, agents, working, preview, onExpand, onEmptyFocus, notice, nowMs, onOpen, onMarkViewed }: SessionCardsProps) {
   const listRef = useRef<HTMLElement>(null)
+  const focusedIndexRef = useRef<number | null>(null)
   const stacked = preview && sessions.length > 1
   const visible = preview ? sessions.slice(0, 1) : sessions
 
@@ -38,6 +40,20 @@ export function SessionCards({ sessions, agents, working, preview, onExpand, not
       listRef.current?.querySelector('button')?.focus()
     }
   }, [preview])
+
+  useLayoutEffect(() => {
+    const index = focusedIndexRef.current
+    focusedIndexRef.current = null
+    if (index === null || document.activeElement !== document.body) {
+      return
+    }
+    const rows = listRef.current!.querySelectorAll<HTMLButtonElement>('button[data-session]')
+    if (rows.length > 0) {
+      rows[Math.min(index, rows.length - 1)]!.focus()
+    } else {
+      onEmptyFocus()
+    }
+  })
 
   useLayoutEffect(() => {
     const element = listRef.current
@@ -82,6 +98,12 @@ export function SessionCards({ sessions, agents, working, preview, onExpand, not
         return (
           <div
             key={`${session.agent}:${session.sessionId}`}
+            ref={row => () => {
+              // Capture focus before React removes the row from the document.
+              if (!preview && row?.contains(document.activeElement)) {
+                focusedIndexRef.current = index
+              }
+            }}
             className="group relative"
             onKeyDown={(event) => {
               if (event.metaKey || event.ctrlKey || event.altKey) {

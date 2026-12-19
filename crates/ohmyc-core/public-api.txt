@@ -130,6 +130,7 @@ pub fn ohmyc_core::assistant::store::AssistantStore::new() -> Self
 pub fn ohmyc_core::assistant::store::AssistantStore::restore_viewed(&mut self, alloc::vec::Vec<ohmyc_core::assistant::store::ViewedReceipt>)
 pub fn ohmyc_core::assistant::store::AssistantStore::seed(&mut self, alloc::vec::Vec<ohmyc_core::assistant::store::SeedRow>)
 pub fn ohmyc_core::assistant::store::AssistantStore::set_client_busy(&mut self, u64, bool) -> bool
+pub fn ohmyc_core::assistant::store::AssistantStore::set_client_fallback_title(&mut self, u64, alloc::string::String) -> bool
 pub fn ohmyc_core::assistant::store::AssistantStore::snapshot(&self) -> ohmyc_core::assistant::types::AssistantSnapshot
 pub fn ohmyc_core::assistant::store::AssistantStore::viewed_receipts(&self) -> alloc::vec::Vec<ohmyc_core::assistant::store::ViewedReceipt>
 impl core::default::Default for ohmyc_core::assistant::store::AssistantStore
@@ -973,6 +974,7 @@ pub fn ohmyc_core::assistant::store::AssistantStore::new() -> Self
 pub fn ohmyc_core::assistant::store::AssistantStore::restore_viewed(&mut self, alloc::vec::Vec<ohmyc_core::assistant::store::ViewedReceipt>)
 pub fn ohmyc_core::assistant::store::AssistantStore::seed(&mut self, alloc::vec::Vec<ohmyc_core::assistant::store::SeedRow>)
 pub fn ohmyc_core::assistant::store::AssistantStore::set_client_busy(&mut self, u64, bool) -> bool
+pub fn ohmyc_core::assistant::store::AssistantStore::set_client_fallback_title(&mut self, u64, alloc::string::String) -> bool
 pub fn ohmyc_core::assistant::store::AssistantStore::snapshot(&self) -> ohmyc_core::assistant::types::AssistantSnapshot
 pub fn ohmyc_core::assistant::store::AssistantStore::viewed_receipts(&self) -> alloc::vec::Vec<ohmyc_core::assistant::store::ViewedReceipt>
 impl core::default::Default for ohmyc_core::assistant::store::AssistantStore

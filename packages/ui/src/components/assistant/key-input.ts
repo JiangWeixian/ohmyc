@@ -35,9 +35,12 @@ function glyph(key: string) {
 }
 
 function isPrivate(target: EventTarget | null) {
-  return target instanceof Element && !!target.closest(
-    'input[type]:not([type="text"], [type="search"], [type=""]), [autocomplete*="password" i], [autocomplete="one-time-code"], [autocomplete^="cc-"], [data-private]',
-  )
+  if (!(target instanceof Element)) {
+    return false
+  }
+  const tokens = target.closest('[autocomplete]')?.getAttribute('autocomplete')?.toLowerCase().split(/\s+/)
+  return !!target.closest('input[type]:not([type="text"], [type="search"], [type=""]), [autocomplete*="password" i], [data-private]')
+    || !!tokens?.some(token => token === 'one-time-code' || token.startsWith('cc-'))
 }
 
 // Listen only while the user has enabled feedback. Returning null clears

@@ -73,7 +73,15 @@ describe('Mini key display', () => {
   it('skips private fields and stops observing when disabled', () => {
     const send = vi.fn()
     const stop = listenForKeys(send)
-    const { container } = render(<><input type="password" /><input autoComplete="one-time-code" /><textarea data-private /></>)
+    const { container } = render(
+      <>
+        <input type="password" />
+        <input autoComplete="one-time-code" />
+        <input autoComplete="section-red one-time-code" />
+        <input autoComplete={'section-blue billing\tCC-number'} />
+        <textarea data-private />
+      </>,
+    )
     for (const field of container.children) {
       fireEvent.keyDown(field, { key: 'a', code: 'KeyA' })
       fireEvent.input(field, { data: 'a', inputType: 'insertText' })

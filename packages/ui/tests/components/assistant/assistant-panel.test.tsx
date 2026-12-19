@@ -277,6 +277,46 @@ describe('AssistantPanel', () => {
     expect(screen.getByText('Refactor provider glyph imports')).toBeVisible()
   })
 
+  it('moves focus to the next unread reply after M and back to the bell when empty', async () => {
+    let snapshot = assistantSnapshot()
+    snapshot.agents = [snapshot.agents[0]!]
+    snapshot.agents[0]!.sessions[1]!.unreadTurnId = 'turn-10'
+    install({ outcome: 'confirmed' }, snapshot)
+    setMockHandler('assistant.snapshot', async () => snapshot)
+    setMockHandler('assistant.mark_viewed', async ({ sessionId, turnId }) => {
+      snapshot = structuredClone(snapshot)
+      const row = snapshot.agents[0]!.sessions.find(s => s.sessionId === sessionId && s.unreadTurnId === turnId)!
+      row.unreadTurnId = null
+      return true
+    })
+    renderWithProviders(<AssistantPanel />)
+    const bell = await control(/Unread replies, 2/)
+    fireEvent.click(bell)
+
+    expect(await control(/Codex.*Tighten/)).toHaveFocus()
+    fireEvent.keyDown(document.activeElement!, { key: 'm' })
+    await control(/Unread replies, 1/)
+    expect(await control(/Codex.*Explain/)).toHaveFocus()
+    fireEvent.keyDown(document.activeElement!, { key: 'M' })
+    await control(/Unread replies, 0/)
+    expect(bell).toHaveFocus()
+  })
+
+  it('leaves focus on Mini when a reply disappears after focus moved away', async () => {
+    const snapshot = assistantSnapshot()
+    install({ outcome: 'confirmed' }, snapshot)
+    const { queryClient } = renderWithProviders(<AssistantPanel />)
+    fireEvent.click(await control(/Unread replies, 4/))
+    expect(await control(/Codex.*Tighten/)).toHaveFocus()
+    const working = await control(/Working sessions, 1/)
+    working.focus()
+    const next = structuredClone(snapshot)
+    next.agents[0]!.sessions[0]!.unreadTurnId = null
+    queryClient.setQueryData(ASSISTANT_QUERY_KEY, next)
+    await control(/Unread replies, 3/)
+    expect(working).toHaveFocus()
+  })
+
   it('keeps Mini mounted and waits for the working list viewport before moving focus', async () => {
     install({ outcome: 'confirmed' })
     renderWithProviders(<AssistantPanel />)
@@ -600,6 +640,56 @@ describe('AssistantPanel', () => {
     await waitFor(() => expect(calls.opened).toEqual([{ sessionId: 'ses_2', expectedTurnId: 'turn-2' }]))
     // A confirmed landing collapses the panel.
     await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
+  })
+
+  it('opens the initially highlighted session after a live reorder in the same project', async () => {
+    const snapshot = assistantSnapshot()
+    const calls = install({ outcome: 'confirmed' }, snapshot)
+    const { queryClient } = renderWithProviders(<AssistantPanel />)
+    fireEvent.click(await agentButton(/^Codex/))
+    const list = await screen.findByRole('listbox')
+    expect(within(list).getByRole('option', { selected: true })).toHaveTextContent('Tighten')
+
+    const next = structuredClone(snapshot)
+    next.agents[0]!.sessions.reverse()
+    queryClient.setQueryData(ASSISTANT_QUERY_KEY, next)
+    await waitFor(() => expect(within(list).getAllByRole('option')[0]).toHaveTextContent('Explain'))
+    fireEvent.keyDown(document.activeElement!, { key: 'Enter' })
+    await waitFor(() => expect(calls.opened).toEqual([{ sessionId: 'cx-1', expectedTurnId: 'turn-9' }]))
+  })
+
+  it('selects a neighbor when a session disappears and follows it across later updates', async () => {
+    const snapshot = assistantSnapshot()
+    const calls = install({ outcome: 'confirmed' }, snapshot)
+    const { queryClient } = renderWithProviders(<AssistantPanel />)
+    fireEvent.click(await agentButton(/^OpenCode/))
+    const list = await screen.findByRole('listbox')
+    fireEvent.keyDown(list, { key: 'ArrowDown' })
+    const next = structuredClone(snapshot)
+    next.agents[1]!.sessions.splice(1, 1)
+    queryClient.setQueryData(ASSISTANT_QUERY_KEY, next)
+    await waitFor(() => expect(within(list).getAllByRole('option')).toHaveLength(5))
+    expect(within(list).getByRole('option', { selected: true })).toHaveTextContent('Bump tauri')
+
+    queryClient.setQueryData(ASSISTANT_QUERY_KEY, snapshot)
+    await waitFor(() => expect(within(list).getAllByRole('option')).toHaveLength(6))
+    fireEvent.keyDown(document.activeElement!, { key: 'Enter' })
+    await waitFor(() => expect(calls.opened).toEqual([{ sessionId: 'ses_3', expectedTurnId: 'turn-5' }]))
+  })
+
+  it('moves keyboard focus from Mark viewed to the highlighted session on ArrowDown', async () => {
+    const calls = install({ outcome: 'confirmed' })
+    renderWithProviders(<AssistantPanel />)
+    fireEvent.click(await agentButton(/^OpenCode/))
+    const list = await screen.findByRole('listbox')
+    const mark = within(list).getByRole('button', { name: /Mark Fix the heatmap/ })
+    act(() => mark.focus())
+    fireEvent.keyDown(mark, { key: 'ArrowDown' })
+    expect(within(list).getByRole('option', { selected: true })).toHaveTextContent('Bump tauri')
+    expect(list).toHaveFocus()
+    fireEvent.keyDown(document.activeElement!, { key: 'Enter' })
+    await waitFor(() => expect(calls.opened).toEqual([{ sessionId: 'ses_3', expectedTurnId: 'turn-5' }]))
+    expect(calls.viewed).toEqual([])
   })
 
   it('an unconfirmed jump keeps the panel open, keeps unread, and says why', async () => {

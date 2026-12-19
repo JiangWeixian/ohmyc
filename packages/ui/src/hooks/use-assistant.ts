@@ -25,21 +25,28 @@ export function useAssistant() {
   useEffect(() => {
     let cancelled = false
     const unlisten: Array<() => void> = []
+    const filter = { queryKey: ASSISTANT_QUERY_KEY, exact: true }
+
+    function update(snapshot?: AssistantSnapshot) {
+      if (cancelled) {
+        return
+      }
+      // An in-flight read can overwrite a push. Invalidation alone also
+      // reuses the initial read when the cache is still empty.
+      void qc.cancelQueries(filter)
+      if (snapshot && Array.isArray(snapshot.agents)) {
+        qc.setQueryData(ASSISTANT_QUERY_KEY, snapshot)
+      } else {
+        void qc.invalidateQueries(filter)
+      }
+    }
 
     void (async () => {
       try {
         const { subscribe } = await import('../lib/tauri-event-bridge')
-        const offChanged = await subscribe<AssistantSnapshot>('assistant:changed', (payload) => {
-          if (payload && Array.isArray(payload.agents)) {
-            qc.setQueryData(ASSISTANT_QUERY_KEY, payload)
-          } else {
-            void qc.invalidateQueries({ queryKey: ASSISTANT_QUERY_KEY })
-          }
-        }, 'assistant')
+        const offChanged = await subscribe<AssistantSnapshot>('assistant:changed', update, 'assistant')
         // Which agents have a rail slot follows the quota provider switches.
-        const offSettings = await subscribe('settings:changed', () => {
-          void qc.invalidateQueries({ queryKey: ASSISTANT_QUERY_KEY })
-        })
+        const offSettings = await subscribe('settings:changed', () => update())
         if (cancelled) {
           offChanged()
           offSettings()
@@ -47,7 +54,7 @@ export function useAssistant() {
           unlisten.push(offChanged, offSettings)
           // Events emitted between the first fetch and this subscription
           // were missed; fetch once more now that nothing can slip by.
-          void qc.invalidateQueries({ queryKey: ASSISTANT_QUERY_KEY })
+          update()
         }
       } catch (error) {
         // Outside Tauri there is nothing to subscribe to. Inside it, a

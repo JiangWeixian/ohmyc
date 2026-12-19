@@ -39,12 +39,18 @@ function Key({ children }: { children: string }) {
 
 export function SignalQueue({ agent, notice, nowMs, onOpen, onMarkViewed, onDragStart }: SignalQueueProps) {
   const sessions = agent.sessions
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [selection, setSelection] = useState({ id: sessions[0]?.sessionId, index: 0 })
   const listRef = useRef<HTMLDivElement>(null)
-  // Selection follows the session, not the position: the list re-sorts as
-  // events arrive and the highlighted row must not silently become another.
-  const selectedIndex = Math.max(0, sessions.findIndex(s => s.sessionId === selectedId))
+  const match = sessions.findIndex(s => s.sessionId === selection.id)
+  const selectedIndex = match === -1 ? Math.max(0, Math.min(selection.index, sessions.length - 1)) : match
   const selected = sessions[selectedIndex]
+  const select = (index: number) => setSelection({ id: sessions[index]?.sessionId, index })
+
+  // Follow the session through reorders. If it disappears, remember its
+  // neighbor so a later update cannot silently switch the selection again.
+  if (selectedIndex !== selection.index || selected?.sessionId !== selection.id) {
+    select(selectedIndex)
+  }
 
   useEffect(() => {
     listRef.current?.focus()
@@ -57,10 +63,8 @@ export function SignalQueue({ agent, notice, nowMs, onOpen, onMarkViewed, onDrag
   }, [selectedIndex])
 
   const move = (delta: number) => {
-    const next = sessions[Math.min(sessions.length - 1, Math.max(0, selectedIndex + delta))]
-    if (next) {
-      setSelectedId(next.sessionId)
-    }
+    listRef.current?.focus()
+    select(Math.min(sessions.length - 1, Math.max(0, selectedIndex + delta)))
   }
 
   const onKeyDown = (event: React.KeyboardEvent) => {
@@ -126,10 +130,10 @@ export function SignalQueue({ agent, notice, nowMs, onOpen, onMarkViewed, onDrag
                     role="option"
                     aria-selected={isSelected}
                     onClick={() => {
-                      setSelectedId(session.sessionId)
+                      select(index)
                       onOpen(session)
                     }}
-                    onMouseMove={() => setSelectedId(session.sessionId)}
+                    onMouseMove={isSelected ? undefined : () => select(index)}
                     className={cn(
                       'group flex h-[46px] cursor-pointer items-center gap-3 px-3 transition-[background-color] duration-100',
                       isSelected && 'bg-[var(--bg-hover)]',
@@ -153,7 +157,7 @@ export function SignalQueue({ agent, notice, nowMs, onOpen, onMarkViewed, onDrag
                         type="button"
                         aria-label={`Mark ${session.title || 'session'} viewed`}
                         title="Mark viewed (m)"
-                        onFocus={() => setSelectedId(session.sessionId)}
+                        onFocus={() => select(index)}
                         onClick={(event) => {
                           event.stopPropagation()
                           onMarkViewed(session)

@@ -24,17 +24,35 @@ const MAX_READ: u64 = 4 << 20;
 /// target thread. A later move to another route in that window cancels it.
 pub fn landed_on_thread(log: &str, thread_id: &str) -> bool {
     let target = format!("/local/{thread_id}");
-    let mut last_route_by_window: HashMap<&str, &str> = HashMap::new();
+    latest_routes(log)
+        .values()
+        .any(|line| field(line, "ownerRoutePath=") == Some(&target))
+}
+
+fn latest_routes(log: &str) -> HashMap<&str, &str> {
+    let mut routes = HashMap::new();
     for line in log.lines() {
-        let Some(route) = field(line, "ownerRoutePath=") else {
-            continue;
-        };
-        let Some(window) = field(line, "windowId=") else {
-            continue;
-        };
-        last_route_by_window.insert(window, route);
+        if let (Some(window), Some(_)) = (field(line, "windowId="), field(line, "ownerRoutePath=")) {
+            routes.insert(window, line);
+        }
     }
-    last_route_by_window.values().any(|route| *route == target)
+    routes
+}
+
+/// File order proves nothing across log files. A window needs a unique
+/// latest timestamp when more than one file reports its route.
+fn latest_across_files(lines: Vec<&str>) -> Option<&str> {
+    if let [only] = lines.as_slice() {
+        return Some(only);
+    }
+    let mut stamped = Vec::new();
+    for line in lines {
+        let time = chrono::DateTime::parse_from_rfc3339(line.split_whitespace().next()?).ok()?;
+        stamped.push((time, line));
+    }
+    stamped.sort_unstable_by_key(|(time, _)| *time);
+    let (latest, line) = stamped.pop()?;
+    (stamped.last()?.0 != latest).then_some(line)
 }
 
 fn field<'a>(line: &'a str, name: &str) -> Option<&'a str> {
@@ -57,7 +75,7 @@ fn log_files(root: &Path) -> Vec<PathBuf> {
         entries.into_iter().rev().take(take).collect()
     }
     let mut days = Vec::new();
-    for year in newest(root, 1) {
+    for year in newest(root, 2) {
         for month in newest(&year, 2) {
             days.extend(newest(&month, 2));
         }
@@ -90,9 +108,9 @@ impl LogMark {
         }
     }
 
-    /// Everything written since the mark, across existing and new log files.
+    /// Text since the mark. For multiple files keep only verifiable latest routes.
     pub fn written_since(&self) -> String {
-        let mut text = String::new();
+        let mut logs = Vec::new();
         for path in log_files(&self.root) {
             let from = self.sizes.get(&path).copied().unwrap_or(0);
             let Ok(mut file) = std::fs::File::open(&path) else {
@@ -102,12 +120,24 @@ impl LogMark {
                 continue;
             }
             let mut bytes = Vec::new();
-            if file.take(MAX_READ).read_to_end(&mut bytes).is_ok() {
-                text.push_str(&String::from_utf8_lossy(&bytes));
-                text.push('\n');
+            if file.take(MAX_READ).read_to_end(&mut bytes).is_ok() && !bytes.is_empty() {
+                logs.push(String::from_utf8_lossy(&bytes).into_owned());
             }
         }
-        text
+        if logs.len() < 2 {
+            return logs.pop().unwrap_or_default();
+        }
+        let mut windows: HashMap<&str, Vec<&str>> = HashMap::new();
+        for log in &logs {
+            for (window, line) in latest_routes(log) {
+                windows.entry(window).or_default().push(line);
+            }
+        }
+        windows
+            .into_values()
+            .filter_map(latest_across_files)
+            .collect::<Vec<_>>()
+            .join("\n")
     }
 }
 
@@ -234,6 +264,47 @@ mod tests {
 
     fn jump(dir: &tempfile::TempDir, fake: &Fake, thread: &str) -> JumpOutcome {
         jump_to_codex_thread(thread, dir.path(), fake, fake)
+    }
+
+    #[test]
+    fn routes_across_midnight_follow_event_time_in_the_same_window() {
+        let (dir, fake) = fake("", "", None);
+        let mark = LogMark::take(dir.path());
+        let next = dir.path().join("2026/12/13");
+        std::fs::create_dir_all(&next).unwrap();
+        std::fs::write(&fake.log, route(A, 1)).unwrap();
+        std::fs::write(next.join("next.log"), route(B, 1).replace("12-12", "12-13")).unwrap();
+        let data = mark.written_since();
+        assert!(!landed_on_thread(&data, A));
+        assert!(landed_on_thread(&data, B));
+    }
+
+    #[test]
+    fn the_previous_year_is_still_checked_after_rollover() {
+        let dir = tempfile::tempdir().unwrap();
+        let december = dir.path().join("2026/12/31");
+        let january = dir.path().join("2027/01/01");
+        std::fs::create_dir_all(&december).unwrap();
+        std::fs::create_dir_all(&january).unwrap();
+        let mark = LogMark::take(dir.path());
+        std::fs::write(december.join("old.log"), route(A, 1).replace("12-12", "12-31")).unwrap();
+        std::fs::write(january.join("new.log"), route(B, 2).replace("2026-12-12", "2027-01-01")).unwrap();
+        let data = mark.written_since();
+        assert!(landed_on_thread(&data, A));
+        assert!(landed_on_thread(&data, B));
+    }
+
+    #[test]
+    fn conflicting_routes_in_separate_files_require_a_provable_order() {
+        let (dir, fake) = fake("", "", None);
+        let mark = LogMark::take(dir.path());
+        std::fs::write(&fake.log, route(A, 1)).unwrap();
+        for other in [route(B, 1), format!("ownerRoutePath=/local/{B} windowId=1\n")] {
+            std::fs::write(fake.log.with_file_name("another.log"), other).unwrap();
+            let data = mark.written_since();
+            assert!(!landed_on_thread(&data, A));
+            assert!(!landed_on_thread(&data, B));
+        }
     }
 
     #[test]
