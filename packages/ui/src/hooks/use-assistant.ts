@@ -35,7 +35,7 @@ export function useAssistant() {
           } else {
             void qc.invalidateQueries({ queryKey: ASSISTANT_QUERY_KEY })
           }
-        })
+        }, 'assistant')
         // Which agents have a rail slot follows the quota provider switches.
         const offSettings = await subscribe('settings:changed', () => {
           void qc.invalidateQueries({ queryKey: ASSISTANT_QUERY_KEY })

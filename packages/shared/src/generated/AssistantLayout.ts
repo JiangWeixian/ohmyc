@@ -3,8 +3,28 @@
 /**
  * How the panel is currently laid out, for the web layer.
  */
-export type AssistantLayout = { expanded: boolean, 
+export type AssistantLayout = {
 /**
- * The queue sits left of the rail because the right side has no room.
+ * Only explicit expansion takes keyboard focus.
  */
-mirrored: boolean, };
+expanded: boolean,
+/**
+ * The adjacent content opens to the left of Mini.
+ */
+mirrored: boolean,
+/**
+ * Distance from the window top to Mini in logical pixels.
+ */
+miniTop: number,
+/**
+ * Visible rect in the fixed webview. Omitted when the webview follows the window size.
+ */
+viewport?: { left: number, top: number, width: number, height: number, },
+/**
+ * The normal interactive surface within a window enlarged for key feedback.
+ */
+content?: { left: number, top: number, width: number, height: number, },
+/**
+ * A non-interactive region below Mini (above it at the lower screen edge).
+ */
+keys?: { left: number, top: number, width: number, height: number, }, };

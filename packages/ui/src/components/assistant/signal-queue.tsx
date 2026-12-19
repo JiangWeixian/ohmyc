@@ -7,23 +7,25 @@ import {
   useState,
 } from 'react'
 
-import { formatRelative } from './format'
+import {
+  formatRelative,
+  noticeFor,
+  type QueueNotice,
+} from './format'
 import { StatusBadge } from './status-badge'
 import { cn } from '@/lib/utils'
 
 import type { AssistantAgent, AssistantSession } from '@/hooks/use-assistant'
 
-export interface QueueNotice {
-  sessionId: string
-  text: string
-}
-
-interface SignalQueueProps {
-  agent: AssistantAgent
+export interface SessionActions {
   notice: QueueNotice | null
   nowMs: number
   onOpen: (session: AssistantSession) => void
   onMarkViewed: (session: AssistantSession) => void
+}
+
+interface SignalQueueProps extends SessionActions {
+  agent: AssistantAgent
   onDragStart: () => void
 }
 
@@ -116,7 +118,7 @@ export function SignalQueue({ agent, notice, nowMs, onOpen, onMarkViewed, onDrag
             >
               {sessions.map((session, index) => {
                 const isSelected = index === selectedIndex
-                const hint = notice && notice.sessionId === session.sessionId ? notice.text : null
+                const hint = noticeFor(notice, session)
                 return (
                   <div
                     key={session.sessionId}
@@ -143,7 +145,7 @@ export function SignalQueue({ agent, notice, nowMs, onOpen, onMarkViewed, onDrag
                           hint ? 'text-[var(--text-secondary)]' : 'text-[var(--text-tertiary)]',
                         )}
                       >
-                        {hint ?? `${agent.displayName} / ${session.project || '—'}`}
+                        {hint ?? session.replyPreview ?? `${agent.displayName} / ${session.project || '—'}`}
                       </div>
                     </div>
                     {session.unreadTurnId && (

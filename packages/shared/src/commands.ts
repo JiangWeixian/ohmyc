@@ -5,6 +5,7 @@ import type {
   AssistantAgentId,
   AssistantLayout,
   AssistantSnapshot,
+  AssistantSurface,
   CommandResponse,
   CommandsResponse,
   CreateAgentBody,
@@ -88,7 +89,7 @@ export interface CommandMap {
   'update.set_channel': { args: { channel: UpdateChannel }; result: UpdateEnvelope }
   'update.install_and_restart': { args: Record<string, never>; result: void }
   'assistant.snapshot': { args: Record<string, never>; result: AssistantSnapshot }
-  'assistant.set_expanded': { args: { expanded: boolean }; result: AssistantLayout }
+  'assistant.set_layout': { args: { surface: AssistantSurface; rows: number }; result: AssistantLayout }
   'assistant.start_drag': { args: Record<string, never>; result: null }
   'assistant.open_session': {
     args: { agent: AssistantAgentId; sessionId: string; expectedTurnId?: string }

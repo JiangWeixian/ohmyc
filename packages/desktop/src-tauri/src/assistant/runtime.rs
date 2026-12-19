@@ -14,12 +14,12 @@ use ohmyc_core::settings::ResolvedSettings;
 use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 use super::codex_jump::{jump_to_codex_thread, CodexHost};
-use super::geometry::{
-    anchor_from_window, clamp_anchor, default_anchor, frame_for, WorkArea, PANEL_HEIGHT, RAIL_WIDTH,
-};
+use super::geometry::{default_anchor, frame_for, Frame, WorkArea};
 use super::ingest::{self, BindError, EventSink, IngestHandle, CLIENT_GRACE, SOCKET_FILENAME, SOURCE_GRACE};
 use super::jump::{jump_to_tmux_pane, Desktop, JumpGate, Runner, TmuxTarget};
-use super::{claude_presence, ghostty, macos, AssistantLayout, ASSISTANT_CHANGED_EVENT, ASSISTANT_WINDOW_LABEL};
+use super::{
+    claude_presence, ghostty, macos, AssistantLayout, AssistantSurface, ASSISTANT_CHANGED_EVENT, ASSISTANT_WINDOW_LABEL,
+};
 
 /// Window moves reported this soon after the panel resized itself are its
 /// own, not the user dragging.
@@ -30,9 +30,7 @@ const OWN_MOVE_WINDOW: Duration = Duration::from_millis(500);
 pub struct AssistantRuntime(Mutex<Option<Arc<Running>>>);
 
 struct View {
-    anchor: PanelAnchor,
-    expanded: bool,
-    mirrored: bool,
+    frame: Frame,
     ignore_moves_until: Instant,
 }
 
@@ -69,26 +67,24 @@ impl Running {
     }
 
     fn emit_changed(&self) {
-        let _ = self.app.emit(ASSISTANT_CHANGED_EVENT, self.snapshot());
+        let _ = self
+            .app
+            .emit_to(ASSISTANT_WINDOW_LABEL, ASSISTANT_CHANGED_EVENT, self.snapshot());
     }
 
     fn persist(&self) {
         let Some(path) = &self.state_path else { return };
         let state = PersistedState {
             viewed: self.store.lock().unwrap().viewed_receipts(),
-            anchor: Some(self.view.lock().unwrap().anchor),
+            anchor: Some(self.frame().anchor()),
         };
         if let Err(e) = persist::save_at(path, &state) {
             eprintln!("assistant: could not save state: {e}");
         }
     }
 
-    fn layout(&self) -> AssistantLayout {
-        let view = self.view.lock().unwrap();
-        AssistantLayout {
-            expanded: view.expanded,
-            mirrored: view.mirrored,
-        }
+    fn frame(&self) -> Frame {
+        self.view.lock().unwrap().frame
     }
 
     fn window(&self) -> Option<WebviewWindow> {
@@ -153,14 +149,13 @@ fn start(app: &AppHandle) -> Option<Arc<Running>> {
     store.restore_viewed(persisted.viewed);
 
     let work = work_area(app, persisted.anchor);
-    let anchor = clamp_anchor(persisted.anchor.unwrap_or_else(|| default_anchor(work)), work);
+    let anchor = persisted.anchor.unwrap_or_else(|| default_anchor(work));
+    let frame = frame_for(anchor, AssistantSurface::Mini, 0, work);
     let running = Arc::new(Running {
         app: app.clone(),
         store: Mutex::new(store),
         view: Mutex::new(View {
-            anchor,
-            expanded: false,
-            mirrored: false,
+            frame,
             ignore_moves_until: Instant::now() + OWN_MOVE_WINDOW,
         }),
         settings: Mutex::new(ohmyc_core::settings::resolve()),
@@ -170,7 +165,7 @@ fn start(app: &AppHandle) -> Option<Arc<Running>> {
         jump_gate: JumpGate::default(),
     });
 
-    if let Err(e) = open_window(&running, anchor) {
+    if let Err(e) = open_window(&running, frame) {
         eprintln!("assistant: could not open the panel: {e}");
         return None;
     }
@@ -288,15 +283,15 @@ fn with_ns_window(window: &WebviewWindow, f: impl FnOnce(*mut c_void) + Send + '
     });
 }
 
-fn open_window(running: &Arc<Running>, anchor: PanelAnchor) -> tauri::Result<()> {
+fn open_window(running: &Arc<Running>, frame: Frame) -> tauri::Result<()> {
     let window = WebviewWindowBuilder::new(
         &running.app,
         ASSISTANT_WINDOW_LABEL,
         WebviewUrl::App("index.html".into()),
     )
     .title("OhMyC Assistant")
-    .inner_size(RAIL_WIDTH, PANEL_HEIGHT)
-    .position(anchor.x, anchor.y)
+    .inner_size(frame.width, frame.height)
+    .position(frame.x, frame.y)
     .decorations(false)
     .transparent(true)
     .resizable(false)
@@ -325,15 +320,10 @@ fn open_window(running: &Arc<Running>, anchor: PanelAnchor) -> tauri::Result<()>
             if Instant::now() < view.ignore_moves_until {
                 return;
             }
-            let anchor = anchor_from_window(
-                f64::from(position.x) / scale,
-                f64::from(position.y) / scale,
-                view.expanded,
-                view.mirrored,
-            );
-            let changed = anchor != view.anchor;
-            view.anchor = anchor;
-            changed
+            let previous = view.frame;
+            view.frame.x = f64::from(position.x) / scale;
+            view.frame.y = f64::from(position.y) / scale;
+            view.frame != previous
         };
         if changed {
             on_move.persist();
@@ -346,41 +336,44 @@ pub fn snapshot(app: &AppHandle) -> AssistantSnapshot {
     running(app).map_or(AssistantSnapshot { agents: Vec::new() }, |running| running.snapshot())
 }
 
-/// Resize between the rail and the full panel without moving the rail.
-pub fn set_expanded(app: &AppHandle, expanded: bool) -> AssistantLayout {
+/// Request a resize around Mini and return the requested layout.
+pub fn set_layout(app: &AppHandle, surface: AssistantSurface, rows: u32) -> AssistantLayout {
     let Some(running) = running(app) else {
         return AssistantLayout::default();
     };
     let Some(window) = running.window() else {
-        return running.layout();
+        return running.frame().layout;
     };
-    let frame = {
-        let mut view = running.view.lock().unwrap();
-        let (frame, mirrored) = frame_for(view.anchor, expanded, work_area(app, Some(view.anchor)));
-        view.expanded = expanded;
-        view.mirrored = mirrored;
-        view.ignore_moves_until = Instant::now() + OWN_MOVE_WINDOW;
-        frame
-    };
-    if objc2::MainThreadMarker::new().is_some() {
-        if let Ok(ns_window) = window.ns_window() {
-            // SAFETY: the window was converted to the panel when it was opened,
-            // and `MainThreadMarker` confirms we are on the main thread.
-            unsafe {
-                macos::set_frame_and_key(ns_window, frame.x, frame.y, frame.width, PANEL_HEIGHT, expanded);
-            }
-            return running.layout();
-        }
+    let anchor = running.frame().anchor();
+    let work = work_area(app, Some(anchor));
+    let mut frame = frame_for(anchor, surface, rows, work);
+    if running.settings.lock().unwrap().assistant_key_display != ohmyc_core::settings::KeyDisplay::Off {
+        frame.reserve_keys(work);
     }
-    // SAFETY: `with_ns_window` runs on the main thread with this panel's live NSWindow.
-    with_ns_window(&window, move |ns_window| unsafe {
-        macos::set_frame_and_key(ns_window, frame.x, frame.y, frame.width, PANEL_HEIGHT, expanded);
+    // Only macOS 26+ lets us turn off WebKit's automatic inset above the window.
+    if !objc2::available!(macos = 26.0) {
+        frame.layout.viewport = None;
+    }
+    {
+        let mut view = running.view.lock().unwrap();
+        view.frame = frame;
+        view.ignore_moves_until = Instant::now() + OWN_MOVE_WINDOW;
+    }
+    let _ = window.with_webview(move |webview| {
+        // A newer request may have replaced this frame before the main thread ran.
+        if running.frame() == frame {
+            // SAFETY: with_webview supplies this panel and its live WKWebView on the main thread.
+            unsafe { macos::set_frame_and_key(&webview, frame) };
+        }
     });
-    running.layout()
+    frame.layout
 }
 
 pub fn start_drag(app: &AppHandle) {
-    if let Some(window) = running(app).and_then(|running| running.window()) {
+    let Some(running) = running(app) else { return };
+    if let Some(window) = running.window() {
+        // Dragging can start immediately after the hover rail appears.
+        running.view.lock().unwrap().ignore_moves_until = Instant::now();
         let _ = window.start_dragging();
     }
 }
@@ -556,11 +549,14 @@ fn jump(app: &AppHandle, running: &Arc<Running>, key: &SessionKey, expected_turn
         _ => {
             // Raising another app took the keyboard; the panel stays open,
             // so give it back for arrow keys and `m`.
-            if running.layout().expanded {
-                if let Some(window) = running.window() {
-                    // SAFETY: the window was converted to the panel when it was opened.
-                    with_ns_window(&window, |ns_window| unsafe { macos::set_key(ns_window, true) });
-                }
+            if let Some(window) = running.window() {
+                let running = running.clone();
+                with_ns_window(&window, move |ns_window| {
+                    if running.frame().layout.expanded {
+                        // SAFETY: the window was converted to the panel when it was opened.
+                        unsafe { macos::set_key(ns_window, true) };
+                    }
+                });
             }
         }
     }

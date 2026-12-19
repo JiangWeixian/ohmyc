@@ -3,7 +3,7 @@
 use ohmyc_core::assistant::{AssistantAgentId, AssistantSnapshot, JumpOutcome, SessionKey};
 use tauri::AppHandle;
 
-use crate::assistant::{self, AssistantLayout};
+use crate::assistant::{self, AssistantLayout, AssistantSurface};
 
 #[tauri::command]
 pub fn assistant_snapshot(app: AppHandle) -> AssistantSnapshot {
@@ -11,8 +11,8 @@ pub fn assistant_snapshot(app: AppHandle) -> AssistantSnapshot {
 }
 
 #[tauri::command]
-pub fn assistant_set_expanded(app: AppHandle, expanded: bool) -> AssistantLayout {
-    assistant::set_expanded(&app, expanded)
+pub fn assistant_set_layout(app: AppHandle, surface: AssistantSurface, rows: u32) -> AssistantLayout {
+    assistant::set_layout(&app, surface, rows)
 }
 
 #[tauri::command]

@@ -2,13 +2,13 @@
 import type { AssistantAgentId } from "./AssistantAgentId";
 import type { AssistantStatus } from "./AssistantStatus";
 
-export type AssistantSession = { agent: AssistantAgentId, sessionId: string, title: string, 
+export type AssistantSession = { agent: AssistantAgentId, sessionId: string, title: string,
 /**
  * Last path component of the project directory.
  */
-project: string, status: AssistantStatus, lastActivityAtMs: number, 
+project: string, status: AssistantStatus, lastActivityAtMs: number,
 /**
  * The finished turn the user has not seen. Sent back verbatim when the
  * row is opened or marked viewed, so a newer turn is never cleared.
  */
-unreadTurnId: string | null, pendingApprovals: number, canJump: boolean, };
+unreadTurnId: string | null, replyPreview?: string, pendingApprovals: number, canJump: boolean, };

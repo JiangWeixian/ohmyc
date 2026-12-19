@@ -27,16 +27,28 @@ pub const REPORT_IDLE_TTL_MS: i64 = 2 * 60 * 60 * 1000;
 /// bounded so a finish that never arrives cannot keep the row forever.
 pub const REPORT_RUNNING_TTL_MS: i64 = 4 * 60 * 60 * 1000;
 
+fn normalize_reply_preview(raw: String) -> Option<String> {
+    let text: String = raw
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .chars()
+        .take(180)
+        .collect();
+    (!text.is_empty()).then_some(text)
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum TurnPhase {
     Running(Option<String>),
-    Finished(TurnOutcome),
+    Finished(TurnOutcome, Option<String>),
     Disconnected,
 }
 
 #[derive(Debug, Clone)]
 struct TurnState {
     order: TurnOrder,
+    occurred_at_ms: i64,
     phase: TurnPhase,
 }
 
@@ -334,6 +346,7 @@ impl AssistantStore {
                 key,
                 turn_order,
                 outcome,
+                reply_preview,
                 title,
                 cwd,
                 project,
@@ -342,7 +355,12 @@ impl AssistantStore {
                 &event_id,
                 &key,
                 turn_order,
-                TurnPhase::Finished(outcome),
+                TurnPhase::Finished(
+                    outcome,
+                    reply_preview
+                        .filter(|_| outcome == TurnOutcome::Replied)
+                        .and_then(normalize_reply_preview),
+                ),
                 (title, project, cwd),
                 occurred_at_ms,
             ),
@@ -467,23 +485,27 @@ impl AssistantStore {
         if !record.remember_event(event_id) {
             return false;
         }
-        record.touch(occurred_at_ms);
-        record.set_meta(title, project, cwd);
         let accept = match &record.latest_turn {
             None => true,
             Some(latest) if order > latest.order => true,
             // Same turn: only a finish may replace a running state.
             Some(latest) if order == latest.order => {
-                !matches!(latest.phase, TurnPhase::Finished(_)) && matches!(phase, TurnPhase::Finished(_))
+                !matches!(latest.phase, TurnPhase::Finished(..)) && matches!(phase, TurnPhase::Finished(..))
             }
             // A late event for an older turn never overrides a newer one.
             Some(_) => false,
         };
         if accept {
+            record.touch(occurred_at_ms);
+            record.set_meta(title, project, cwd);
             record.remember_turn(&order);
-            record.latest_turn = Some(TurnState { order, phase });
+            record.latest_turn = Some(TurnState {
+                order,
+                occurred_at_ms,
+                phase,
+            });
         }
-        true
+        accept
     }
 
     fn apply_sync(
@@ -648,31 +670,41 @@ impl AssistantStore {
         self.sessions.entry(key.clone()).or_insert(record)
     }
 
-    fn status(&self, key: &SessionKey, record: &SessionRecord, busy: bool) -> (AssistantStatus, Option<String>) {
+    fn status<'a>(
+        &self,
+        key: &SessionKey,
+        record: &'a SessionRecord,
+        busy: bool,
+    ) -> (AssistantStatus, Option<&'a TurnState>) {
         if !record.pending_approvals.is_empty() {
             // While waiting on approval, clicking only returns to the host and
             // must not clear any earlier turn's unread receipt.
             return (AssistantStatus::NeedsApproval, None);
         }
-        let unread = record.latest_turn.as_ref().and_then(|turn| match turn.phase {
-            TurnPhase::Finished(outcome) if self.viewed.get(key).is_none_or(|receipt| receipt.order < turn.order) => {
-                Some((outcome, turn.order.turn_id.clone()))
+        if let Some(
+            turn @ TurnState {
+                phase: TurnPhase::Finished(outcome, _),
+                order,
+                ..
+            },
+        ) = &record.latest_turn
+        {
+            if self.viewed.get(key).is_none_or(|receipt| receipt.order < *order) {
+                let status = match outcome {
+                    TurnOutcome::Replied => AssistantStatus::Replied,
+                    TurnOutcome::Failed => AssistantStatus::Failed,
+                    TurnOutcome::Interrupted => AssistantStatus::Interrupted,
+                };
+                return (status, Some(turn));
             }
-            _ => None,
-        });
-        let unread_turn_id = unread.as_ref().map(|(_, turn_id)| turn_id.clone());
-        let status = if let Some((outcome, _)) = unread {
-            match outcome {
-                TurnOutcome::Replied => AssistantStatus::Replied,
-                TurnOutcome::Failed => AssistantStatus::Failed,
-                TurnOutcome::Interrupted => AssistantStatus::Interrupted,
-            }
-        } else if busy || matches!(&record.latest_turn, Some(turn) if matches!(turn.phase, TurnPhase::Running(_))) {
+        }
+        let status = if busy || matches!(&record.latest_turn, Some(turn) if matches!(turn.phase, TurnPhase::Running(_)))
+        {
             AssistantStatus::Working
         } else {
             AssistantStatus::Recent
         };
-        (status, unread_turn_id)
+        (status, None)
     }
 
     pub fn snapshot(&self) -> AssistantSnapshot {
@@ -702,7 +734,7 @@ impl AssistantStore {
                     .iter()
                     .filter(|(key, _)| key.agent == spec.id)
                     .filter_map(|(key, record)| {
-                        let (status, unread_turn_id) = self.status(key, record, busy.contains(key));
+                        let (status, unread) = self.status(key, record, busy.contains(key));
                         let needs_client = match status {
                             AssistantStatus::Recent => true,
                             AssistantStatus::Working => !matches!(
@@ -723,8 +755,12 @@ impl AssistantStore {
                             title: record.title.clone(),
                             project: project_label(&record.project, record.cwd.as_deref()),
                             status,
-                            last_activity_at_ms: record.last_activity_at_ms,
-                            unread_turn_id,
+                            last_activity_at_ms: unread.map_or(record.last_activity_at_ms, |turn| turn.occurred_at_ms),
+                            unread_turn_id: unread.map(|turn| turn.order.turn_id.clone()),
+                            reply_preview: unread.and_then(|turn| match &turn.phase {
+                                TurnPhase::Finished(_, preview) => preview.clone(),
+                                _ => None,
+                            }),
                             pending_approvals: record.pending_approvals.len() as u32,
                             can_jump: jumpable.contains(key) || self.codex_thread(key).is_some(),
                         })
@@ -802,6 +838,7 @@ mod tests {
             key: key(session),
             turn_order: order(at, turn),
             outcome: TurnOutcome::Replied,
+            reply_preview: None,
             title: None,
             cwd: None,
             project: None,
@@ -989,6 +1026,7 @@ mod tests {
                 key: codex_key(),
                 turn_order,
                 outcome: TurnOutcome::Replied,
+                reply_preview: None,
                 title: None,
                 cwd: None,
                 project: None,
@@ -1147,6 +1185,73 @@ mod tests {
         assert!(store.apply(requested("s1", SRC, "r1", 10)));
         assert!(!store.apply(requested("s1", SRC, "r1", 10)));
         assert_eq!(row(&store, "s1").pending_approvals, 1);
+    }
+
+    fn reply_frame(at: i64, outcome: &str, preview: &str) -> HostEvent {
+        let frame = serde_json::json!({
+            "v": 1, "type": "turnFinished", "eventId": format!("reply-{at}"),
+            "key": {"agent":"opencode", "sessionId":"s1"},
+            "turnOrder":{"hostStartedAtMs":at, "turnId":format!("t{at}")},
+            "outcome":outcome, "occurredAtMs":at + 5, "replyPreview":preview
+        });
+        crate::assistant::parse_frame(&frame.to_string()).unwrap()
+    }
+
+    #[test]
+    fn reply_preview_tracks_only_the_current_unread_turn() {
+        let mut store = AssistantStore::new();
+        store.apply_from_client(1, bound("s1", "%1"));
+        store.apply(reply_frame(10, "replied", "first"));
+        store.apply(reply_frame(30, "replied", "  检查完成\n 全部通过  "));
+        store.apply(reply_frame(20, "replied", "late"));
+        store.apply(reply_frame(30, "replied", "duplicate"));
+        assert!(store.mark_viewed(&key("s1"), "t10", 40));
+        let snapshot = serde_json::to_value(row(&store, "s1")).unwrap();
+        assert_eq!(snapshot["unreadTurnId"], "t30");
+        assert_eq!(snapshot["replyPreview"], "检查完成 全部通过");
+        assert!(store.mark_viewed(&key("s1"), "t30", 41));
+        assert!(serde_json::to_value(row(&store, "s1"))
+            .unwrap()
+            .get("replyPreview")
+            .is_none());
+        store.apply(reply_frame(50, "replied", "third"));
+        store.apply(started("s1", 60, "t60"));
+        assert!(serde_json::to_value(row(&store, "s1"))
+            .unwrap()
+            .get("replyPreview")
+            .is_none());
+    }
+
+    #[test]
+    fn reporting_presence_does_not_make_an_unread_reply_newer() {
+        let mut store = AssistantStore::new();
+        store.apply(codex_turn(1_100, true));
+        store.apply(codex_reported(true, 5_000));
+        assert_eq!(codex_row(&store).unwrap().last_activity_at_ms, 1_100);
+        assert!(store.mark_viewed(&codex_key(), "t1", 6_000));
+        assert_eq!(codex_row(&store).unwrap().last_activity_at_ms, 5_000);
+    }
+
+    #[test]
+    fn reply_preview_is_bounded_and_never_reuses_a_previous_reply() {
+        let mut store = AssistantStore::new();
+        store.apply(reply_frame(10, "replied", &"🦀".repeat(200)));
+        assert_eq!(
+            serde_json::to_value(row(&store, "s1")).unwrap()["replyPreview"],
+            "🦀".repeat(180)
+        );
+        for event in [
+            finished("s1", 20, "old-plugin"),
+            reply_frame(30, "replied", " \n "),
+            reply_frame(40, "failed", "private error"),
+            reply_frame(50, "interrupted", "partial output"),
+        ] {
+            assert!(store.apply(event));
+            assert!(serde_json::to_value(row(&store, "s1"))
+                .unwrap()
+                .get("replyPreview")
+                .is_none());
+        }
     }
 
     #[test]
@@ -1364,6 +1469,7 @@ mod tests {
                         key: key(&session),
                         turn_order: order(i as i64 - 1, &turn),
                         outcome: TurnOutcome::Replied,
+                        reply_preview: None,
                         title: None,
                         cwd: None,
                         project: None,

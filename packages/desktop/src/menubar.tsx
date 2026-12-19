@@ -1,3 +1,4 @@
+import { KeySource } from '@ohmyc/ui/components/assistant/key-display'
 import { MenubarPage } from '@ohmyc/ui/components/menubar/menubar-page'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { invoke } from '@tauri-apps/api/core'
@@ -27,6 +28,7 @@ export function Menubar() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <KeySource />
       <MenubarPage />
     </QueryClientProvider>
   )

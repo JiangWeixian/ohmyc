@@ -30,7 +30,7 @@ pub fn settings_set(app: AppHandle, patch: SettingsPatch) -> Result<ResolvedSett
         // The resolved value, not the patch: an env override wins over the file.
         crate::assistant::apply_enabled(&app, resolved.assistant_enabled.value);
     }
-    if patch.quota.is_some() {
+    if patch.quota.is_some() || patch.assistant.is_some() {
         crate::assistant::refresh_settings(&app, &resolved);
     }
     if should_wake_poller(&patch) {

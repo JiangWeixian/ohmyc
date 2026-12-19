@@ -3,6 +3,7 @@ export type {
   AssistantAgent,
   AssistantAgentId,
   AssistantLayout,
+  AssistantSurface,
   AssistantSession,
   AssistantSnapshot,
   AssistantStatus,

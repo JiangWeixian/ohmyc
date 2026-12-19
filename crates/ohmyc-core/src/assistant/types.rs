@@ -155,6 +155,8 @@ pub enum HostEvent {
         turn_order: TurnOrder,
         outcome: TurnOutcome,
         #[serde(default)]
+        reply_preview: Option<String>,
+        #[serde(default)]
         title: Option<String>,
         #[serde(default)]
         cwd: Option<String>,
@@ -290,6 +292,9 @@ pub struct AssistantSession {
     /// The finished turn the user has not seen. Sent back verbatim when the
     /// row is opened or marked viewed, so a newer turn is never cleared.
     pub unread_turn_id: Option<String>,
+    #[cfg_attr(feature = "ts", ts(optional))]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reply_preview: Option<String>,
     pub pending_approvals: u32,
     pub can_jump: bool,
 }

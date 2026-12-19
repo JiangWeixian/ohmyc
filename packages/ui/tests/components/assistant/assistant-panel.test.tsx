@@ -1,4 +1,5 @@
 import {
+  act,
   fireEvent,
   screen,
   waitFor,
@@ -16,29 +17,32 @@ import {
 import { renderWithProviders } from '../../test/render-with-providers'
 import { AssistantPanel } from '@/components/assistant/assistant-panel'
 import { formatRelative, railPercent } from '@/components/assistant/format'
+import { ASSISTANT_QUERY_KEY } from '@/hooks/use-assistant'
 import { __setTransportForTests } from '@/lib/transport'
 import { resetMock, setMockHandler } from '@/lib/transport/mock'
 import { assistantSnapshot } from '@/stories/fixtures/assistant'
 import { quotaSnapshots } from '@/stories/fixtures/quota'
 
 import type { AssistantSnapshot, JumpOutcome } from '@/hooks/use-assistant'
+import type { AssistantLayout } from '@ohmyc/shared'
 
 // Keep jsdom's selector engine away from third-party icon markup.
 vi.mock('@/components/settings/provider-glyph', () => ({ ProviderGlyph: () => null }))
 
 interface Calls {
-  expanded: boolean[]
+  layouts: Array<{ surface: string; rows: number }>
+  drags: number
   opened: Array<{ sessionId: string; expectedTurnId?: string }>
   viewed: Array<{ sessionId: string; turnId: string }>
 }
 
 function install(outcome: JumpOutcome, snapshot: AssistantSnapshot = assistantSnapshot(), mirrored = false): Calls {
-  const calls: Calls = { expanded: [], opened: [], viewed: [] }
+  const calls: Calls = { layouts: [], drags: 0, opened: [], viewed: [] }
   setMockHandler('assistant.snapshot', async () => snapshot)
   setMockHandler('quota.list', async () => quotaSnapshots())
-  setMockHandler('assistant.set_expanded', async ({ expanded }) => {
-    calls.expanded.push(expanded)
-    return { expanded, mirrored: expanded && mirrored }
+  setMockHandler('assistant.set_layout', async ({ surface, rows }) => {
+    calls.layouts.push({ surface, rows })
+    return { expanded: ['rail', 'panel', 'list'].includes(surface), mirrored, miniTop: surface === 'panel' ? 120 : 0 }
   })
   setMockHandler('assistant.open_session', async ({ sessionId, expectedTurnId }) => {
     calls.opened.push({ sessionId, expectedTurnId })
@@ -48,11 +52,31 @@ function install(outcome: JumpOutcome, snapshot: AssistantSnapshot = assistantSn
     calls.viewed.push({ sessionId, turnId })
     return true
   })
-  setMockHandler('assistant.start_drag', async () => null)
+  setMockHandler('assistant.start_drag', async () => {
+    calls.drags++
+    return null
+  })
   return calls
 }
 
-const agentButton = (name: RegExp) => screen.findByRole('button', { name })
+const control = (name: RegExp) => screen.findByRole('button', { name })
+
+function delayNextLayout() {
+  let finish!: (layout: AssistantLayout) => void
+  const pending = new Promise<AssistantLayout>((resolve) => {
+    finish = resolve
+  })
+  const layout = vi.fn(async (): Promise<AssistantLayout> => ({ expanded: true, mirrored: false, miniTop: 0 }))
+  setMockHandler('assistant.set_layout', layout.mockReturnValueOnce(pending))
+  return (result: AssistantLayout) => act(async () => finish(result))
+}
+
+async function agentButton(name: RegExp) {
+  if (!screen.queryByRole('navigation', { name: 'Agents' })) {
+    fireEvent.click(await control(/^Agent quotas/))
+  }
+  return control(name)
+}
 
 describe('AssistantPanel', () => {
   beforeEach(() => {
@@ -62,12 +86,466 @@ describe('AssistantPanel', () => {
     resetMock()
   })
 
-  it('starts as a rail with quota and a pending badge only where needed', async () => {
+  it('separates unread, working and approval signals, with no implicit reads', async () => {
+    const snapshot = assistantSnapshot()
+    const latest = snapshot.agents[1]!.sessions[1]!
+    latest.lastActivityAtMs = Date.now()
+    latest.replyPreview = 'Updated the four corner marks.'
+    const calls = install({ outcome: 'confirmed' }, snapshot)
+    renderWithProviders(<AssistantPanel />)
+
+    expect(await control(/Show 4 unread replies/)).toHaveTextContent('Updated the four corner marks.')
+    expect(await control(/Unread replies, 4/)).toHaveTextContent('4')
+    expect(await control(/OhMyC panel/)).toHaveAttribute('data-working', 'true')
+    expect(await control(/Agent quotas, 1 waiting on approval/)).toBeVisible()
+    expect(screen.queryByText('Tighten the quota poller backoff')).toBeNull()
+    await waitFor(() => expect(calls.layouts.at(-1)).toEqual({ surface: 'stack', rows: 4 }))
+
+    fireEvent.click(await control(/Show 4 unread replies/))
+    const list = await screen.findByRole('region', { name: 'Unread replies' })
+    expect(within(list).getAllByText('ohmyc')).toHaveLength(3)
+    expect(within(list).getByText('Failed')).toBeInTheDocument()
+    expect(within(list).getAllByRole('button')[0]).toHaveAccessibleName(/Fix the heatmap/)
+    await waitFor(() => expect(calls.layouts.at(-1)).toEqual({ surface: 'list', rows: 4 }))
+
+    fireEvent.click(await control(/Working sessions, 1/))
+    expect(await screen.findByText('Refactor provider glyph imports')).toBeInTheDocument()
+    expect(screen.queryByText('Tighten the quota poller backoff')).toBeNull()
+    expect(calls.opened).toEqual([])
+    expect(calls.viewed).toEqual([])
+  })
+
+  it('opens the newest unread agent first and remembers an explicit selection', async () => {
+    const snapshot = assistantSnapshot()
+    snapshot.agents[1]!.sessions[1]!.lastActivityAtMs = Date.now()
+    const calls = install({ outcome: 'confirmed' }, snapshot)
+    renderWithProviders(<AssistantPanel />)
+
+    await control(/Unread replies, 4/)
+    fireEvent.click(await control(/OhMyC panel/))
+    expect(await screen.findByRole('listbox', { name: /OpenCode/ })).toBeInTheDocument()
+    fireEvent.click(await agentButton(/^Codex/))
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(screen.queryByRole('listbox')).toBeNull()
+    fireEvent.click(await control(/OhMyC panel/))
+    expect(await screen.findByRole('listbox', { name: /Codex/ })).toBeInTheDocument()
+    expect(calls.opened).toEqual([])
+    expect(calls.viewed).toEqual([])
+  })
+
+  it('keeps the three controls available when idle and falls back to the first visible agent', async () => {
+    const snapshot = assistantSnapshot()
+    snapshot.agents = [snapshot.agents[2]!]
+    const calls = install({ outcome: 'confirmed' }, snapshot)
+    const { queryClient } = renderWithProviders(<AssistantPanel />)
+    await waitFor(() => expect(queryClient.getQueryData(ASSISTANT_QUERY_KEY)).toBeDefined())
+    expect(await control(/Unread replies, 0/)).toHaveTextContent('')
+    expect(await control(/OhMyC panel/)).toHaveAttribute('data-working', 'false')
+    expect(calls.layouts.at(-1)).toEqual({ surface: 'mini', rows: 0 })
+    fireEvent.click(await control(/Unread replies, 0/))
+    expect(await screen.findByText('No unread replies.')).toBeInTheDocument()
+    await waitFor(() => expect(calls.layouts.at(-1)).toEqual({ surface: 'list', rows: 1 }))
+    fireEvent.click(await control(/Working sessions, 0/))
+    expect(screen.getByText('No working sessions.')).toBeInTheDocument()
+    fireEvent.click(await control(/OhMyC panel/))
+    expect(await screen.findByText('No open sessions.')).toBeInTheDocument()
+  })
+
+  it('dismisses a stack until a new unread turn arrives, even at the same count', async () => {
+    const snapshot = assistantSnapshot()
+    const calls = install({ outcome: 'confirmed' }, snapshot)
+    const { queryClient } = renderWithProviders(<AssistantPanel />)
+    await control(/Show 4 unread/)
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(screen.queryByRole('region', { name: 'Unread replies' })).toBeNull()
+    expect(await control(/Unread replies, 4/)).toHaveTextContent('4')
+    const next = structuredClone(snapshot)
+    next.agents[0]!.sessions[0]!.unreadTurnId = 'new-turn'
+    queryClient.setQueryData(ASSISTANT_QUERY_KEY, next)
+    await control(/Show 4 unread/)
+    expect(calls.viewed).toEqual([])
+  })
+
+  it('closes a one-reply list to Mini until the next turn, keeping the bell unread', async () => {
+    const snapshot = assistantSnapshot()
+    snapshot.agents = [snapshot.agents[0]!]
+    const calls = install({ outcome: 'confirmed' }, snapshot)
+    const { queryClient } = renderWithProviders(<AssistantPanel />)
+    await control(/Codex.*Tighten/)
+    const bell = await control(/Unread replies, 1/)
+    fireEvent.click(bell)
+    await waitFor(() => expect(calls.layouts.at(-1)?.surface).toBe('list'))
+    await act(async () => {
+      fireEvent.click(bell)
+    })
+    expect(calls.layouts.at(-1)).toEqual({ surface: 'mini', rows: 0 })
+    expect(screen.queryByRole('region', { name: 'Unread replies' })).toBeNull()
+    expect(bell).toHaveTextContent('1')
+    expect(calls.viewed).toEqual([])
+    expect(calls.opened).toEqual([])
+
+    const next = structuredClone(snapshot)
+    next.agents[0]!.sessions[0]!.unreadTurnId = 'next-turn'
+    queryClient.setQueryData(ASSISTANT_QUERY_KEY, next)
+    expect(await control(/Codex.*Tighten/)).toBeVisible()
+  })
+
+  it.each([
+    [/Working sessions/, /Working sessions/],
+    [/Agent quotas/, /Agent quotas/],
+    [/OhMyC panel/, /Agent quotas/],
+    [/OhMyC panel/, /OhMyC panel/],
+  ])('returns from %s to bare Mini via %s', async (open, close) => {
+    const calls = install({ outcome: 'confirmed' })
+    renderWithProviders(<AssistantPanel />)
+    await control(/Show 4 unread/)
+    fireEvent.click(await control(open))
+    const active = await control(close)
+    expect(active).toHaveAttribute('aria-expanded', 'true')
+    await act(async () => {
+      fireEvent.click(active)
+    })
+    expect(calls.layouts.at(-1)?.surface).toBe('mini')
+    expect(await control(/Unread replies, 4/)).toHaveTextContent('4')
+    expect(calls.viewed).toEqual([])
+  })
+
+  it('opens the second session when it replies first in the same project', async () => {
+    const snapshot = assistantSnapshot()
+    const codex = snapshot.agents[0]!
+    snapshot.agents = [codex]
+    codex.sessions[0]!.unreadTurnId = null
+    codex.sessions[0]!.status = 'working'
+    const second = codex.sessions[1]!
+    second.status = 'replied'
+    second.unreadTurnId = 'turn-10'
+    const calls = install({ outcome: 'unconfirmed', reason: 'Could not verify the terminal tab' }, snapshot)
+    renderWithProviders(<AssistantPanel />)
+
+    fireEvent.click(await control(/Codex.*Explain the release workflow/))
+    expect(await screen.findByText('Could not verify the terminal tab')).toBeInTheDocument()
+    expect(calls.opened).toEqual([{ sessionId: 'cx-2', expectedTurnId: 'turn-10' }])
+    expect(calls.viewed).toEqual([])
+    fireEvent.click(await control(/^Mark Explain/))
+    await waitFor(() => expect(calls.viewed).toEqual([{ sessionId: 'cx-2', turnId: 'turn-10' }]))
+  })
+
+  it('keys list navigation, jumps, notices and explicit reads by agent as well as session', async () => {
+    const snapshot = assistantSnapshot()
+    const newest = snapshot.agents[0]!.sessions[0]!
+    newest.sessionId = 'ses_2'
+    newest.lastActivityAtMs = Date.now()
+    snapshot.agents[1]!.sessions[1]!.lastActivityAtMs = Date.now() - 5000
+    install({ outcome: 'confirmed' }, snapshot)
+    const open = vi.fn(async () => ({ outcome: 'unavailable' as const, reason: 'No tab' }))
+    const mark = vi.fn(async () => true)
+    setMockHandler('assistant.open_session', open)
+    setMockHandler('assistant.mark_viewed', mark)
+    renderWithProviders(<AssistantPanel />)
+    fireEvent.click(await control(/Unread replies, 4/))
+    const first = await control(/Codex.*Tighten/)
+    const second = await control(/OpenCode.*Fix the heatmap/)
+    expect(first).toHaveFocus()
+    fireEvent.keyDown(first, { key: 'ArrowDown' })
+    expect(second).toHaveFocus()
+    fireEvent.click(second)
+    await waitFor(() => expect(second).toHaveTextContent('No tab'))
+    expect(first).not.toHaveTextContent('No tab')
+    expect(open).toHaveBeenCalledWith({ agent: 'opencode', sessionId: 'ses_2', expectedTurnId: 'turn-2' })
+    fireEvent.keyDown(second, { key: 'ArrowUp' })
+    fireEvent.keyDown(first, { key: 'm' })
+    await waitFor(() => expect(mark).toHaveBeenCalledWith({ agent: 'codex', sessionId: 'ses_2', turnId: 'turn-9' }))
+  })
+
+  it('keeps a newer view open when a previous jump finishes', async () => {
+    install({ outcome: 'confirmed' })
+    let finish!: (outcome: JumpOutcome) => void
+    const result = new Promise<JumpOutcome>((resolve) => {
+      finish = resolve
+    })
+    const open = vi.fn(() => result)
+    setMockHandler('assistant.open_session', open)
+    renderWithProviders(<AssistantPanel />)
+    fireEvent.click(await control(/Unread replies, 4/))
+    fireEvent.click(await control(/Codex.*Tighten/))
+    await waitFor(() => expect(open).toHaveBeenCalledOnce())
+    fireEvent.click(await control(/Working sessions, 1/))
+    await act(async () => {
+      finish({ outcome: 'confirmed' })
+    })
+    expect(screen.getByText('Refactor provider glyph imports')).toBeVisible()
+  })
+
+  it('keeps Mini mounted and waits for the working list viewport before moving focus', async () => {
+    install({ outcome: 'confirmed' })
+    renderWithProviders(<AssistantPanel />)
+    await agentButton(/^OpenCode/)
+    const working = await control(/Working sessions, 1/)
+    const panel = screen.getByTestId('assistant-panel')
+    const finishList = delayNextLayout()
+
+    working.focus()
+    fireEvent.click(working)
+    expect(screen.queryByRole('region', { name: 'Working sessions' })).toBeNull()
+    expect(working).toHaveFocus()
+    expect(panel.style.position).toBe('')
+
+    await finishList({ expanded: true, mirrored: true, miniTop: 0, viewport: { left: 202, top: 300, width: 520, height: 100 } })
+    expect(await control(/Refactor provider glyph imports/)).toHaveFocus()
+    expect(working).toBeInTheDocument()
+    expect(panel).toHaveStyle({ position: 'absolute', left: '202px', top: '300px', width: '520px', height: '100px' })
+    expect(panel).toHaveClass('flex-row-reverse')
+
+    const finishRail = delayNextLayout()
+    fireEvent.click(await control(/^Agent quotas/))
+    expect(screen.queryByRole('navigation', { name: 'Agents' })).toBeNull()
+    await finishRail({ expanded: true, mirrored: false, miniTop: 150 })
+    expect(screen.getByRole('navigation', { name: 'Agents' })).toBeVisible()
+    expect(panel.style.position).toBe('')
+    expect(working).toBeInTheDocument()
+  })
+
+  it('waits for the new list height on a switch but keeps focus when live rows change', async () => {
+    const snapshot = assistantSnapshot()
+    install({ outcome: 'confirmed' }, snapshot)
+    const { queryClient } = renderWithProviders(<AssistantPanel />)
+    fireEvent.click(await control(/Working sessions, 1/))
+    await control(/Refactor provider glyph imports/)
+
+    const bell = await control(/Unread replies, 4/)
+    const finishUnread = delayNextLayout()
+    bell.focus()
+    fireEvent.click(bell)
+    expect(screen.queryByRole('region', { name: 'Unread replies' })).toBeNull()
+    expect(bell).toHaveFocus()
+    await finishUnread({ expanded: true, mirrored: false, miniTop: 90 })
+    const first = await control(/Codex.*Tighten/)
+    expect(first).toHaveFocus()
+
+    const finishUpdate = delayNextLayout()
+    const next = structuredClone(snapshot)
+    next.agents[0]!.sessions[1]!.unreadTurnId = 'new-turn'
+    queryClient.setQueryData(ASSISTANT_QUERY_KEY, next)
+    await control(/Unread replies, 5/)
+    expect(first).toHaveFocus()
+    await finishUpdate({ expanded: true, mirrored: false, miniTop: 126 })
+    expect(first).toHaveFocus()
+  })
+
+  it('keeps focus on the rail when Escape cancels a pending queue layout', async () => {
+    install({ outcome: 'confirmed' })
+    renderWithProviders(<AssistantPanel />)
+    const opencode = await agentButton(/^OpenCode/)
+    const finishQueue = delayNextLayout()
+
+    fireEvent.click(opencode)
+    expect(screen.queryByRole('listbox')).toBeNull()
+    await act(async () => {
+      fireEvent.keyDown(document.body, { key: 'Escape' })
+    })
+    await finishQueue({ expanded: true, mirrored: true, miniTop: 120 })
+    expect(opencode).toHaveFocus()
+    expect(screen.getByTestId('assistant-panel')).not.toHaveClass('flex-row-reverse')
+    expect(screen.queryByRole('listbox')).toBeNull()
+  })
+
+  it('previews quotas only on the idle quota control and lets a click pin the rail', async () => {
+    const calls = install({ outcome: 'confirmed' })
+    renderWithProviders(<AssistantPanel />)
+    const computer = await control(/OhMyC panel/)
+    const quotas = await control(/^Agent quotas, 1/)
+    const panel = screen.getByTestId('assistant-panel')
+    vi.useFakeTimers()
+    try {
+      fireEvent.mouseEnter(computer)
+      await act(() => vi.advanceTimersByTimeAsync(400))
+      expect(calls.layouts.at(-1)?.surface).toBe('stack')
+      fireEvent.mouseLeave(computer)
+      fireEvent.mouseEnter(quotas, { buttons: 1 })
+      await act(() => vi.advanceTimersByTimeAsync(400))
+      expect(calls.layouts.at(-1)?.surface).toBe('stack')
+      fireEvent.mouseLeave(quotas)
+
+      fireEvent.mouseEnter(quotas)
+      await act(() => vi.advanceTimersByTimeAsync(400))
+      expect(calls.layouts.at(-1)?.surface).toBe('hoverRail')
+      fireEvent.mouseLeave(panel)
+      await act(() => vi.advanceTimersByTimeAsync(200))
+      expect(calls.layouts.at(-1)?.surface).toBe('stack')
+      fireEvent.mouseEnter(quotas)
+      await act(() => vi.advanceTimersByTimeAsync(400))
+      expect(calls.layouts.at(-1)?.surface).toBe('hoverRail')
+      fireEvent.click(quotas, { detail: 1 })
+      fireEvent.mouseLeave(panel)
+      await act(() => vi.advanceTimersByTimeAsync(200))
+      expect(calls.layouts.at(-1)?.surface).toBe('rail')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('ignores quota re-entry from a window resize until the pointer leaves and returns', async () => {
+    const snapshot = assistantSnapshot()
+    snapshot.agents = [snapshot.agents[2]!]
+    const calls = install({ outcome: 'confirmed' }, snapshot)
+    renderWithProviders(<AssistantPanel />)
+    const quotas = await control(/^Agent quotas/)
+    const point = { screenX: 221, screenY: 934, clientX: 626, clientY: 379 }
+    fireEvent.click(quotas, { ...point, detail: 1 })
+    await screen.findByRole('navigation', { name: 'Agents' })
+    vi.useFakeTimers()
+    try {
+      fireEvent.click(quotas, { ...point, detail: 1 })
+      for (const drift of [0, 1]) {
+        fireEvent.mouseLeave(quotas, { ...point, clientX: 24, clientY: 79 })
+        fireEvent.mouseEnter(quotas, { ...point, clientX: point.clientX + drift, screenX: point.screenX + drift })
+        await act(() => vi.advanceTimersByTimeAsync(400))
+        expect(calls.layouts.at(-1)?.surface).toBe('mini')
+      }
+
+      fireEvent.click(quotas, { ...point, detail: 1 })
+      expect(quotas).toHaveAttribute('aria-expanded', 'true')
+      fireEvent.click(quotas, { ...point, detail: 1 })
+      fireEvent.mouseLeave(quotas, { ...point, screenX: 250 })
+      fireEvent.mouseEnter(quotas, point)
+      await act(() => vi.advanceTimersByTimeAsync(400))
+      expect(calls.layouts.at(-1)?.surface).toBe('hoverRail')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('hands even a short drag to the window on press and ignores the release click', async () => {
+    const calls = install({ outcome: 'confirmed' })
+    renderWithProviders(<AssistantPanel />)
+    const computer = await control(/OhMyC panel/)
+    await control(/Show 4 unread/)
+    const first = { button: 0, detail: 1, clientX: 10, clientY: 10 }
+    fireEvent.mouseDown(computer, { ...first, button: 2, buttons: 2 })
+    fireEvent.mouseUp(computer, { ...first, button: 2 })
+    expect(calls.drags).toBe(0)
+    fireEvent.mouseDown(computer, { ...first, buttons: 1 })
+    await waitFor(() => expect(calls.drags).toBe(1))
+    fireEvent.mouseMove(computer, { buttons: 1, clientX: 12, clientY: 10 })
+    fireEvent.mouseUp(computer, { ...first, clientX: 12 })
+    fireEvent.click(computer, { ...first, clientX: 12 })
+    expect(screen.queryByRole('listbox')).toBeNull()
+    expect(calls.opened).toEqual([])
+
+    fireEvent.mouseDown(computer, { ...first, buttons: 1 })
+    fireEvent.mouseMove(computer, { buttons: 1, clientX: 16, clientY: 10 })
+    fireEvent.mouseMove(computer, { buttons: 1, clientX: 24, clientY: 10 })
+    fireEvent.mouseUp(computer, { ...first, clientX: 24 })
+    fireEvent.click(computer, { ...first, clientX: 24 })
+    await waitFor(() => expect(calls.drags).toBe(2))
+    expect(screen.queryByRole('listbox')).toBeNull()
+
+    fireEvent.click(computer, { detail: 0 })
+    expect(await screen.findByRole('listbox')).toBeVisible()
+    fireEvent.mouseDown(await screen.findByTestId('assistant-rail-drag'))
+    await waitFor(() => expect(calls.drags).toBe(3))
+  })
+
+  it.each([1, 3])('opens on double-click and closes once on the next click (detail %i)', async (detail) => {
+    const calls = install({ outcome: 'confirmed' })
+    renderWithProviders(<AssistantPanel />)
+    const computer = await control(/OhMyC panel/)
+    await control(/Show 4 unread/)
+    const first = { button: 0, detail: 1, clientX: 10, clientY: 10 }
+    const second = { ...first, detail: 2 }
+    fireEvent.mouseDown(computer, { ...first, buttons: 1 })
+    fireEvent.mouseUp(computer, first)
+    fireEvent.click(computer, first)
+    expect(screen.queryByRole('listbox')).toBeNull()
+    fireEvent.mouseDown(computer, { ...second, buttons: 1 })
+    expect(screen.queryByRole('listbox')).toBeNull()
+    fireEvent.mouseUp(computer, second)
+    expect(await screen.findByRole('listbox')).toBeVisible()
+    fireEvent.click(computer, second)
+    fireEvent.doubleClick(computer, second)
+    expect(screen.getByRole('listbox')).toBeVisible()
+    expect(calls.drags).toBe(1)
+    expect(calls.layouts.filter(layout => layout.surface === 'panel')).toHaveLength(1)
+
+    const close = { ...first, detail }
+    const extra = { ...first, detail: detail + 1 }
+    fireEvent.mouseDown(computer, { ...close, buttons: 1 })
+    expect(screen.getByRole('listbox')).toBeVisible()
+    fireEvent.mouseUp(computer, close)
+    expect(computer).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(computer, close)
+    fireEvent.mouseDown(computer, { ...extra, buttons: 1 })
+    fireEvent.mouseUp(computer, extra)
+    fireEvent.click(computer, extra)
+    await act(async () => {
+      fireEvent.doubleClick(computer, extra)
+    })
+    expect(calls.layouts.at(-1)?.surface).toBe('mini')
+    expect(calls.layouts.filter(layout => layout.surface === 'panel')).toHaveLength(1)
+    expect(calls.opened).toEqual([])
+  })
+
+  it('keeps the panel open on short drags even if Mini follows the pointer', async () => {
+    const calls = install({ outcome: 'confirmed' })
+    renderWithProviders(<AssistantPanel />)
+    await control(/Show 4 unread/)
+    const computer = await control(/OhMyC panel/)
+    fireEvent.click(computer, { detail: 0 })
+    await screen.findByRole('listbox')
+    const press = { detail: 1, clientX: 10, clientY: 10, screenX: 200, screenY: 300 }
+    fireEvent.mouseDown(computer, { ...press, buttons: 1 })
+    fireEvent.mouseUp(computer, { ...press, screenX: 201 })
+    fireEvent.click(computer, { ...press, screenX: 201 })
+    expect(screen.getByRole('listbox')).toBeVisible()
+    await waitFor(() => expect(calls.drags).toBe(1))
+
+    fireEvent.mouseDown(computer, { ...press, buttons: 1 })
+    fireEvent.mouseMove(computer, { ...press, buttons: 1, clientX: 12 })
+    fireEvent.mouseUp(computer, press)
+    expect(screen.getByRole('listbox')).toBeVisible()
+
+    const second = { ...press, detail: 2 }
+    fireEvent.mouseDown(computer, { ...second, buttons: 1 })
+    fireEvent.mouseMove(computer, { ...second, buttons: 1, clientX: 12 })
+    fireEvent.mouseUp(computer, { ...second, clientX: 12 })
+    fireEvent.click(computer, { ...second, clientX: 12 })
+    expect(screen.getByRole('listbox')).toBeVisible()
+    expect(calls.opened).toEqual([])
+  })
+
+  it('fades only the edges with hidden cards and returns focus to the bell on Escape', async () => {
+    install({ outcome: 'confirmed' })
+    renderWithProviders(<AssistantPanel />)
+    const bell = await control(/Unread replies, 4/)
+    fireEvent.click(bell)
+    const list = await screen.findByRole('region', { name: 'Unread replies' })
+    expect(list.style.maskImage).toBe('none')
+    Object.defineProperties(list, { clientHeight: { value: 200 }, scrollHeight: { value: 280 } })
+    fireEvent.scroll(list)
+    expect(list.style.maskImage).toMatch(/black, .*transparent\)$/)
+    fireEvent.scroll(list, { target: { scrollTop: 45 } })
+    expect(list.style.maskImage).toMatch(/transparent, .*transparent\)$/)
+    fireEvent.scroll(list, { target: { scrollTop: 80 } })
+    expect(list.style.maskImage).toMatch(/transparent, .*black\)$/)
+    await act(async () => {
+      fireEvent.keyDown(list, { key: 'Escape' })
+    })
+    expect(bell).toHaveFocus()
+    expect(screen.queryByRole('region', { name: 'Unread replies' })).toBeNull()
+    expect(bell).toHaveTextContent('4')
+  })
+
+  it('pins a rail with quota and a pending badge only where needed', async () => {
     install({ outcome: 'confirmed' })
     renderWithProviders(<AssistantPanel />)
 
     const opencode = await agentButton(/^OpenCode/)
     expect(opencode).toHaveAccessibleName(/1 waiting on approval/)
+    fireEvent.keyDown(opencode, { key: 'ArrowDown' })
+    expect(await agentButton(/^Cursor/)).toHaveFocus()
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowUp' })
+    expect(opencode).toHaveFocus()
     expect(screen.getByTestId('assistant-badge-opencode')).toHaveTextContent('1')
     expect(screen.queryByTestId('assistant-badge-codex')).toBeNull()
     expect(screen.getByTestId('assistant-panel')).toHaveAttribute('data-expanded', 'false')
@@ -86,11 +564,11 @@ describe('AssistantPanel', () => {
 
     fireEvent.click(await agentButton(/^Codex/))
     await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(2))
-    expect(calls.expanded.filter(Boolean)).toHaveLength(1)
+    expect(calls.layouts.at(-1)?.surface).toBe('panel')
 
     fireEvent.click(await agentButton(/^Codex/))
     await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
-    expect(calls.expanded.at(-1)).toBe(false)
+    expect(calls.layouts.at(-1)?.surface).toBe('rail')
   })
 
   it('escape collapses and returns focus to the agent button', async () => {
@@ -190,7 +668,9 @@ describe('AssistantPanel', () => {
     renderWithProviders(<AssistantPanel />)
     fireEvent.click(await agentButton(/^OpenCode/))
     await screen.findByRole('listbox')
-    expect(screen.getByTestId('assistant-panel').className).toContain('flex-row-reverse')
+    await waitFor(() => expect(screen.getByTestId('assistant-panel').className).toContain('flex-row-reverse'))
+    const computer = await control(/OhMyC panel/)
+    expect(computer.parentElement).toHaveStyle({ marginTop: '120px' })
   })
 
   it('shows an em dash, not zero, when quota is unknown', async () => {

@@ -5,7 +5,7 @@ use ohmyc_core::assistant::{AssistantSnapshot, JumpOutcome, SessionKey};
 use ohmyc_core::settings::ResolvedSettings;
 use tauri::AppHandle;
 
-use super::AssistantLayout;
+use super::{AssistantLayout, AssistantSurface};
 
 #[derive(Default)]
 pub struct AssistantRuntime;
@@ -18,7 +18,7 @@ pub fn snapshot(_app: &AppHandle) -> AssistantSnapshot {
     AssistantSnapshot { agents: Vec::new() }
 }
 
-pub fn set_expanded(_app: &AppHandle, _expanded: bool) -> AssistantLayout {
+pub fn set_layout(_app: &AppHandle, _surface: AssistantSurface, _rows: u32) -> AssistantLayout {
     AssistantLayout::default()
 }
 

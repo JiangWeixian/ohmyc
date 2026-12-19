@@ -1,6 +1,7 @@
 import '@ohmyc/ui/globals.css'
 
 import { App } from '@ohmyc/ui/app'
+import { KeySource } from '@ohmyc/ui/components/assistant/key-display'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow'
 import React from 'react'
@@ -39,6 +40,7 @@ if (label === 'main') {
     <React.StrictMode>
       <BrowserRouter>
         <QueryClientProvider client={queryClient}>
+          <KeySource />
           <App />
         </QueryClientProvider>
       </BrowserRouter>

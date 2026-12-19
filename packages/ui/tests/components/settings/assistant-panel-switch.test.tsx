@@ -54,6 +54,22 @@ describe('AssistantPanelSwitch', () => {
     expect(patch).toEqual({ assistant: { enabled: true } })
   })
 
+  it('shows key feedback choices only with a panel and saves each mode independently', async () => {
+    setUserAgent('Macintosh')
+    renderWithProviders(<AssistantPanelSwitch />)
+    const panel = await screen.findByRole('switch', { name: 'Show the assistant panel' })
+    expect(screen.queryByRole('group', { name: 'Key display' })).toBeNull()
+    fireEvent.click(panel)
+    expect(await screen.findByRole('button', { name: 'Off' })).toHaveAttribute('aria-pressed', 'true')
+    for (const name of ['Keycaps', 'Caption', 'HHKB', 'Off']) {
+      const button = screen.getByRole('button', { name })
+      fireEvent.click(button)
+      await waitFor(() => expect(button).toHaveAttribute('aria-pressed', 'true'))
+      expect(panel).toHaveAttribute('aria-checked', 'true')
+      expect(!!screen.queryByRole('textbox', { name: 'Try key display' })).toBe(name !== 'Off')
+    }
+  })
+
   it('is locked when an environment variable decides the value', async () => {
     setUserAgent('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)')
     const settings = defaultResolvedSettings()

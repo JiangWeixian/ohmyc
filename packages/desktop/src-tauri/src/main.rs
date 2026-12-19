@@ -70,7 +70,7 @@ fn main() {
             ohmyc_desktop_lib::api::update::update_set_channel,
             ohmyc_desktop_lib::api::update::update_install_and_restart,
             ohmyc_desktop_lib::api::assistant::assistant_snapshot,
-            ohmyc_desktop_lib::api::assistant::assistant_set_expanded,
+            ohmyc_desktop_lib::api::assistant::assistant_set_layout,
             ohmyc_desktop_lib::api::assistant::assistant_start_drag,
             ohmyc_desktop_lib::api::assistant::assistant_open_session,
             ohmyc_desktop_lib::api::assistant::assistant_mark_viewed,

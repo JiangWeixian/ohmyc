@@ -1,4 +1,5 @@
 import { AssistantPanel } from '@ohmyc/ui/components/assistant/assistant-panel'
+import { useAppSettings } from '@ohmyc/ui/hooks/use-app-settings'
 import { ThemeProvider } from '@ohmyc/ui/theme/theme-provider'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
@@ -12,11 +13,16 @@ const queryClient = new QueryClient({
   },
 })
 
+function Panel() {
+  const { data } = useAppSettings()
+  return <AssistantPanel keyDisplay={data?.assistantEnabled.value ? data.assistantKeyDisplay : 'off'} />
+}
+
 export function Assistant() {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
-        <AssistantPanel />
+        <Panel />
       </ThemeProvider>
     </QueryClientProvider>
   )

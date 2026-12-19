@@ -1,6 +1,6 @@
 // Pure helpers for the assistant panel. No React.
 
-import type { AssistantStatus } from '@/hooks/use-assistant'
+import type { AssistantSession, AssistantStatus } from '@/hooks/use-assistant'
 import type { UsageSnapshot } from '@/hooks/use-quota'
 
 export const STATUS_LABEL: Record<AssistantStatus, string> = {
@@ -46,4 +46,16 @@ export function railPercent(snapshot: UsageSnapshot | undefined): number | null 
     }
   }
   return max
+}
+
+export interface QueueNotice {
+  session: AssistantSession
+  text: string
+}
+
+export function noticeFor(notice: QueueNotice | null, session: AssistantSession) {
+  const target = notice?.session
+  return target?.agent === session.agent && target.sessionId === session.sessionId && target.unreadTurnId === session.unreadTurnId
+    ? notice?.text
+    : null
 }

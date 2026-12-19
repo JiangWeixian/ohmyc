@@ -3,7 +3,7 @@ import type { AssistantAgentId } from "./AssistantAgentId";
 import type { AssistantSession } from "./AssistantSession";
 import type { QuotaProvider } from "./QuotaProvider";
 
-export type AssistantAgent = { agent: AssistantAgentId, displayName: string, quotaProvider: QuotaProvider | null, live: boolean, 
+export type AssistantAgent = { agent: AssistantAgentId, displayName: string, quotaProvider: QuotaProvider | null, live: boolean,
 /**
  * Sessions with at least one pending approval.
  */
