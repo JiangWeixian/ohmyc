@@ -7,10 +7,12 @@ use ohmyc_core::assistant::{AssistantAgentId, AssistantStore, HostEvent, Session
 use serde::Deserialize;
 use tokio::process::Command;
 
-use super::jump::Runner;
-use super::{ghostty, ingest::next_client_id};
+use crate::assistant::{
+    ingest::next_client_id,
+    jump::{ghostty, Runner},
+};
 
-pub(super) const POLL_INTERVAL: Duration = Duration::from_secs(5);
+pub(in crate::assistant) const POLL_INTERVAL: Duration = Duration::from_secs(5);
 const QUERY_TIMEOUT: Duration = Duration::from_secs(3);
 
 #[derive(Deserialize)]
@@ -32,7 +34,7 @@ impl AgentViewRow {
     }
 }
 
-pub(super) struct OpenSession {
+pub(in crate::assistant) struct OpenSession {
     key: SessionKey,
     title: Option<String>,
     instance_name: Option<String>,
@@ -42,12 +44,17 @@ pub(super) struct OpenSession {
 }
 
 #[derive(Default)]
-pub(super) struct ClaudePresence {
+pub(in crate::assistant) struct ClaudePresence {
     clients: HashMap<u32, u64>,
 }
 
 impl ClaudePresence {
-    pub(super) fn update(&mut self, store: &mut AssistantStore, sessions: HashMap<u32, OpenSession>, now: i64) -> bool {
+    pub(in crate::assistant) fn update(
+        &mut self,
+        store: &mut AssistantStore,
+        sessions: HashMap<u32, OpenSession>,
+        now: i64,
+    ) -> bool {
         let mut changed = false;
         self.clients.retain(|pid, client_id| {
             let open = sessions.contains_key(pid);
@@ -78,7 +85,7 @@ impl ClaudePresence {
     }
 }
 
-pub(super) fn binary() -> Option<PathBuf> {
+pub(in crate::assistant) fn binary() -> Option<PathBuf> {
     let mut paths = Vec::new();
     if let Some(path) = std::env::var_os("PATH") {
         paths.extend(std::env::split_paths(&path).map(|dir| dir.join("claude")));
@@ -121,13 +128,13 @@ fn unique_clients(sessions: &HashMap<u32, OpenSession>) -> impl Iterator<Item = 
 }
 
 /// Called from the blocking jump worker, including after a permission prompt.
-pub(super) fn direct_pid(session_id: &str) -> Option<i32> {
+pub(in crate::assistant) fn direct_pid(session_id: &str) -> Option<i32> {
     let sessions = tauri::async_runtime::block_on(query_sessions(&binary()?))?;
     let (pid, _) = unique_clients(&sessions).find(|(_, id)| *id == session_id)?;
     matches_direct_session(pid, session_id).then_some(pid)
 }
 
-pub(super) async fn read_open_sessions(program: &Path) -> Option<HashMap<u32, OpenSession>> {
+pub(in crate::assistant) async fn read_open_sessions(program: &Path) -> Option<HashMap<u32, OpenSession>> {
     let mut sessions = query_sessions(program).await?;
     tauri::async_runtime::spawn_blocking(move || {
         let pids = enrich_sessions(&mut sessions, interactive_row);
@@ -176,11 +183,11 @@ fn interactive_row(pid: i32, session_id: &str) -> Option<AgentViewRow> {
     .then_some(row)
 }
 
-pub(super) fn matches_direct_session(pid: i32, session_id: &str) -> bool {
+pub(in crate::assistant) fn matches_direct_session(pid: i32, session_id: &str) -> bool {
     interactive_row(pid, session_id).is_some_and(|row| row.is_direct())
 }
 
-pub(super) fn matches_pane(
+pub(in crate::assistant) fn matches_pane(
     runner: &impl Runner,
     tmux: &str,
     socket: Option<&str>,

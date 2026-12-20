@@ -1,5 +1,5 @@
-use super::super::ingest;
 use super::*;
+use crate::assistant::ingest;
 use ohmyc_core::assistant::{AssistantSession, AssistantStatus, TurnOrder};
 use std::sync::{Arc, Mutex};
 

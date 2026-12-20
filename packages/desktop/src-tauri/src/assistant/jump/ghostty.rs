@@ -1,9 +1,9 @@
 use std::collections::HashMap;
+use std::ffi::c_void;
 use std::process::Command;
 
+use objc2_app_kit::NSRunningApplication;
 use ohmyc_core::assistant::{JumpOutcome, SessionLocator};
-
-use super::macos;
 
 #[derive(Debug)]
 struct Process {
@@ -30,9 +30,9 @@ struct Inventory {
 
 impl Inventory {
     fn read() -> Option<Self> {
-        let host_pid = macos::ghostty_with_terminal_tty()?;
-        macos::check_ghostty_access(host_pid, false).ok()?;
-        let report = macos::ghostty_terminals()?;
+        let host_pid = ghostty_with_terminal_tty()?;
+        check_ghostty_access(host_pid, false).ok()?;
+        let report = ghostty_terminals()?;
         Self::with_processes(host_pid, &report)
     }
 
@@ -149,17 +149,13 @@ impl Inventory {
     }
 }
 
-pub(super) fn binding_on_click(client_pid: i32) -> Result<SessionLocator, &'static str> {
-    let host_pid = macos::ghostty_with_terminal_tty().ok_or("Open Claude directly in Ghostty 1.4 or later")?;
+pub(in crate::assistant) fn binding_on_click(client_pid: i32) -> Result<SessionLocator, &'static str> {
+    let host_pid = ghostty_with_terminal_tty().ok_or("Open Claude directly in Ghostty 1.4 or later")?;
     let before = Inventory::with_processes(host_pid, "").ok_or("Could not check the Claude process")?;
-    before.resolve_click(
-        client_pid,
-        |pid| macos::check_ghostty_access(pid, true),
-        Inventory::read,
-    )
+    before.resolve_click(client_pid, |pid| check_ghostty_access(pid, true), Inventory::read)
 }
 
-pub(super) fn bindings(clients: impl IntoIterator<Item = i32>) -> HashMap<i32, SessionLocator> {
+pub(in crate::assistant) fn bindings(clients: impl IntoIterator<Item = i32>) -> HashMap<i32, SessionLocator> {
     let mut clients = clients.into_iter().peekable();
     if clients.peek().is_none() {
         return HashMap::new();
@@ -172,7 +168,7 @@ pub(super) fn bindings(clients: impl IntoIterator<Item = i32>) -> HashMap<i32, S
         .collect()
 }
 
-pub(super) fn jump(locator: &SessionLocator, still_current: impl Fn() -> bool) -> JumpOutcome {
+pub(in crate::assistant) fn jump(locator: &SessionLocator, still_current: impl Fn() -> bool) -> JumpOutcome {
     let SessionLocator::GhosttyTerminal {
         host_pid,
         client_pid,
@@ -189,7 +185,7 @@ pub(super) fn jump(locator: &SessionLocator, still_current: impl Fn() -> bool) -
         |inventory: &Inventory| still_current() && inventory.locate(*client_pid).as_ref() == Some(locator);
     confirm(
         || Inventory::read().is_some_and(|inventory| same_surface(&inventory)),
-        || macos::focus_ghostty_terminal(window_id, terminal_id),
+        || focus_ghostty_terminal(window_id, terminal_id),
         || {
             Inventory::read().is_some_and(|inventory| {
                 same_surface(&inventory)
@@ -197,7 +193,7 @@ pub(super) fn jump(locator: &SessionLocator, still_current: impl Fn() -> bool) -
                         .focused
                         .as_ref()
                         .is_some_and(|(window, terminal)| window == window_id && terminal == terminal_id)
-                    && macos::frontmost_pid() == Some(*host_pid)
+                    && super::frontmost_pid() == Some(*host_pid)
             })
         },
     )
@@ -215,6 +211,141 @@ fn confirm(
             reason: "Could not confirm the Claude session in Ghostty".into(),
         }
     }
+}
+
+// AEDataModel.h packs AEDesc on two-byte boundaries.
+#[repr(C, packed(2))]
+struct AppleEventAddress {
+    descriptor_type: u32,
+    data_handle: *mut c_void,
+}
+
+#[link(name = "ApplicationServices", kind = "framework")]
+unsafe extern "C" {
+    fn AECreateDesc(kind: u32, data: *const c_void, size: isize, address: *mut AppleEventAddress) -> i16;
+    fn AEDisposeDesc(address: *mut AppleEventAddress) -> i16;
+    fn AEDeterminePermissionToAutomateTarget(
+        address: *const AppleEventAddress,
+        event_class: u32,
+        event_id: u32,
+        ask: u8,
+    ) -> i32;
+}
+
+fn check_ghostty_access(pid: i32, ask: bool) -> Result<(), &'static str> {
+    let mut address = AppleEventAddress {
+        descriptor_type: 0,
+        data_handle: std::ptr::null_mut(),
+    };
+    // SAFETY: kpid takes a native pid_t. An initialized descriptor is disposed exactly once.
+    unsafe {
+        if AECreateDesc(
+            u32::from_be_bytes(*b"kpid"),
+            (&pid as *const i32).cast(),
+            4,
+            &mut address,
+        ) != 0
+        {
+            return Err("Could not check Ghostty automation access");
+        }
+        let wildcard = u32::from_be_bytes(*b"****");
+        let status = AEDeterminePermissionToAutomateTarget(&address, wildcard, wildcard, u8::from(ask));
+        AEDisposeDesc(&mut address);
+        match status {
+            0 => Ok(()),
+            -1743 | -1744 => Err("Allow OhMyC to control Ghostty in System Settings → Privacy & Security → Automation"),
+            _ => Err("Could not check Ghostty automation access"),
+        }
+    }
+}
+
+fn ghostty_with_terminal_tty() -> Option<i32> {
+    let apps = NSRunningApplication::runningApplicationsWithBundleIdentifier(&objc2_foundation::NSString::from_str(
+        "com.mitchellh.ghostty",
+    ))
+    .to_vec();
+    let [app] = apps.as_slice() else { return None };
+    let pid = app.processIdentifier();
+    let bundle = std::path::PathBuf::from(app.bundleURL()?.path()?.to_string());
+    let dictionary = std::fs::read_to_string(bundle.join("Contents/Resources/Ghostty.sdef")).ok()?;
+    (pid > 0 && dictionary.contains("code=\"Gtty\"") && dictionary.contains("code=\"Gpid\"")).then_some(pid)
+}
+
+// Ghostty defines a "tab" class. Use an explicit "\t" in both scripts.
+const GHOSTTY_TERMINALS_SCRIPT: &str = r#"with timeout of 2 seconds
+    tell application id "com.mitchellh.ghostty"
+        set results to {linefeed}
+        try
+            set selectedTerminal to focused terminal of selected tab of front window
+            set results to {(id of front window) & "\t" & (id of selectedTerminal) & linefeed}
+        end try
+        repeat with w in windows
+            set windowID to id of w
+            repeat with t in tabs of w
+                repeat with term in terminals of t
+                    set end of results to windowID & "\t" & (id of term) & "\t" & («class Gtty» of term) & "\t" & («class Gpid» of term as text) & linefeed
+                end repeat
+            end repeat
+        end repeat
+        return results as text
+    end tell
+end timeout"#;
+
+fn ghostty_terminals() -> Option<String> {
+    let output = std::process::Command::new("/usr/bin/osascript")
+        .args(["-e", GHOSTTY_TERMINALS_SCRIPT])
+        .output()
+        .ok()?;
+    output
+        .status
+        .success()
+        .then_some(String::from_utf8(output.stdout).ok()?)
+}
+
+fn applescript_quote(raw: &str) -> String {
+    let escaped = raw.replace('\\', "\\\\").replace('"', "\\\"");
+    format!("\"{escaped}\"")
+}
+
+fn ghostty_focus_script(window_id: &str, terminal_id: &str) -> String {
+    format!(
+        r#"tell application id "com.mitchellh.ghostty"
+    set targetWindow to first window whose id is {win}
+    set found to missing value
+    repeat with t in tabs of targetWindow
+        repeat with term in terminals of t
+            if id of term is {term} then
+                set found to term
+                exit repeat
+            end if
+        end repeat
+        if found is not missing value then exit repeat
+    end repeat
+    if found is missing value then error "terminal not found"
+    focus found
+    return (id of front window) & "\t" & (id of focused terminal of selected tab of front window)
+end tell"#,
+        win = applescript_quote(window_id),
+        term = applescript_quote(terminal_id),
+    )
+}
+
+/// Focus a specific Ghostty window and terminal split via AppleScript,
+/// returning true only when Ghostty reports both in its front window.
+pub(in crate::assistant) fn focus_ghostty_terminal(window_id: &str, terminal_id: &str) -> bool {
+    let script = ghostty_focus_script(window_id, terminal_id);
+    let Ok(output) = std::process::Command::new("/usr/bin/osascript")
+        .args(["-e", &script])
+        .output()
+    else {
+        return false;
+    };
+    if !output.status.success() {
+        return false;
+    }
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let mut parts = stdout.trim().split('\t');
+    parts.next() == Some(window_id) && parts.next() == Some(terminal_id)
 }
 
 #[cfg(test)]
@@ -302,5 +433,24 @@ mod tests {
             JumpOutcome::Unconfirmed { .. }
         ));
         assert!(matches!(confirm(|| true, || true, || true), JumpOutcome::Confirmed));
+    }
+
+    #[test]
+    fn ghostty_reports_use_explicit_tabs_for_each_column_boundary() {
+        let separators = |script: &str| script.matches(r#" & "\t" & "#).count();
+        assert_eq!(separators(GHOSTTY_TERMINALS_SCRIPT), 4);
+        assert_eq!(separators(&ghostty_focus_script("w", "right")), 1);
+    }
+
+    #[test]
+    fn apple_event_address_matches_macos_sdk() {
+        assert_eq!(std::mem::size_of::<AppleEventAddress>(), 12);
+        assert_eq!(std::mem::align_of::<AppleEventAddress>(), 2);
+        assert_eq!(std::mem::offset_of!(AppleEventAddress, data_handle), 4);
+    }
+
+    #[test]
+    fn applescript_quote_escapes_backslashes_and_quotes() {
+        assert_eq!(applescript_quote(r#"a"b\c"#), r#""a\"b\\c""#);
     }
 }

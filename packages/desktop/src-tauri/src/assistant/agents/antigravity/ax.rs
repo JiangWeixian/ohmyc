@@ -9,8 +9,8 @@ use objc2_core_foundation::{CFArray, CFBoolean, CFRetained, CFString, CFType, CF
 use ohmyc_core::assistant::JumpOutcome;
 use tauri::Url;
 
-use super::super::macos;
 use super::uuid;
+use crate::assistant::jump::{activate_app, frontmost_pid};
 
 type Element = CFRetained<AXUIElement>;
 
@@ -268,7 +268,7 @@ fn select_hub(windows: impl IntoIterator<Item = Option<Vec<Hub>>>, target: &str)
 }
 
 fn front(app: &AXUIElement, pid: i32, window: &Element) -> bool {
-    macos::frontmost_pid() == Some(pid)
+    frontmost_pid() == Some(pid)
         && attr(app, "AXFocusedWindow")
             .and_then(|v| v.downcast::<AXUIElement>().ok())
             .as_ref()
@@ -523,7 +523,7 @@ pub(super) fn jump(pid: i32, id: &str, project: Option<&str>) -> JumpOutcome {
     let unavailable = |reason: &str| JumpOutcome::Unavailable { reason: reason.into() };
     // SAFETY: no permission prompt or system setting change. Only the running Hub PID.
     if !unsafe { AXIsProcessTrusted() } {
-        return switch_app_only(pid, macos::activate_app, macos::frontmost_pid);
+        return switch_app_only(pid, activate_app, frontmost_pid);
     }
     let app = unsafe { AXUIElement::new_application(pid) };
     unsafe { app.set_messaging_timeout(0.4) };
@@ -543,7 +543,7 @@ pub(super) fn jump(pid: i32, id: &str, project: Option<&str>) -> JumpOutcome {
     };
     let active = || front(&app, pid, &hub.window);
     if !active() {
-        macos::activate_app(pid);
+        activate_app(pid);
         unsafe { hub.window.perform_action(&CFString::from_str("AXRaise")) };
         if !wait_for(active) {
             return unavailable("Could not focus the Antigravity window");

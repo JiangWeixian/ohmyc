@@ -1,25 +1,28 @@
 //! Owns everything the assistant panel runs: its state, the event socket,
 //! and the window. Nothing here exists while the setting is off.
 
-use std::ffi::c_void;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use ohmyc_core::assistant::persist::{self, PanelAnchor, PersistedState};
+use ohmyc_core::assistant::persist::{self, PersistedState};
 use ohmyc_core::assistant::{
     AssistantAgentId, AssistantSnapshot, AssistantStore, HostEvent, JumpOutcome, SessionKey, SessionLocator,
 };
 use ohmyc_core::settings::ResolvedSettings;
-use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
-use super::codex_jump::{jump_to_codex_thread, CodexHost};
-use super::geometry::{default_anchor, frame_for, Frame, WorkArea};
+use super::agents::codex::{jump_to_codex_thread, CodexHost};
 use super::ingest::{self, BindError, EventSink, IngestHandle, CLIENT_GRACE, SOCKET_FILENAME, SOURCE_GRACE};
-use super::jump::{jump_to_tmux_pane, Desktop, JumpGate, Runner, TmuxTarget};
+use super::jump::{
+    self, ghostty,
+    tmux::{jump_to_tmux_pane, TmuxTarget},
+    Desktop, JumpGate, Runner,
+};
+use super::panel::geometry::{default_anchor, frame_for, Frame};
 use super::{
-    antigravity, claude_presence, ghostty, macos, AssistantLayout, AssistantSurface, ASSISTANT_CHANGED_EVENT,
-    ASSISTANT_WINDOW_LABEL,
+    agents::{antigravity, claude},
+    panel, AssistantLayout, AssistantSurface, ASSISTANT_CHANGED_EVENT, ASSISTANT_WINDOW_LABEL,
 };
 
 /// Window moves reported this soon after the panel resized itself are its
@@ -161,7 +164,7 @@ fn start(app: &AppHandle) -> Option<Arc<Running>> {
     let mut store = AssistantStore::new();
     store.restore_viewed(persisted.viewed);
 
-    let work = work_area(app, persisted.anchor);
+    let work = panel::work_area(app, persisted.anchor);
     let anchor = persisted.anchor.unwrap_or_else(|| default_anchor(work));
     let frame = frame_for(anchor, AssistantSurface::Mini, 0, work);
     let running = Arc::new(Running {
@@ -184,14 +187,14 @@ fn start(app: &AppHandle) -> Option<Arc<Running>> {
         return None;
     }
     start_ingest(&running);
-    if let Some(program) = claude_presence::binary() {
-        let mut presence = claude_presence::ClaudePresence::default();
+    if let Some(program) = claude::binary() {
+        let mut presence = claude::ClaudePresence::default();
         watch(
             &running,
-            claude_presence::POLL_INTERVAL,
+            claude::POLL_INTERVAL,
             move || {
                 let program = program.clone();
-                async move { claude_presence::read_open_sessions(&program).await }
+                async move { claude::read_open_sessions(&program).await }
             },
             move |store, sessions, now| presence.update(store, sessions, now),
         );
@@ -277,73 +280,8 @@ fn watch<T, F>(
     running.watchers.lock().unwrap().push(task);
 }
 
-/// The work area of the monitor holding `near`, else the primary monitor's.
-fn work_area(app: &AppHandle, near: Option<PanelAnchor>) -> WorkArea {
-    let logical = |monitor: &tauri::Monitor| {
-        let scale = monitor.scale_factor();
-        let area = monitor.work_area();
-        WorkArea {
-            x: f64::from(area.position.x) / scale,
-            y: f64::from(area.position.y) / scale,
-            width: f64::from(area.size.width) / scale,
-            height: f64::from(area.size.height) / scale,
-        }
-    };
-    let monitors = app.available_monitors().unwrap_or_default();
-    let holding = near.and_then(|anchor| {
-        monitors.iter().map(logical).find(|area| {
-            anchor.x >= area.x
-                && anchor.x < area.x + area.width
-                && anchor.y >= area.y
-                && anchor.y < area.y + area.height
-        })
-    });
-    holding
-        .or_else(|| app.primary_monitor().ok().flatten().as_ref().map(logical))
-        .or_else(|| monitors.first().map(logical))
-        .unwrap_or(WorkArea {
-            x: 0.0,
-            y: 0.0,
-            width: 1440.0,
-            height: 900.0,
-        })
-}
-
-/// Run `f` with the panel's `NSWindow` on the main thread.
-fn with_ns_window(window: &WebviewWindow, f: impl FnOnce(*mut c_void) + Send + 'static) {
-    let target = window.clone();
-    let _ = window.run_on_main_thread(move || {
-        if let Ok(ns_window) = target.ns_window() {
-            f(ns_window);
-        }
-    });
-}
-
 fn open_window(running: &Arc<Running>, frame: Frame) -> tauri::Result<()> {
-    let window = WebviewWindowBuilder::new(
-        &running.app,
-        ASSISTANT_WINDOW_LABEL,
-        WebviewUrl::App("index.html".into()),
-    )
-    .title("OhMyC Assistant")
-    .inner_size(frame.width, frame.height)
-    .position(frame.x, frame.y)
-    .decorations(false)
-    .transparent(true)
-    .resizable(false)
-    .shadow(false)
-    .always_on_top(true)
-    .skip_taskbar(true)
-    .accept_first_mouse(true)
-    .focused(false)
-    // Shown by `convert_to_panel`; a normal `show()` would take focus.
-    .visible(false)
-    .build()?;
-
-    // SAFETY: `with_ns_window` passes this window's live NSWindow on the
-    // main thread.
-    with_ns_window(&window, |ns_window| unsafe { macos::convert_to_panel(ns_window) });
-
+    let window = panel::open_window(&running.app, frame)?;
     let on_move = running.clone();
     let moved_window = window.clone();
     window.on_window_event(move |event| {
@@ -381,7 +319,7 @@ pub fn set_layout(app: &AppHandle, surface: AssistantSurface, rows: u32) -> Assi
         return running.frame().layout;
     };
     let anchor = running.frame().anchor();
-    let work = work_area(app, Some(anchor));
+    let work = panel::work_area(app, Some(anchor));
     let mut frame = frame_for(anchor, surface, rows, work);
     if running.settings.lock().unwrap().assistant_key_display != ohmyc_core::settings::KeyDisplay::Off {
         frame.reserve_keys(work);
@@ -395,13 +333,7 @@ pub fn set_layout(app: &AppHandle, surface: AssistantSurface, rows: u32) -> Assi
         view.frame = frame;
         view.ignore_moves_until = Instant::now() + OWN_MOVE_WINDOW;
     }
-    let _ = window.with_webview(move |webview| {
-        // A newer request may have replaced this frame before the main thread ran.
-        if running.frame() == frame {
-            // SAFETY: with_webview supplies this panel and its live WKWebView on the main thread.
-            unsafe { macos::set_frame_and_key(&webview, frame) };
-        }
-    });
+    panel::resize(&window, frame, move || running.frame());
     frame.layout
 }
 
@@ -446,13 +378,13 @@ struct SystemDesktop;
 
 impl Desktop for SystemDesktop {
     fn activate(&self, pid: i32) -> bool {
-        macos::activate_app(pid)
+        jump::activate_app(pid)
     }
     fn frontmost_pid(&self) -> Option<i32> {
-        macos::frontmost_pid()
+        jump::frontmost_pid()
     }
     fn focus_ghostty_terminal(&self, window_id: &str, terminal_id: &str) -> bool {
-        macos::focus_ghostty_terminal(window_id, terminal_id)
+        ghostty::focus_ghostty_terminal(window_id, terminal_id)
     }
     fn wait_ms(&self, ms: u64) {
         std::thread::sleep(Duration::from_millis(ms));
@@ -461,7 +393,7 @@ impl Desktop for SystemDesktop {
 
 impl CodexHost for SystemDesktop {
     fn frontmost_bundle_id(&self) -> Option<String> {
-        macos::frontmost_bundle_id()
+        jump::frontmost_bundle_id()
     }
 }
 
@@ -501,7 +433,7 @@ fn jump(app: &AppHandle, running: &Arc<Running>, key: &SessionKey, expected_turn
     let locator = match stored {
         Some(locator) => locator,
         None if key.agent == AssistantAgentId::Claude => {
-            match claude_presence::direct_pid(&key.session_id)
+            match claude::direct_pid(&key.session_id)
                 .ok_or("No unique active Claude session")
                 .and_then(ghostty::binding_on_click)
             {
@@ -534,7 +466,7 @@ fn jump(app: &AppHandle, running: &Arc<Running>, key: &SessionKey, expected_turn
             }
             let claude_matches_pane = || {
                 key.agent != AssistantAgentId::Claude
-                    || claude_presence::matches_pane(
+                    || claude::matches_pane(
                         &SystemRunner,
                         tmux_program(),
                         socket_path.as_deref(),
@@ -584,7 +516,7 @@ fn jump(app: &AppHandle, running: &Arc<Running>, key: &SessionKey, expected_turn
             },
         },
         SessionLocator::GhosttyTerminal { client_pid, .. } if key.agent == AssistantAgentId::Claude => {
-            if on_demand && claude_presence::direct_pid(&key.session_id) != Some(*client_pid) {
+            if on_demand && claude::direct_pid(&key.session_id) != Some(*client_pid) {
                 return JumpOutcome::Unconfirmed {
                     reason: "The Claude session changed while waiting for access".into(),
                 };
@@ -593,7 +525,7 @@ fn jump(app: &AppHandle, running: &Arc<Running>, key: &SessionKey, expected_turn
                 let current = running.store.lock().unwrap().locator(key);
                 // The silent watcher may not have caught up with a new grant yet.
                 (current.as_ref() == Some(&locator) || (on_demand && current.is_none()))
-                    && claude_presence::matches_direct_session(*client_pid, &key.session_id)
+                    && claude::matches_direct_session(*client_pid, &key.session_id)
             })
         }
         _ => JumpOutcome::Unavailable {
@@ -611,12 +543,7 @@ fn jump(app: &AppHandle, running: &Arc<Running>, key: &SessionKey, expected_turn
             // so give it back for arrow keys and `m`.
             if let Some(window) = running.window() {
                 let running = running.clone();
-                with_ns_window(&window, move |ns_window| {
-                    if running.frame().layout.expanded {
-                        // SAFETY: the window was converted to the panel when it was opened.
-                        unsafe { macos::set_key(ns_window, true) };
-                    }
-                });
+                panel::restore_focus(&window, move || running.frame().layout.expanded);
             }
         }
     }

@@ -2,30 +2,24 @@
 //! need attention and jumps back to them. macOS only; elsewhere the commands
 //! exist but report the feature as unsupported.
 
-pub mod codex_jump;
-pub mod geometry;
+pub mod agents {
+    #[cfg(target_os = "macos")]
+    pub(super) mod antigravity;
+    #[cfg(target_os = "macos")]
+    pub(super) mod claude;
+    pub mod codex;
+}
 pub mod jump;
+pub mod panel;
 
 #[cfg(unix)]
 pub mod ingest;
-
-#[cfg(target_os = "macos")]
-mod antigravity;
-#[cfg(target_os = "macos")]
-mod claude_presence;
-#[cfg(target_os = "macos")]
-mod ghostty;
-#[cfg(target_os = "macos")]
-mod macos;
 #[cfg(target_os = "macos")]
 mod runtime;
+#[cfg(not(target_os = "macos"))]
+pub use panel::unsupported::*;
 #[cfg(target_os = "macos")]
 pub use runtime::*;
-
-#[cfg(not(target_os = "macos"))]
-mod unsupported;
-#[cfg(not(target_os = "macos"))]
-pub use unsupported::*;
 
 use serde::{Deserialize, Serialize};
 

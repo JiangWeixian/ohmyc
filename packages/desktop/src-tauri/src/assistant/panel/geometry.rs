@@ -3,7 +3,7 @@
 
 use ohmyc_core::assistant::persist::PanelAnchor;
 
-use super::{AssistantLayout, AssistantSurface, AssistantViewport};
+use crate::assistant::{AssistantLayout, AssistantSurface, AssistantViewport};
 
 const MINI_WIDTH: f64 = 120.0;
 const MINI_HEIGHT: f64 = 100.0;
@@ -225,7 +225,9 @@ mod tests {
             (HoverRail, 0, 186.0, 400.0, false),
             (Rail, 0, 186.0, 400.0, true),
             (List, 0, 520.0, 100.0, true),
+            (List, 1, 520.0, 100.0, true),
             (List, 2, 520.0, 136.0, true),
+            (List, 6, 520.0, 400.0, true),
             (List, 5, 520.0, 352.0, true),
             (List, u32::MAX, 520.0, 400.0, true),
             (Panel, 0, 722.0, 400.0, true),

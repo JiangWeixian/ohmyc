@@ -1,5 +1,4 @@
-//! AppKit glue: turns the Tauri window into a non-activating floating panel
-//! and talks to other apps for jumps.
+//! AppKit glue: turns the Tauri window into a non-activating floating panel.
 
 use std::cell::RefCell;
 use std::ffi::c_void;
@@ -7,21 +6,23 @@ use std::ptr::NonNull;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::OnceLock;
 
+use crate::assistant::ASSISTANT_WINDOW_LABEL;
 use block2::RcBlock;
 use objc2::rc::Retained;
 use objc2::runtime::{AnyClass, AnyObject, Bool, ClassBuilder, ProtocolObject, Sel};
 use objc2::{msg_send, sel, ClassType, MainThreadMarker, Message};
 use objc2_app_kit::{
     NSApplicationActivationOptions, NSAutoresizingMaskOptions, NSEvent, NSEventMask, NSFloatingWindowLevel, NSPanel,
-    NSRunningApplication, NSScreen, NSView, NSWindowAnimationBehavior, NSWindowCollectionBehavior, NSWindowStyleMask,
+    NSScreen, NSView, NSWindowAnimationBehavior, NSWindowCollectionBehavior, NSWindowStyleMask,
     NSWindowWillCloseNotification, NSWorkspace,
 };
 use objc2_foundation::{
     NSEdgeInsetsZero, NSNotification, NSNotificationCenter, NSObjectProtocol, NSPoint, NSRect, NSSize,
 };
-use tauri::webview::PlatformWebview;
+use ohmyc_core::assistant::persist::PanelAnchor;
+use tauri::{webview::PlatformWebview, AppHandle, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
-use super::geometry::{Frame, WEBVIEW_HEIGHT, WEBVIEW_WIDTH};
+use super::geometry::{Frame, WorkArea, WEBVIEW_HEIGHT, WEBVIEW_WIDTH};
 
 /// Mini, Stack and HoverRail do not take keyboard focus.
 static ACCEPTS_KEY: AtomicBool = AtomicBool::new(false);
@@ -160,7 +161,7 @@ fn assistant_panel_class() -> &'static AnyClass {
 ///
 /// # Safety
 /// `ns_window` must be a live `NSWindow` and this must run on the main thread.
-pub unsafe fn convert_to_panel(ns_window: *mut c_void) {
+unsafe fn convert_to_panel(ns_window: *mut c_void) {
     ACCEPTS_KEY.store(false, Ordering::SeqCst);
     let class: *const AnyClass = assistant_panel_class();
     objc2::ffi::object_setClass(ns_window.cast::<AnyObject>(), class);
@@ -187,7 +188,7 @@ pub unsafe fn convert_to_panel(ns_window: *mut c_void) {
 /// # Safety
 /// `webview` must belong to the converted panel on the main thread.
 /// A fixed viewport requires macOS 26 or later.
-pub unsafe fn set_frame_and_key(webview: &PlatformWebview, frame: Frame) {
+unsafe fn set_frame_and_key(webview: &PlatformWebview, frame: Frame) {
     let ns_window = webview.ns_window();
     let panel = &*ns_window.cast::<NSPanel>();
     if let Some(mtm) = MainThreadMarker::new() {
@@ -236,7 +237,7 @@ fn layout_key_change(was_expanded: bool, frame: Frame) -> Option<bool> {
 ///
 /// # Safety
 /// `ns_window` must be the converted panel and this must run on the main thread.
-pub unsafe fn set_key(ns_window: *mut c_void, key: bool) {
+unsafe fn set_key(ns_window: *mut c_void, key: bool) {
     ACCEPTS_KEY.store(key, Ordering::SeqCst);
     let panel = &*ns_window.cast::<NSPanel>();
     if key {
@@ -256,157 +257,93 @@ pub unsafe fn set_key(ns_window: *mut c_void, key: bool) {
     }
 }
 
-pub fn activate_app(pid: i32) -> bool {
-    NSRunningApplication::runningApplicationWithProcessIdentifier(pid)
-        .is_some_and(|app| app.activateWithOptions(NSApplicationActivationOptions::ActivateAllWindows))
-}
-
-pub fn frontmost_bundle_id() -> Option<String> {
-    NSWorkspace::sharedWorkspace()
-        .frontmostApplication()
-        .and_then(|app| app.bundleIdentifier())
-        .map(|id| id.to_string())
-}
-
-pub fn frontmost_pid() -> Option<i32> {
-    NSWorkspace::sharedWorkspace()
-        .frontmostApplication()
-        .map(|app| app.processIdentifier())
-}
-
-// AEDataModel.h packs AEDesc on two-byte boundaries.
-#[repr(C, packed(2))]
-struct AppleEventAddress {
-    descriptor_type: u32,
-    data_handle: *mut c_void,
-}
-
-#[link(name = "ApplicationServices", kind = "framework")]
-unsafe extern "C" {
-    fn AECreateDesc(kind: u32, data: *const c_void, size: isize, address: *mut AppleEventAddress) -> i16;
-    fn AEDisposeDesc(address: *mut AppleEventAddress) -> i16;
-    fn AEDeterminePermissionToAutomateTarget(
-        address: *const AppleEventAddress,
-        event_class: u32,
-        event_id: u32,
-        ask: u8,
-    ) -> i32;
-}
-
-pub fn check_ghostty_access(pid: i32, ask: bool) -> Result<(), &'static str> {
-    let mut address = AppleEventAddress {
-        descriptor_type: 0,
-        data_handle: std::ptr::null_mut(),
-    };
-    // SAFETY: kpid takes a native pid_t. An initialized descriptor is disposed exactly once.
-    unsafe {
-        if AECreateDesc(
-            u32::from_be_bytes(*b"kpid"),
-            (&pid as *const i32).cast(),
-            4,
-            &mut address,
-        ) != 0
-        {
-            return Err("Could not check Ghostty automation access");
+/// The work area of the monitor holding `near`, else the primary monitor's.
+pub(in crate::assistant) fn work_area(app: &AppHandle, near: Option<PanelAnchor>) -> WorkArea {
+    let logical = |monitor: &tauri::Monitor| {
+        let scale = monitor.scale_factor();
+        let area = monitor.work_area();
+        WorkArea {
+            x: f64::from(area.position.x) / scale,
+            y: f64::from(area.position.y) / scale,
+            width: f64::from(area.size.width) / scale,
+            height: f64::from(area.size.height) / scale,
         }
-        let wildcard = u32::from_be_bytes(*b"****");
-        let status = AEDeterminePermissionToAutomateTarget(&address, wildcard, wildcard, u8::from(ask));
-        AEDisposeDesc(&mut address);
-        match status {
-            0 => Ok(()),
-            -1743 | -1744 => Err("Allow OhMyC to control Ghostty in System Settings → Privacy & Security → Automation"),
-            _ => Err("Could not check Ghostty automation access"),
-        }
-    }
-}
-
-pub fn ghostty_with_terminal_tty() -> Option<i32> {
-    let apps = NSRunningApplication::runningApplicationsWithBundleIdentifier(&objc2_foundation::NSString::from_str(
-        "com.mitchellh.ghostty",
-    ))
-    .to_vec();
-    let [app] = apps.as_slice() else { return None };
-    let pid = app.processIdentifier();
-    let bundle = std::path::PathBuf::from(app.bundleURL()?.path()?.to_string());
-    let dictionary = std::fs::read_to_string(bundle.join("Contents/Resources/Ghostty.sdef")).ok()?;
-    (pid > 0 && dictionary.contains("code=\"Gtty\"") && dictionary.contains("code=\"Gpid\"")).then_some(pid)
-}
-
-// Ghostty defines a "tab" class. Use an explicit "\t" in both scripts.
-const GHOSTTY_TERMINALS_SCRIPT: &str = r#"with timeout of 2 seconds
-    tell application id "com.mitchellh.ghostty"
-        set results to {linefeed}
-        try
-            set selectedTerminal to focused terminal of selected tab of front window
-            set results to {(id of front window) & "\t" & (id of selectedTerminal) & linefeed}
-        end try
-        repeat with w in windows
-            set windowID to id of w
-            repeat with t in tabs of w
-                repeat with term in terminals of t
-                    set end of results to windowID & "\t" & (id of term) & "\t" & («class Gtty» of term) & "\t" & («class Gpid» of term as text) & linefeed
-                end repeat
-            end repeat
-        end repeat
-        return results as text
-    end tell
-end timeout"#;
-
-pub fn ghostty_terminals() -> Option<String> {
-    let output = std::process::Command::new("/usr/bin/osascript")
-        .args(["-e", GHOSTTY_TERMINALS_SCRIPT])
-        .output()
-        .ok()?;
-    output
-        .status
-        .success()
-        .then_some(String::from_utf8(output.stdout).ok()?)
-}
-
-fn applescript_quote(raw: &str) -> String {
-    let escaped = raw.replace('\\', "\\\\").replace('"', "\\\"");
-    format!("\"{escaped}\"")
-}
-
-fn ghostty_focus_script(window_id: &str, terminal_id: &str) -> String {
-    format!(
-        r#"tell application id "com.mitchellh.ghostty"
-    set targetWindow to first window whose id is {win}
-    set found to missing value
-    repeat with t in tabs of targetWindow
-        repeat with term in terminals of t
-            if id of term is {term} then
-                set found to term
-                exit repeat
-            end if
-        end repeat
-        if found is not missing value then exit repeat
-    end repeat
-    if found is missing value then error "terminal not found"
-    focus found
-    return (id of front window) & "\t" & (id of focused terminal of selected tab of front window)
-end tell"#,
-        win = applescript_quote(window_id),
-        term = applescript_quote(terminal_id),
-    )
-}
-
-/// Focus a specific Ghostty window and terminal split via AppleScript,
-/// returning true only when Ghostty reports both in its front window.
-pub fn focus_ghostty_terminal(window_id: &str, terminal_id: &str) -> bool {
-    let script = ghostty_focus_script(window_id, terminal_id);
-    let Ok(output) = std::process::Command::new("/usr/bin/osascript")
-        .args(["-e", &script])
-        .output()
-    else {
-        return false;
     };
-    if !output.status.success() {
-        return false;
-    }
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let mut parts = stdout.trim().split('\t');
-    parts.next() == Some(window_id) && parts.next() == Some(terminal_id)
+    let monitors = app.available_monitors().unwrap_or_default();
+    let holding = near.and_then(|anchor| {
+        monitors.iter().map(logical).find(|area| {
+            anchor.x >= area.x
+                && anchor.x < area.x + area.width
+                && anchor.y >= area.y
+                && anchor.y < area.y + area.height
+        })
+    });
+    holding
+        .or_else(|| app.primary_monitor().ok().flatten().as_ref().map(logical))
+        .or_else(|| monitors.first().map(logical))
+        .unwrap_or(WorkArea {
+            x: 0.0,
+            y: 0.0,
+            width: 1440.0,
+            height: 900.0,
+        })
+}
+
+/// Run `f` with the panel's `NSWindow` on the main thread.
+fn with_ns_window(window: &WebviewWindow, f: impl FnOnce(*mut c_void) + Send + 'static) {
+    let target = window.clone();
+    let _ = window.run_on_main_thread(move || {
+        if let Ok(ns_window) = target.ns_window() {
+            f(ns_window);
+        }
+    });
+}
+
+pub(in crate::assistant) fn open_window(app: &AppHandle, frame: Frame) -> tauri::Result<WebviewWindow> {
+    let window = WebviewWindowBuilder::new(app, ASSISTANT_WINDOW_LABEL, WebviewUrl::App("index.html".into()))
+        .title("OhMyC Assistant")
+        .inner_size(frame.width, frame.height)
+        .position(frame.x, frame.y)
+        .decorations(false)
+        .transparent(true)
+        .resizable(false)
+        .shadow(false)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .accept_first_mouse(true)
+        .focused(false)
+        // Shown by `convert_to_panel`; a normal `show()` would take focus.
+        .visible(false)
+        .build()?;
+
+    // SAFETY: `with_ns_window` passes this window's live NSWindow on the
+    // main thread.
+    with_ns_window(&window, |ns_window| unsafe { convert_to_panel(ns_window) });
+
+    Ok(window)
+}
+
+pub(in crate::assistant) fn resize(
+    window: &WebviewWindow,
+    frame: Frame,
+    current: impl FnOnce() -> Frame + Send + 'static,
+) {
+    let _ = window.with_webview(move |webview| {
+        // Another request can replace the frame before the main thread runs.
+        if current() == frame {
+            // SAFETY: with_webview supplies this panel's live WKWebView on the main thread.
+            unsafe { set_frame_and_key(&webview, frame) };
+        }
+    });
+}
+
+pub(in crate::assistant) fn restore_focus(window: &WebviewWindow, expanded: impl FnOnce() -> bool + Send + 'static) {
+    with_ns_window(window, move |ns_window| {
+        if expanded() {
+            // SAFETY: open_window converted this window into the assistant panel.
+            unsafe { set_key(ns_window, true) };
+        }
+    });
 }
 
 #[cfg(test)]
@@ -416,7 +353,7 @@ mod tests {
     #[test]
     fn resizing_an_expanded_list_does_not_reclaim_keyboard_focus() {
         use super::super::geometry::{default_anchor, frame_for, WorkArea};
-        use super::super::AssistantSurface::{List, Mini};
+        use crate::assistant::AssistantSurface::{List, Mini};
 
         let work = WorkArea {
             x: 0.0,
@@ -432,20 +369,6 @@ mod tests {
     }
 
     #[test]
-    fn ghostty_reports_use_explicit_tabs_for_each_column_boundary() {
-        let separators = |script: &str| script.matches(r#" & "\t" & "#).count();
-        assert_eq!(separators(GHOSTTY_TERMINALS_SCRIPT), 4);
-        assert_eq!(separators(&ghostty_focus_script("w", "right")), 1);
-    }
-
-    #[test]
-    fn apple_event_address_matches_macos_sdk() {
-        assert_eq!(std::mem::size_of::<AppleEventAddress>(), 12);
-        assert_eq!(std::mem::align_of::<AppleEventAddress>(), 2);
-        assert_eq!(std::mem::offset_of!(AppleEventAddress, data_handle), 4);
-    }
-
-    #[test]
     fn assistant_panel_class_preserves_tao_focusable_ivar() {
         let cls = assistant_panel_class();
         assert_eq!(cls.superclass(), Some(NSPanel::class()));
@@ -453,10 +376,5 @@ mod tests {
             cls.instance_variable(c"focusable").is_some(),
             "OhMyCAssistantPanel must keep TaoWindow's `focusable` ivar"
         );
-    }
-
-    #[test]
-    fn applescript_quote_escapes_backslashes_and_quotes() {
-        assert_eq!(applescript_quote(r#"a"b\c"#), r#""a\"b\\c""#);
     }
 }

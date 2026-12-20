@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 
 use ohmyc_core::assistant::{is_codex_thread_id, JumpOutcome};
 
-use super::jump::{Desktop, Runner};
+use crate::assistant::jump::{Desktop, Runner};
 
 pub const CODEX_BUNDLE_ID: &str = "com.openai.codex";
 const POLL_MS: u64 = 100;

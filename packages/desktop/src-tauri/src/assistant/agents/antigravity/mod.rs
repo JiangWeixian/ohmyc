@@ -16,10 +16,10 @@ use rusqlite::{Connection, OpenFlags, OptionalExtension};
 use tauri::Url;
 use tokio::process::Command;
 
-use super::ingest::next_client_id;
+use crate::assistant::ingest::next_client_id;
 
 const BUNDLE: &str = "com.google.antigravity";
-pub(super) const POLL_INTERVAL: Duration = Duration::from_secs(5);
+pub(in crate::assistant) const POLL_INTERVAL: Duration = Duration::from_secs(5);
 
 fn desktop() -> Option<(i32, PathBuf)> {
     let apps = NSRunningApplication::runningApplicationsWithBundleIdentifier(&NSString::from_str(BUNDLE)).to_vec();
@@ -133,12 +133,12 @@ fn sessions(db: &Connection, ids: HashSet<String>) -> rusqlite::Result<HashMap<S
 }
 
 #[derive(Default)]
-pub(super) struct Snapshot {
+pub(in crate::assistant) struct Snapshot {
     running: bool,
     sessions: HashMap<String, Session>,
 }
 
-pub(super) async fn read_open() -> Option<Snapshot> {
+pub(in crate::assistant) async fn read_open() -> Option<Snapshot> {
     let Some((owner, exe)) = desktop() else {
         return Some(Snapshot::default());
     };
@@ -164,10 +164,10 @@ pub(super) async fn read_open() -> Option<Snapshot> {
 }
 
 #[derive(Default)]
-pub(super) struct Presence(HashMap<String, u64>);
+pub(in crate::assistant) struct Presence(HashMap<String, u64>);
 
 impl Presence {
-    pub(super) fn update(&mut self, store: &mut AssistantStore, snapshot: Snapshot, now: i64) -> bool {
+    pub(in crate::assistant) fn update(&mut self, store: &mut AssistantStore, snapshot: Snapshot, now: i64) -> bool {
         let mut changed = false;
         let open = snapshot.sessions;
         self.0.retain(|id, client| {
@@ -209,7 +209,7 @@ fn lookup(id: &str) -> Option<Session> {
 
 // A short turn can finish between polls. Give its unread row the same title
 // and project without marking the session open or scanning any history.
-pub(super) fn enrich(event: &mut HostEvent) {
+pub(in crate::assistant) fn enrich(event: &mut HostEvent) {
     let (HostEvent::TurnStarted { key, title, cwd, .. } | HostEvent::TurnFinished { key, title, cwd, .. }) = event
     else {
         return;
@@ -223,7 +223,7 @@ pub(super) fn enrich(event: &mut HostEvent) {
     }
 }
 
-pub(super) fn jump(id: &str) -> JumpOutcome {
+pub(in crate::assistant) fn jump(id: &str) -> JumpOutcome {
     let Some((pid, _)) = desktop().filter(|_| uuid(id)) else {
         return JumpOutcome::Unavailable {
             reason: "Antigravity Desktop is not available".into(),

@@ -5,7 +5,7 @@ use ohmyc_core::assistant::{AssistantSnapshot, JumpOutcome, SessionKey};
 use ohmyc_core::settings::ResolvedSettings;
 use tauri::AppHandle;
 
-use super::{AssistantLayout, AssistantSurface};
+use crate::assistant::{AssistantLayout, AssistantSurface};
 
 #[derive(Default)]
 pub struct AssistantRuntime {}
