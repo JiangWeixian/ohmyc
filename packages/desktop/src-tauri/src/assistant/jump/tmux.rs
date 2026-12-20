@@ -5,7 +5,7 @@ use ohmyc_core::assistant::JumpOutcome;
 const FORMAT_TARGET: &str = "#{session_id}\t#{window_id}\t#{pane_id}";
 const FORMAT_CLIENTS: &str = "#{client_name}\t#{client_tty}\t#{client_pid}\t#{client_flags}";
 
-pub struct TmuxTarget<'a> {
+pub(super) struct TmuxTarget<'a> {
     pub socket_path: Option<&'a str>,
     pub pane_id: &'a str,
     pub client_tty: Option<&'a str>,
@@ -23,22 +23,22 @@ struct Client {
     focused: bool,
 }
 
-fn unconfirmed(reason: &str) -> JumpOutcome {
-    JumpOutcome::Unconfirmed {
+fn unconfirmed(reason: &str) -> Result<(), JumpOutcome> {
+    Err(JumpOutcome::Unconfirmed {
         reason: reason.to_string(),
-    }
+    })
 }
 
-fn unavailable(reason: &str) -> JumpOutcome {
-    JumpOutcome::Unavailable {
+fn unavailable(reason: &str) -> Result<(), JumpOutcome> {
+    Err(JumpOutcome::Unavailable {
         reason: reason.to_string(),
-    }
+    })
 }
 
-fn failed(reason: &str) -> JumpOutcome {
-    JumpOutcome::Failed {
+fn failed(reason: &str) -> Result<(), JumpOutcome> {
+    Err(JumpOutcome::Failed {
         reason: reason.to_string(),
-    }
+    })
 }
 
 struct Tmux<'a, R: Runner> {
@@ -77,18 +77,14 @@ impl<R: Runner> Tmux<'_, R> {
     }
 }
 
-/// Switch the attached tmux client to the target pane, raise its terminal,
-/// and verify: the terminal is frontmost, the tab showing the client has
-/// focus, and the client's active pane is the target.
-///
-/// Whether that pane still shows the expected session is the caller's
-/// check; it owns the bindings.
-pub fn jump_to_tmux_pane<R: Runner, D: Desktop>(
+/// A visible pane is only terminal evidence. The session can change while
+/// focus is in flight, so the caller must still verify the client binding.
+pub(super) fn focus_pane<R: Runner, D: Desktop>(
     target: &TmuxTarget<'_>,
     tmux_program: &str,
     runner: &R,
     desktop: &D,
-) -> JumpOutcome {
+) -> Result<(), JumpOutcome> {
     let tmux = Tmux {
         runner,
         program: tmux_program,
@@ -177,7 +173,7 @@ pub fn jump_to_tmux_pane<R: Runner, D: Desktop>(
     if landed.as_deref() != Some(triple.as_str()) {
         return unconfirmed("The terminal is in front, but tmux shows a different pane");
     }
-    JumpOutcome::Confirmed
+    Ok(())
 }
 
 /// Walk up from a process to the app that owns its terminal: the last
@@ -284,14 +280,14 @@ mod tests {
         }
     }
 
-    fn jump(fake: &Fake, target: &TmuxTarget<'_>) -> JumpOutcome {
-        jump_to_tmux_pane(target, "tmux", fake, fake)
+    fn jump(fake: &Fake, target: &TmuxTarget<'_>) -> Result<(), JumpOutcome> {
+        focus_pane(target, "tmux", fake, fake)
     }
 
     #[test]
     fn confirms_after_switching_session_window_and_pane() {
         let fake = Fake::new(&["/dev/ttys001\t/dev/ttys001\t500\tattached,focused,UTF-8"]);
-        assert_eq!(jump(&fake, &target(None)), JumpOutcome::Confirmed);
+        assert_eq!(jump(&fake, &target(None)), Ok(()));
         let calls = fake.calls.borrow();
         assert!(calls.contains(&"tmux switch-client -c /dev/ttys001 -t $1".to_string()));
         assert!(calls.contains(&"tmux select-window -t @4".to_string()));
@@ -305,7 +301,7 @@ mod tests {
             socket_path: Some("/sock"),
             ..target(None)
         };
-        assert_eq!(jump(&fake, &target), JumpOutcome::Confirmed);
+        assert_eq!(jump(&fake, &target), Ok(()));
         assert!(fake
             .calls
             .borrow()
@@ -318,11 +314,14 @@ mod tests {
     fn missing_pane_and_detached_session_are_unavailable() {
         let mut gone = Fake::new(&["c\t/dev/ttys001\t500\tfocused"]);
         gone.pane_exists = false;
-        assert!(matches!(jump(&gone, &target(None)), JumpOutcome::Unavailable { .. }));
+        assert!(matches!(
+            jump(&gone, &target(None)),
+            Err(JumpOutcome::Unavailable { .. })
+        ));
         let detached = Fake::new(&[]);
         assert!(matches!(
             jump(&detached, &target(None)),
-            JumpOutcome::Unavailable { .. }
+            Err(JumpOutcome::Unavailable { .. })
         ));
     }
 
@@ -330,14 +329,17 @@ mod tests {
     fn picks_the_client_by_tty_and_refuses_to_guess_between_several() {
         let two = ["a\t/dev/ttys001\t500\tfocused", "b\t/dev/ttys002\t501\tfocused"];
         let fake = Fake::new(&two);
-        assert_eq!(jump(&fake, &target(Some("/dev/ttys002"))), JumpOutcome::Confirmed);
+        assert_eq!(jump(&fake, &target(Some("/dev/ttys002"))), Ok(()));
         assert!(fake
             .calls
             .borrow()
             .contains(&"tmux switch-client -c b -t $1".to_string()));
 
         let fake = Fake::new(&two);
-        assert!(matches!(jump(&fake, &target(None)), JumpOutcome::Unconfirmed { .. }));
+        assert!(matches!(
+            jump(&fake, &target(None)),
+            Err(JumpOutcome::Unconfirmed { .. })
+        ));
         assert!(
             !fake.calls.borrow().iter().any(|c| c.contains("switch-client")),
             "nothing is switched when the client is ambiguous"
@@ -349,7 +351,7 @@ mod tests {
         let fake = Fake::new(&["b\t/dev/ttys002\t501\tfocused"]);
         let outcome = jump(&fake, &target(Some("/dev/ttys001")));
         assert!(!fake.calls.borrow().iter().any(|c| c.contains("switch-client")));
-        assert!(matches!(outcome, JumpOutcome::Unconfirmed { .. }));
+        assert!(matches!(outcome, Err(JumpOutcome::Unconfirmed { .. })));
     }
 
     #[test]
@@ -358,28 +360,37 @@ mod tests {
         fake.attached_session = "$2";
         let outcome = jump(&fake, &target(None));
         assert!(!fake.calls.borrow().iter().any(|c| c.contains("switch-client")));
-        assert!(matches!(outcome, JumpOutcome::Unavailable { .. }));
+        assert!(matches!(outcome, Err(JumpOutcome::Unavailable { .. })));
     }
 
     #[test]
     fn terminal_not_frontmost_is_unconfirmed() {
         let mut fake = Fake::new(&["c\t/dev/ttys001\t500\tfocused"]);
         fake.activates = false;
-        assert!(matches!(jump(&fake, &target(None)), JumpOutcome::Unconfirmed { .. }));
+        assert!(matches!(
+            jump(&fake, &target(None)),
+            Err(JumpOutcome::Unconfirmed { .. })
+        ));
     }
 
     #[test]
     fn another_tab_in_front_is_unconfirmed() {
         // The terminal app is frontmost but this client's tab has no focus.
         let fake = Fake::new(&["c\t/dev/ttys001\t500\tattached,UTF-8"]);
-        assert!(matches!(jump(&fake, &target(None)), JumpOutcome::Unconfirmed { .. }));
+        assert!(matches!(
+            jump(&fake, &target(None)),
+            Err(JumpOutcome::Unconfirmed { .. })
+        ));
     }
 
     #[test]
     fn client_showing_another_pane_is_unconfirmed() {
         let mut fake = Fake::new(&["c\t/dev/ttys001\t500\tfocused"]);
         fake.landed = "$1\t@4\t%9";
-        assert!(matches!(jump(&fake, &target(None)), JumpOutcome::Unconfirmed { .. }));
+        assert!(matches!(
+            jump(&fake, &target(None)),
+            Err(JumpOutcome::Unconfirmed { .. })
+        ));
     }
 
     #[test]
@@ -389,7 +400,7 @@ mod tests {
             host_pid: None,
             ..target(None)
         };
-        assert_eq!(jump(&fake, &target), JumpOutcome::Confirmed);
+        assert_eq!(jump(&fake, &target), Ok(()));
         assert_eq!(fake.frontmost.get(), Some(77));
     }
 
@@ -404,7 +415,7 @@ mod tests {
             host_terminal_id: Some("term-2"),
             ..target(None)
         };
-        assert_eq!(jump(&fake, &target), JumpOutcome::Confirmed);
+        assert_eq!(jump(&fake, &target), Ok(()));
     }
 
     #[test]
@@ -412,13 +423,13 @@ mod tests {
         let mut off = Fake::new(&["c\t/dev/ttys001\t500\tattached,UTF-8"]);
         off.focus_events = "off";
         match jump(&off, &target(None)) {
-            JumpOutcome::Unconfirmed { reason } => assert!(reason.contains("focus-events is off")),
+            Err(JumpOutcome::Unconfirmed { reason }) => assert!(reason.contains("focus-events is off")),
             other => panic!("unexpected {other:?}"),
         }
 
         let on = Fake::new(&["c\t/dev/ttys001\t500\tattached,UTF-8"]);
         match jump(&on, &target(None)) {
-            JumpOutcome::Unconfirmed { reason } => assert!(reason.contains("another terminal tab")),
+            Err(JumpOutcome::Unconfirmed { reason }) => assert!(reason.contains("another terminal tab")),
             other => panic!("unexpected {other:?}"),
         }
     }

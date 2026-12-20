@@ -149,7 +149,7 @@ impl Inventory {
     }
 }
 
-pub(in crate::assistant) fn binding_on_click(client_pid: i32) -> Result<SessionLocator, &'static str> {
+pub(super) fn binding_on_click(client_pid: i32) -> Result<SessionLocator, &'static str> {
     let host_pid = ghostty_with_terminal_tty().ok_or("Open Claude directly in Ghostty 1.4 or later")?;
     let before = Inventory::with_processes(host_pid, "").ok_or("Could not check the Claude process")?;
     before.resolve_click(client_pid, |pid| check_ghostty_access(pid, true), Inventory::read)
@@ -168,7 +168,7 @@ pub(in crate::assistant) fn bindings(clients: impl IntoIterator<Item = i32>) -> 
         .collect()
 }
 
-pub(in crate::assistant) fn jump(locator: &SessionLocator, still_current: impl Fn() -> bool) -> JumpOutcome {
+pub(super) fn jump(locator: &SessionLocator, still_current: impl Fn() -> bool) -> JumpOutcome {
     let SessionLocator::GhosttyTerminal {
         host_pid,
         client_pid,
@@ -332,7 +332,7 @@ end tell"#,
 
 /// Focus a specific Ghostty window and terminal split via AppleScript,
 /// returning true only when Ghostty reports both in its front window.
-pub(in crate::assistant) fn focus_ghostty_terminal(window_id: &str, terminal_id: &str) -> bool {
+pub(super) fn focus_ghostty_terminal(window_id: &str, terminal_id: &str) -> bool {
     let script = ghostty_focus_script(window_id, terminal_id);
     let Ok(output) = std::process::Command::new("/usr/bin/osascript")
         .args(["-e", &script])

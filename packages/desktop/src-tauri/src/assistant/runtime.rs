@@ -6,19 +6,12 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use ohmyc_core::assistant::persist::{self, PersistedState};
-use ohmyc_core::assistant::{
-    AssistantAgentId, AssistantSnapshot, AssistantStore, HostEvent, JumpOutcome, SessionKey, SessionLocator,
-};
+use ohmyc_core::assistant::{AssistantAgentId, AssistantSnapshot, AssistantStore, HostEvent, JumpOutcome, SessionKey};
 use ohmyc_core::settings::ResolvedSettings;
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
-use super::agents::codex::{jump_to_codex_thread, CodexHost};
 use super::ingest::{self, BindError, EventSink, IngestHandle, CLIENT_GRACE, SOCKET_FILENAME, SOURCE_GRACE};
-use super::jump::{
-    self, ghostty,
-    tmux::{jump_to_tmux_pane, TmuxTarget},
-    Desktop, JumpGate, Runner,
-};
+use super::jump::{self, JumpGate};
 use super::panel::geometry::{default_anchor, frame_for, Frame};
 use super::{
     agents::{antigravity, claude},
@@ -362,53 +355,6 @@ pub fn mark_viewed(app: &AppHandle, key: &SessionKey, turn_id: &str) -> bool {
     marked
 }
 
-struct SystemRunner;
-
-impl Runner for SystemRunner {
-    fn run(&self, program: &str, args: &[&str]) -> Option<String> {
-        let output = std::process::Command::new(program).args(args).output().ok()?;
-        output
-            .status
-            .success()
-            .then(|| String::from_utf8_lossy(&output.stdout).into_owned())
-    }
-}
-
-struct SystemDesktop;
-
-impl Desktop for SystemDesktop {
-    fn activate(&self, pid: i32) -> bool {
-        jump::activate_app(pid)
-    }
-    fn frontmost_pid(&self) -> Option<i32> {
-        jump::frontmost_pid()
-    }
-    fn focus_ghostty_terminal(&self, window_id: &str, terminal_id: &str) -> bool {
-        ghostty::focus_ghostty_terminal(window_id, terminal_id)
-    }
-    fn wait_ms(&self, ms: u64) {
-        std::thread::sleep(Duration::from_millis(ms));
-    }
-}
-
-impl CodexHost for SystemDesktop {
-    fn frontmost_bundle_id(&self) -> Option<String> {
-        jump::frontmost_bundle_id()
-    }
-}
-
-fn codex_log_root() -> Option<PathBuf> {
-    Some(PathBuf::from(std::env::var_os("HOME")?).join("Library/Logs/com.openai.codex"))
-}
-
-/// A GUI app's PATH rarely includes Homebrew, so look where tmux lives.
-fn tmux_program() -> &'static str {
-    ["/opt/homebrew/bin/tmux", "/usr/local/bin/tmux", "/usr/bin/tmux"]
-        .into_iter()
-        .find(|path| std::path::Path::new(path).exists())
-        .unwrap_or("tmux")
-}
-
 /// Jump to a session. On a confirmed landing, mark only the turn the user
 /// clicked as viewed; every other outcome leaves unread untouched.
 pub fn open_session(app: &AppHandle, key: &SessionKey, expected_turn_id: Option<&str>) -> JumpOutcome {
@@ -417,139 +363,25 @@ pub fn open_session(app: &AppHandle, key: &SessionKey, expected_turn_id: Option<
             reason: "The assistant panel is off".to_string(),
         };
     };
-    let gate_running = running.clone();
-    gate_running
+    running
         .jump_gate
-        .run(|| jump(app, &running, key, expected_turn_id))
+        .run(|| {
+            let outcome = jump::open(
+                key,
+                || running.store.lock().unwrap().locator(key),
+                || {
+                    if let Some(window) = running.window() {
+                        let running = running.clone();
+                        panel::restore_focus(&window, move || running.frame().layout.expanded);
+                    }
+                },
+            );
+            if let (JumpOutcome::Confirmed, Some(turn_id)) = (&outcome, expected_turn_id) {
+                mark_viewed(app, key, turn_id);
+            }
+            outcome
+        })
         .unwrap_or_else(|| JumpOutcome::Unavailable {
             reason: "Skipped: a newer jump was requested".to_string(),
         })
-}
-
-fn jump(app: &AppHandle, running: &Arc<Running>, key: &SessionKey, expected_turn_id: Option<&str>) -> JumpOutcome {
-    // A first click may wait for macOS consent. Keep the store available to the watchers.
-    let stored = running.store.lock().unwrap().locator(key);
-    let on_demand = stored.is_none();
-    let locator = match stored {
-        Some(locator) => locator,
-        None if key.agent == AssistantAgentId::Claude => {
-            match claude::direct_pid(&key.session_id)
-                .ok_or("No unique active Claude session")
-                .and_then(ghostty::binding_on_click)
-            {
-                Ok(locator) => locator,
-                Err(reason) => return JumpOutcome::Unavailable { reason: reason.into() },
-            }
-        }
-        None => {
-            return JumpOutcome::Unavailable {
-                reason: "No active session attached".into(),
-            }
-        }
-    };
-    let outcome = match &locator {
-        SessionLocator::TmuxPane {
-            socket_path,
-            pane_id,
-            client_pid,
-            client_tty,
-            host_pid,
-            host_bundle_id,
-            host_window_id,
-            host_terminal_id,
-            ..
-        } => {
-            if !client_is_alive(*client_pid) {
-                return JumpOutcome::Unavailable {
-                    reason: "The session's client has closed".to_string(),
-                };
-            }
-            let claude_matches_pane = || {
-                key.agent != AssistantAgentId::Claude
-                    || claude::matches_pane(
-                        &SystemRunner,
-                        tmux_program(),
-                        socket_path.as_deref(),
-                        pane_id,
-                        *client_pid,
-                        &key.session_id,
-                    )
-            };
-            if !claude_matches_pane() {
-                return JumpOutcome::Unconfirmed {
-                    reason: "This pane no longer shows the Claude session".to_string(),
-                };
-            }
-            let target = TmuxTarget {
-                socket_path: socket_path.as_deref(),
-                pane_id,
-                client_tty: client_tty.as_deref(),
-                host_pid: *host_pid,
-                host_bundle_id: host_bundle_id.as_deref(),
-                host_window_id: host_window_id.as_deref(),
-                host_terminal_id: host_terminal_id.as_deref(),
-            };
-            let outcome = jump_to_tmux_pane(&target, tmux_program(), &SystemRunner, &SystemDesktop);
-            // The store only ever holds a pane's newest client-reported
-            // binding; ignore heartbeat timestamp refreshes when verifying
-            // that the pane still belongs to this session.
-            let still_bound = running
-                .store
-                .lock()
-                .unwrap()
-                .locator(key)
-                .is_some_and(|current| current.same_tmux_binding(&locator));
-            match outcome {
-                JumpOutcome::Confirmed if !still_bound || !client_is_alive(*client_pid) || !claude_matches_pane() => {
-                    JumpOutcome::Unconfirmed {
-                        reason: "The pane is in front, but it no longer shows this session".to_string(),
-                    }
-                }
-                other => other,
-            }
-        }
-        SessionLocator::Attached if key.agent == AssistantAgentId::Antigravity => antigravity::jump(&key.session_id),
-        SessionLocator::CodexThread { thread_id } => match codex_log_root() {
-            Some(root) => jump_to_codex_thread(thread_id, &root, &SystemRunner, &SystemDesktop),
-            None => JumpOutcome::Unavailable {
-                reason: "Codex logs could not be located".to_string(),
-            },
-        },
-        SessionLocator::GhosttyTerminal { client_pid, .. } if key.agent == AssistantAgentId::Claude => {
-            if on_demand && claude::direct_pid(&key.session_id) != Some(*client_pid) {
-                return JumpOutcome::Unconfirmed {
-                    reason: "The Claude session changed while waiting for access".into(),
-                };
-            }
-            ghostty::jump(&locator, || {
-                let current = running.store.lock().unwrap().locator(key);
-                // The silent watcher may not have caught up with a new grant yet.
-                (current.as_ref() == Some(&locator) || (on_demand && current.is_none()))
-                    && claude::matches_direct_session(*client_pid, &key.session_id)
-            })
-        }
-        _ => JumpOutcome::Unavailable {
-            reason: "No active session attached".to_string(),
-        },
-    };
-    match (&outcome, expected_turn_id) {
-        (JumpOutcome::Confirmed, Some(turn_id)) => {
-            mark_viewed(app, key, turn_id);
-        }
-        (JumpOutcome::Confirmed, None) => {}
-        (JumpOutcome::Unconfirmed { .. }, _) if key.agent == AssistantAgentId::Antigravity => {}
-        _ => {
-            // Raising another app took the keyboard; the panel stays open,
-            // so give it back for arrow keys and `m`.
-            if let Some(window) = running.window() {
-                let running = running.clone();
-                panel::restore_focus(&window, move || running.frame().layout.expanded);
-            }
-        }
-    }
-    outcome
-}
-
-fn client_is_alive(pid: i32) -> bool {
-    pid > 0 && SystemRunner.run("/bin/kill", &["-0", &pid.to_string()]).is_some()
 }
