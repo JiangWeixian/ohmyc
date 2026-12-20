@@ -177,10 +177,14 @@ struct ClientBinding {
 
 impl ClientBinding {
     fn can_jump(&self) -> bool {
-        if self.key.agent == AssistantAgentId::Antigravity {
-            return self.locator == SessionLocator::Attached && is_antigravity_session_id(&self.key.session_id);
+        match self.locator {
+            SessionLocator::TmuxPane { .. } => self.key.agent != AssistantAgentId::Antigravity,
+            SessionLocator::GhosttyTerminal { .. } => self.key.agent == AssistantAgentId::Claude,
+            SessionLocator::Attached => {
+                self.key.agent == AssistantAgentId::Antigravity && is_antigravity_session_id(&self.key.session_id)
+            }
+            SessionLocator::CodexThread { .. } | SessionLocator::None => false,
         }
-        self.locator.is_terminal()
     }
 }
 
@@ -1025,6 +1029,37 @@ mod tests {
         assert_eq!(session.title, "Named early");
         assert!(session.can_jump);
         assert_eq!(session.status, AssistantStatus::Recent);
+    }
+
+    #[test]
+    fn opencode_ignores_direct_ghostty_but_keeps_its_tmux_pane() {
+        let mut store = AssistantStore::new();
+        store.apply_from_client(
+            1,
+            HostEvent::ClientBound {
+                event_id: "direct".into(),
+                key: key("s1"),
+                locator: SessionLocator::GhosttyTerminal {
+                    host_pid: 10,
+                    client_pid: 20,
+                    tty: "/dev/ttys001".into(),
+                    window_id: "w1".into(),
+                    terminal_id: "t1".into(),
+                },
+                title: None,
+                cwd: None,
+                occurred_at_ms: 20,
+            },
+        );
+        assert!(!row(&store, "s1").can_jump);
+        assert_eq!(store.locator(&key("s1")), None);
+
+        store.apply_from_client(2, bound_at("s1", "%3", 10));
+        assert!(row(&store, "s1").can_jump);
+        assert!(matches!(
+            store.locator(&key("s1")),
+            Some(SessionLocator::TmuxPane { pane_id, .. }) if pane_id == "%3"
+        ));
     }
 
     #[test]

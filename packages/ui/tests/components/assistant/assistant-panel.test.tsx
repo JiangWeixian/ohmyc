@@ -715,6 +715,29 @@ describe('AssistantPanel', () => {
     expect(calls.viewed).toEqual([])
   })
 
+  describe.each(['queue', 'cards'])('%s mark viewed shortcut', (view) => {
+    it.each([
+      { name: 'Ctrl+M', event: { key: 'm', ctrlKey: true }, marks: false },
+      { name: 'Alt+M', event: { key: 'm', altKey: true }, marks: false },
+      { name: 'Meta+M', event: { key: 'm', metaKey: true }, marks: false },
+      { name: 'Shift+M', event: { key: 'M', shiftKey: true }, marks: true },
+    ])('handles $name', async ({ event, marks }) => {
+      const snapshot = assistantSnapshot()
+      snapshot.agents = [snapshot.agents[0]!]
+      const calls = install({ outcome: 'confirmed' }, snapshot)
+      renderWithProviders(<AssistantPanel />)
+      fireEvent.click(await control(view === 'queue' ? /OhMyC panel/ : /Unread replies, 1/))
+      const target = view === 'queue' ? await screen.findByRole('listbox') : await control(/Codex.*Tighten/)
+      expect(target).toHaveFocus()
+
+      await act(async () => {
+        fireEvent.keyDown(target, event)
+      })
+      expect(calls.viewed).toEqual(marks ? [{ agent: 'codex', sessionId: 'cx-1', turnId: 'turn-9' }] : [])
+      expect(calls.opened).toEqual([])
+    })
+  })
+
   it('mark viewed works by pointer and by m, only for the unread turn shown', async () => {
     const calls = install({ outcome: 'confirmed' })
     renderWithProviders(<AssistantPanel />)

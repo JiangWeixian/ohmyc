@@ -95,10 +95,17 @@ const fn spec(
 
 impl AssistantAgentId {
     pub fn spec(self) -> &'static AgentSpec {
-        AGENT_SPECS
-            .iter()
-            .find(|spec| spec.id == self)
-            .expect("every agent id has a spec")
+        match self {
+            Self::Codex => &AGENT_SPECS[0],
+            Self::Opencode => &AGENT_SPECS[1],
+            Self::Claude => &AGENT_SPECS[2],
+            Self::Cursor => &AGENT_SPECS[3],
+            Self::Grok => &AGENT_SPECS[4],
+            Self::Glm => &AGENT_SPECS[5],
+            Self::Antigravity => &AGENT_SPECS[6],
+            Self::Gemini => &AGENT_SPECS[7],
+            Self::Kimi => &AGENT_SPECS[8],
+        }
     }
 
     /// Unknown and null names return `None`; callers skip those rows.
@@ -119,6 +126,7 @@ mod tests {
     fn every_id_has_exactly_one_spec() {
         for spec in &AGENT_SPECS {
             assert_eq!(AGENT_SPECS.iter().filter(|other| other.id == spec.id).count(), 1);
+            assert_eq!(spec.id.spec().id, spec.id);
             assert_eq!(spec.id.spec().display_name, spec.display_name);
         }
     }

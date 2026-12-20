@@ -6,11 +6,15 @@ import {
   noticeFor,
   STATUS_LABEL,
 } from './format'
+import {
+  hasShortcutModifier,
+  isMarkViewedKey,
+  type SessionActions,
+} from './session-actions'
 import { ProviderGlyph } from '@/components/settings/provider-glyph'
 import { cn } from '@/lib/utils'
 
 import type { AssistantAgent, AssistantSession } from '@/hooks/use-assistant'
-import type { SessionActions } from './signal-queue'
 
 interface SessionCardsProps extends SessionActions {
   sessions: AssistantSession[]
@@ -106,13 +110,10 @@ export function SessionCards({ sessions, agents, working, preview, onExpand, onE
             }}
             className="group relative"
             onKeyDown={(event) => {
-              if (event.metaKey || event.ctrlKey || event.altKey) {
-                return
-              }
-              if (canMark && event.key.toLowerCase() === 'm') {
+              if (canMark && isMarkViewedKey(event)) {
                 event.preventDefault()
                 onMarkViewed(session)
-              } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+              } else if (!hasShortcutModifier(event) && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
                 event.preventDefault()
                 const rows = listRef.current?.querySelectorAll<HTMLButtonElement>('button[data-session]')
                 rows?.[index + (event.key === 'ArrowDown' ? 1 : -1)]?.focus()

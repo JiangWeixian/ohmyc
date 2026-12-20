@@ -7,22 +7,12 @@ import {
   useState,
 } from 'react'
 
-import {
-  formatRelative,
-  noticeFor,
-  type QueueNotice,
-} from './format'
+import { formatRelative, noticeFor } from './format'
+import { isMarkViewedKey, type SessionActions } from './session-actions'
 import { StatusBadge } from './status-badge'
 import { cn } from '@/lib/utils'
 
-import type { AssistantAgent, AssistantSession } from '@/hooks/use-assistant'
-
-export interface SessionActions {
-  notice: QueueNotice | null
-  nowMs: number
-  onOpen: (session: AssistantSession) => void
-  onMarkViewed: (session: AssistantSession) => void
-}
+import type { AssistantAgent } from '@/hooks/use-assistant'
 
 interface SignalQueueProps extends SessionActions {
   agent: AssistantAgent
@@ -80,7 +70,7 @@ export function SignalQueue({ agent, notice, nowMs, onOpen, onMarkViewed, onDrag
     } else if (event.key === 'Enter' && selected) {
       event.preventDefault()
       onOpen(selected)
-    } else if ((event.key === 'm' || event.key === 'M') && selected?.unreadTurnId) {
+    } else if (isMarkViewedKey(event) && selected?.unreadTurnId) {
       event.preventDefault()
       onMarkViewed(selected)
     }
