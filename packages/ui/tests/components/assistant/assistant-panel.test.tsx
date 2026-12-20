@@ -24,7 +24,7 @@ import { assistantSnapshot } from '@/stories/fixtures/assistant'
 import { quotaSnapshots } from '@/stories/fixtures/quota'
 
 import type { AssistantSnapshot, JumpOutcome } from '@/hooks/use-assistant'
-import type { AssistantLayout } from '@ohmyc/shared'
+import type { AssistantLayout, CommandMap } from '@ohmyc/shared'
 
 // Keep jsdom's selector engine away from third-party icon markup.
 vi.mock('@/components/settings/provider-glyph', () => ({ ProviderGlyph: () => null }))
@@ -32,8 +32,8 @@ vi.mock('@/components/settings/provider-glyph', () => ({ ProviderGlyph: () => nu
 interface Calls {
   layouts: Array<{ surface: string; rows: number }>
   drags: number
-  opened: Array<{ sessionId: string; expectedTurnId?: string }>
-  viewed: Array<{ sessionId: string; turnId: string }>
+  opened: CommandMap['assistant.open_session']['args'][]
+  viewed: CommandMap['assistant.mark_viewed']['args'][]
 }
 
 function install(outcome: JumpOutcome, snapshot: AssistantSnapshot = assistantSnapshot(), mirrored = false): Calls {
@@ -44,12 +44,12 @@ function install(outcome: JumpOutcome, snapshot: AssistantSnapshot = assistantSn
     calls.layouts.push({ surface, rows })
     return { expanded: ['rail', 'panel', 'list'].includes(surface), mirrored, miniTop: surface === 'panel' ? 120 : 0 }
   })
-  setMockHandler('assistant.open_session', async ({ sessionId, expectedTurnId }) => {
-    calls.opened.push({ sessionId, expectedTurnId })
+  setMockHandler('assistant.open_session', async (args) => {
+    calls.opened.push(args)
     return outcome
   })
-  setMockHandler('assistant.mark_viewed', async ({ sessionId, turnId }) => {
-    calls.viewed.push({ sessionId, turnId })
+  setMockHandler('assistant.mark_viewed', async (args) => {
+    calls.viewed.push(args)
     return true
   })
   setMockHandler('assistant.start_drag', async () => {
@@ -225,10 +225,10 @@ describe('AssistantPanel', () => {
 
     fireEvent.click(await control(/Codex.*Explain the release workflow/))
     expect(await screen.findByText('Could not verify the terminal tab')).toBeInTheDocument()
-    expect(calls.opened).toEqual([{ sessionId: 'cx-2', expectedTurnId: 'turn-10' }])
+    expect(calls.opened).toEqual([{ agent: 'codex', sessionId: 'cx-2', expectedTurnId: 'turn-10' }])
     expect(calls.viewed).toEqual([])
     fireEvent.click(await control(/^Mark Explain/))
-    await waitFor(() => expect(calls.viewed).toEqual([{ sessionId: 'cx-2', turnId: 'turn-10' }]))
+    await waitFor(() => expect(calls.viewed).toEqual([{ agent: 'codex', sessionId: 'cx-2', turnId: 'turn-10' }]))
   })
 
   it('keys list navigation, jumps, notices and explicit reads by agent as well as session', async () => {
@@ -237,11 +237,7 @@ describe('AssistantPanel', () => {
     newest.sessionId = 'ses_2'
     newest.lastActivityAtMs = Date.now()
     snapshot.agents[1]!.sessions[1]!.lastActivityAtMs = Date.now() - 5000
-    install({ outcome: 'confirmed' }, snapshot)
-    const open = vi.fn(async () => ({ outcome: 'unavailable' as const, reason: 'No tab' }))
-    const mark = vi.fn(async () => true)
-    setMockHandler('assistant.open_session', open)
-    setMockHandler('assistant.mark_viewed', mark)
+    const calls = install({ outcome: 'unavailable', reason: 'No tab' }, snapshot)
     renderWithProviders(<AssistantPanel />)
     fireEvent.click(await control(/Unread replies, 4/))
     const first = await control(/Codex.*Tighten/)
@@ -252,10 +248,10 @@ describe('AssistantPanel', () => {
     fireEvent.click(second)
     await waitFor(() => expect(second).toHaveTextContent('No tab'))
     expect(first).not.toHaveTextContent('No tab')
-    expect(open).toHaveBeenCalledWith({ agent: 'opencode', sessionId: 'ses_2', expectedTurnId: 'turn-2' })
+    expect(calls.opened).toEqual([{ agent: 'opencode', sessionId: 'ses_2', expectedTurnId: 'turn-2' }])
     fireEvent.keyDown(second, { key: 'ArrowUp' })
     fireEvent.keyDown(first, { key: 'm' })
-    await waitFor(() => expect(mark).toHaveBeenCalledWith({ agent: 'codex', sessionId: 'ses_2', turnId: 'turn-9' }))
+    await waitFor(() => expect(calls.viewed).toEqual([{ agent: 'codex', sessionId: 'ses_2', turnId: 'turn-9' }]))
   })
 
   it('keeps a newer view open when a previous jump finishes', async () => {
@@ -283,9 +279,9 @@ describe('AssistantPanel', () => {
     snapshot.agents[0]!.sessions[1]!.unreadTurnId = 'turn-10'
     install({ outcome: 'confirmed' }, snapshot)
     setMockHandler('assistant.snapshot', async () => snapshot)
-    setMockHandler('assistant.mark_viewed', async ({ sessionId, turnId }) => {
+    setMockHandler('assistant.mark_viewed', async ({ agent, sessionId, turnId }) => {
       snapshot = structuredClone(snapshot)
-      const row = snapshot.agents[0]!.sessions.find(s => s.sessionId === sessionId && s.unreadTurnId === turnId)!
+      const row = snapshot.agents[0]!.sessions.find(s => s.agent === agent && s.sessionId === sessionId && s.unreadTurnId === turnId)!
       row.unreadTurnId = null
       return true
     })
@@ -637,7 +633,7 @@ describe('AssistantPanel', () => {
     fireEvent.keyDown(list, { key: 'ArrowDown' })
     fireEvent.keyDown(list, { key: 'Enter' })
 
-    await waitFor(() => expect(calls.opened).toEqual([{ sessionId: 'ses_2', expectedTurnId: 'turn-2' }]))
+    await waitFor(() => expect(calls.opened).toEqual([{ agent: 'opencode', sessionId: 'ses_2', expectedTurnId: 'turn-2' }]))
     // A confirmed landing collapses the panel.
     await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
   })
@@ -655,7 +651,7 @@ describe('AssistantPanel', () => {
     queryClient.setQueryData(ASSISTANT_QUERY_KEY, next)
     await waitFor(() => expect(within(list).getAllByRole('option')[0]).toHaveTextContent('Explain'))
     fireEvent.keyDown(document.activeElement!, { key: 'Enter' })
-    await waitFor(() => expect(calls.opened).toEqual([{ sessionId: 'cx-1', expectedTurnId: 'turn-9' }]))
+    await waitFor(() => expect(calls.opened).toEqual([{ agent: 'codex', sessionId: 'cx-1', expectedTurnId: 'turn-9' }]))
   })
 
   it('selects a neighbor when a session disappears and follows it across later updates', async () => {
@@ -674,7 +670,7 @@ describe('AssistantPanel', () => {
     queryClient.setQueryData(ASSISTANT_QUERY_KEY, snapshot)
     await waitFor(() => expect(within(list).getAllByRole('option')).toHaveLength(6))
     fireEvent.keyDown(document.activeElement!, { key: 'Enter' })
-    await waitFor(() => expect(calls.opened).toEqual([{ sessionId: 'ses_3', expectedTurnId: 'turn-5' }]))
+    await waitFor(() => expect(calls.opened).toEqual([{ agent: 'opencode', sessionId: 'ses_3', expectedTurnId: 'turn-5' }]))
   })
 
   it('moves keyboard focus from Mark viewed to the highlighted session on ArrowDown', async () => {
@@ -688,7 +684,7 @@ describe('AssistantPanel', () => {
     expect(within(list).getByRole('option', { selected: true })).toHaveTextContent('Bump tauri')
     expect(list).toHaveFocus()
     fireEvent.keyDown(document.activeElement!, { key: 'Enter' })
-    await waitFor(() => expect(calls.opened).toEqual([{ sessionId: 'ses_3', expectedTurnId: 'turn-5' }]))
+    await waitFor(() => expect(calls.opened).toEqual([{ agent: 'opencode', sessionId: 'ses_3', expectedTurnId: 'turn-5' }]))
     expect(calls.viewed).toEqual([])
   })
 
@@ -703,6 +699,7 @@ describe('AssistantPanel', () => {
     await waitFor(() => expect(within(row).getByText('Terminal tab not confirmed in front')).toBeInTheDocument())
     expect(screen.getByRole('listbox')).toBeInTheDocument()
     expect(within(row).getByText('Replied')).toBeInTheDocument()
+    expect(calls.opened).toEqual([{ agent: 'opencode', sessionId: 'ses_2', expectedTurnId: 'turn-2' }])
     expect(calls.viewed).toEqual([])
   })
 
@@ -714,7 +711,7 @@ describe('AssistantPanel', () => {
 
     fireEvent.click(within(list).getByText('Old exploration of skill tiers'))
     expect(await within(list).findByText('No active session attached')).toBeInTheDocument()
-    expect(calls.opened).toEqual([{ sessionId: 'ses_6', expectedTurnId: undefined }])
+    expect(calls.opened).toEqual([{ agent: 'opencode', sessionId: 'ses_6', expectedTurnId: undefined }])
     expect(calls.viewed).toEqual([])
   })
 
@@ -725,7 +722,7 @@ describe('AssistantPanel', () => {
     const list = await screen.findByRole('listbox')
 
     fireEvent.click(screen.getByRole('button', { name: 'Mark Fix the heatmap corner marks viewed' }))
-    await waitFor(() => expect(calls.viewed).toEqual([{ sessionId: 'ses_2', turnId: 'turn-2' }]))
+    await waitFor(() => expect(calls.viewed).toEqual([{ agent: 'opencode', sessionId: 'ses_2', turnId: 'turn-2' }]))
     expect(calls.opened).toEqual([])
 
     // The first row needs approval and has no unread turn: m does nothing.
@@ -736,7 +733,7 @@ describe('AssistantPanel', () => {
     fireEvent.keyDown(list, { key: 'ArrowDown' })
     fireEvent.keyDown(list, { key: 'm' })
     await waitFor(() => expect(calls.viewed).toHaveLength(2))
-    expect(calls.viewed[1]).toEqual({ sessionId: 'ses_3', turnId: 'turn-5' })
+    expect(calls.viewed[1]).toEqual({ agent: 'opencode', sessionId: 'ses_3', turnId: 'turn-5' })
   })
 
   it('pressing Enter while focused on the mark-viewed button does not open the session', async () => {
