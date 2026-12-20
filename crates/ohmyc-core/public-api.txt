@@ -132,6 +132,7 @@ pub fn ohmyc_core::assistant::store::AssistantStore::seed(&mut self, alloc::vec:
 pub fn ohmyc_core::assistant::store::AssistantStore::set_client_busy(&mut self, u64, bool) -> bool
 pub fn ohmyc_core::assistant::store::AssistantStore::set_client_fallback_title(&mut self, u64, alloc::string::String) -> bool
 pub fn ohmyc_core::assistant::store::AssistantStore::snapshot(&self) -> ohmyc_core::assistant::types::AssistantSnapshot
+pub fn ohmyc_core::assistant::store::AssistantStore::sync_antigravity(&mut self, bool, i64) -> bool
 pub fn ohmyc_core::assistant::store::AssistantStore::viewed_receipts(&self) -> alloc::vec::Vec<ohmyc_core::assistant::store::ViewedReceipt>
 impl core::default::Default for ohmyc_core::assistant::store::AssistantStore
 pub fn ohmyc_core::assistant::store::AssistantStore::default() -> Self
@@ -618,6 +619,7 @@ impl core::marker::UnsafeUnpin for ohmyc_core::assistant::types::TurnOrder
 impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::assistant::types::TurnOrder
 impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::assistant::types::TurnOrder
 pub const ohmyc_core::assistant::types::WIRE_VERSION: u64
+pub fn ohmyc_core::assistant::types::is_antigravity_session_id(&str) -> bool
 pub fn ohmyc_core::assistant::types::is_codex_thread_id(&str) -> bool
 pub fn ohmyc_core::assistant::types::parse_frame(&str) -> core::result::Result<ohmyc_core::assistant::types::HostEvent, ohmyc_core::assistant::types::FrameError>
 pub enum ohmyc_core::assistant::AssistantAgentId
@@ -976,6 +978,7 @@ pub fn ohmyc_core::assistant::store::AssistantStore::seed(&mut self, alloc::vec:
 pub fn ohmyc_core::assistant::store::AssistantStore::set_client_busy(&mut self, u64, bool) -> bool
 pub fn ohmyc_core::assistant::store::AssistantStore::set_client_fallback_title(&mut self, u64, alloc::string::String) -> bool
 pub fn ohmyc_core::assistant::store::AssistantStore::snapshot(&self) -> ohmyc_core::assistant::types::AssistantSnapshot
+pub fn ohmyc_core::assistant::store::AssistantStore::sync_antigravity(&mut self, bool, i64) -> bool
 pub fn ohmyc_core::assistant::store::AssistantStore::viewed_receipts(&self) -> alloc::vec::Vec<ohmyc_core::assistant::store::ViewedReceipt>
 impl core::default::Default for ohmyc_core::assistant::store::AssistantStore
 pub fn ohmyc_core::assistant::store::AssistantStore::default() -> Self

@@ -18,7 +18,8 @@ use super::geometry::{default_anchor, frame_for, Frame, WorkArea};
 use super::ingest::{self, BindError, EventSink, IngestHandle, CLIENT_GRACE, SOCKET_FILENAME, SOURCE_GRACE};
 use super::jump::{jump_to_tmux_pane, Desktop, JumpGate, Runner, TmuxTarget};
 use super::{
-    claude_presence, ghostty, macos, AssistantLayout, AssistantSurface, ASSISTANT_CHANGED_EVENT, ASSISTANT_WINDOW_LABEL,
+    antigravity, claude_presence, ghostty, macos, AssistantLayout, AssistantSurface, ASSISTANT_CHANGED_EVENT,
+    ASSISTANT_WINDOW_LABEL,
 };
 
 /// Window moves reported this soon after the panel resized itself are its
@@ -40,7 +41,7 @@ struct Running {
     view: Mutex<View>,
     settings: Mutex<ResolvedSettings>,
     ingest: Mutex<Option<IngestHandle>>,
-    claude_presence: Mutex<Option<tauri::async_runtime::JoinHandle<()>>>,
+    watchers: Mutex<Vec<tauri::async_runtime::JoinHandle<()>>>,
     state_path: Option<PathBuf>,
     persist_lock: Mutex<()>,
     jump_gate: JumpGate,
@@ -98,7 +99,14 @@ impl Running {
 }
 
 impl EventSink for Running {
-    fn apply(&self, connection: u64, event: HostEvent) {
+    fn apply(&self, connection: u64, mut event: HostEvent) {
+        // Only the local watcher can attest to a live Desktop client.
+        if matches!(&event, HostEvent::ClientBound {key,..} | HostEvent::SessionReported {key,..}
+            if key.agent == AssistantAgentId::Antigravity)
+        {
+            return;
+        }
+        antigravity::enrich(&mut event);
         if self.store.lock().unwrap().apply_from_client(connection, event) {
             self.emit_changed();
         }
@@ -165,7 +173,7 @@ fn start(app: &AppHandle) -> Option<Arc<Running>> {
         }),
         settings: Mutex::new(ohmyc_core::settings::resolve()),
         ingest: Mutex::new(None),
-        claude_presence: Mutex::new(None),
+        watchers: Mutex::new(Vec::new()),
         state_path,
         persist_lock: Mutex::new(()),
         jump_gate: JumpGate::default(),
@@ -176,12 +184,30 @@ fn start(app: &AppHandle) -> Option<Arc<Running>> {
         return None;
     }
     start_ingest(&running);
-    start_claude_presence(&running);
+    if let Some(program) = claude_presence::binary() {
+        let mut presence = claude_presence::ClaudePresence::default();
+        watch(
+            &running,
+            claude_presence::POLL_INTERVAL,
+            move || {
+                let program = program.clone();
+                async move { claude_presence::read_open_sessions(&program).await }
+            },
+            move |store, sessions, now| presence.update(store, sessions, now),
+        );
+    }
+    let mut presence = antigravity::Presence::default();
+    watch(
+        &running,
+        antigravity::POLL_INTERVAL,
+        antigravity::read_open,
+        move |store, sessions, now| presence.update(store, sessions, now),
+    );
     Some(running)
 }
 
 fn stop(running: &Arc<Running>) {
-    if let Some(task) = running.claude_presence.lock().unwrap().take() {
+    for task in running.watchers.lock().unwrap().drain(..) {
         task.abort();
     }
     // Taking the handle also breaks the Running <-> sink reference cycle.
@@ -211,16 +237,20 @@ fn start_ingest(running: &Arc<Running>) {
     }
 }
 
-fn start_claude_presence(running: &Arc<Running>) {
-    let Some(program) = claude_presence::binary() else {
-        return;
-    };
+fn watch<T, F>(
+    running: &Arc<Running>,
+    interval: Duration,
+    read: impl Fn() -> F + Send + 'static,
+    mut update: impl FnMut(&mut AssistantStore, T, i64) -> bool + Send + 'static,
+) where
+    T: Default + Send + 'static,
+    F: std::future::Future<Output = Option<T>> + Send,
+{
     let runtime = Arc::downgrade(running);
     let task = tauri::async_runtime::spawn(async move {
-        let mut presence = claude_presence::ClaudePresence::default();
         let mut last_success = Instant::now();
         loop {
-            let snapshot = claude_presence::read_open_sessions(&program).await;
+            let snapshot = read().await;
             let sessions = match snapshot {
                 Some(sessions) => {
                     last_success = Instant::now();
@@ -233,7 +263,7 @@ fn start_claude_presence(running: &Arc<Running>) {
                 let Some(running) = runtime.upgrade() else {
                     break;
                 };
-                if presence.update(
+                if update(
                     &mut running.store.lock().unwrap(),
                     sessions,
                     chrono::Utc::now().timestamp_millis(),
@@ -241,10 +271,10 @@ fn start_claude_presence(running: &Arc<Running>) {
                     running.emit_changed();
                 }
             }
-            tokio::time::sleep(claude_presence::POLL_INTERVAL).await;
+            tokio::time::sleep(interval).await;
         }
     });
-    *running.claude_presence.lock().unwrap() = Some(task);
+    running.watchers.lock().unwrap().push(task);
 }
 
 /// The work area of the monitor holding `near`, else the primary monitor's.
@@ -546,6 +576,7 @@ fn jump(app: &AppHandle, running: &Arc<Running>, key: &SessionKey, expected_turn
                 other => other,
             }
         }
+        SessionLocator::Attached if key.agent == AssistantAgentId::Antigravity => antigravity::jump(&key.session_id),
         SessionLocator::CodexThread { thread_id } => match codex_log_root() {
             Some(root) => jump_to_codex_thread(thread_id, &root, &SystemRunner, &SystemDesktop),
             None => JumpOutcome::Unavailable {
@@ -574,6 +605,7 @@ fn jump(app: &AppHandle, running: &Arc<Running>, key: &SessionKey, expected_turn
             mark_viewed(app, key, turn_id);
         }
         (JumpOutcome::Confirmed, None) => {}
+        (JumpOutcome::Unconfirmed { .. }, _) if key.agent == AssistantAgentId::Antigravity => {}
         _ => {
             // Raising another app took the keyboard; the panel stays open,
             // so give it back for arrow keys and `m`.

@@ -8,8 +8,8 @@ use serde::{Deserialize, Serialize};
 
 use super::mapping::{AssistantAgentId, AGENT_SPECS};
 use super::types::{
-    is_codex_thread_id, AssistantAgent, AssistantSession, AssistantSnapshot, AssistantStatus, HostEvent,
-    PendingApprovalSnapshot, SessionKey, SessionLocator, TurnOrder, TurnOutcome,
+    is_antigravity_session_id, is_codex_thread_id, AssistantAgent, AssistantSession, AssistantSnapshot,
+    AssistantStatus, HostEvent, PendingApprovalSnapshot, SessionKey, SessionLocator, TurnOrder, TurnOutcome,
 };
 
 /// Event ids remembered per session for replay dedup.
@@ -50,6 +50,8 @@ struct TurnState {
     order: TurnOrder,
     occurred_at_ms: i64,
     phase: TurnPhase,
+    /// First Desktop poll without busy evidence for this Antigravity turn.
+    missing_busy_since_ms: Option<i64>,
 }
 
 /// Request ids are local to the source and session.
@@ -173,6 +175,15 @@ struct ClientBinding {
     busy: bool,
 }
 
+impl ClientBinding {
+    fn can_jump(&self) -> bool {
+        if self.key.agent == AssistantAgentId::Antigravity {
+            return self.locator == SessionLocator::Attached && is_antigravity_session_id(&self.key.session_id);
+        }
+        self.locator.is_terminal()
+    }
+}
+
 #[derive(Debug, Default)]
 pub struct AssistantStore {
     sessions: HashMap<SessionKey, SessionRecord>,
@@ -187,6 +198,7 @@ pub struct AssistantStore {
     /// moves on, so a replayed older binding cannot take the pane back.
     pane_bound_at_ms: HashMap<(Option<String>, String), (i64, u64)>,
     clients: HashMap<u64, ClientBinding>,
+    antigravity_running: bool,
     /// Sessions a hook-based host reported open. Unlike `clients`, nothing
     /// disconnects to end these; `expire_reports` does.
     reported: HashMap<SessionKey, i64>,
@@ -219,13 +231,42 @@ impl AssistantStore {
         self.viewed.values().cloned().collect()
     }
 
+    /// A tab switch can release a lock even well into a turn. Allow a short
+    /// gap in busy evidence while Desktop runs. Only Stop can signal a reply.
+    pub fn sync_antigravity(&mut self, running: bool, now_ms: i64) -> bool {
+        const BUSY_GRACE_MS: i64 = 30_000;
+        let mut changed = std::mem::replace(&mut self.antigravity_running, running) != running;
+        for (key, record) in &mut self.sessions {
+            if key.agent != AssistantAgentId::Antigravity {
+                continue;
+            }
+            let Some(turn) = &mut record.latest_turn else { continue };
+            if !matches!(turn.phase, TurnPhase::Running(None)) {
+                continue;
+            }
+            if running {
+                if self.clients.values().any(|client| client.busy && &client.key == key) {
+                    turn.missing_busy_since_ms = None;
+                    continue;
+                }
+                let since = turn.missing_busy_since_ms.get_or_insert(now_ms);
+                if now_ms.saturating_sub(*since) < BUSY_GRACE_MS {
+                    continue;
+                }
+            }
+            turn.phase = TurnPhase::Disconnected;
+            changed = true;
+        }
+        changed
+    }
+
     pub fn locator(&self, key: &SessionKey) -> Option<SessionLocator> {
         self.clients
             .values()
-            .filter(|binding| &binding.key == key && binding.locator.is_terminal())
+            .filter(|binding| &binding.key == key && binding.can_jump())
             .max_by_key(|binding| binding.occurred_at_ms)
             .map(|binding| binding.locator.clone())
-            .or_else(|| self.codex_thread(key))
+            .or_else(|| self.desktop_target(key))
     }
 
     /// A closed connection can only retract its own binding.
@@ -283,10 +324,19 @@ impl AssistantStore {
         self.reported.len() != before
     }
 
-    /// A Codex session is its own address: the session id is the thread id
-    /// `codex://threads/<id>` opens. Only sessions the host has reported
-    /// live get one; history alone is not a jump target.
-    fn codex_thread(&self, key: &SessionKey) -> Option<SessionLocator> {
+    /// Desktop hosts can locate a live signal by ID even after a tab switch.
+    /// History alone never grants a jump target.
+    fn desktop_target(&self, key: &SessionKey) -> Option<SessionLocator> {
+        if key.agent == AssistantAgentId::Antigravity {
+            let record = self.sessions.get(key)?;
+            return (self.antigravity_running
+                && is_antigravity_session_id(&key.session_id)
+                && matches!(
+                    self.status(key, record, false),
+                    (AssistantStatus::Working, _) | (_, Some(_))
+                ))
+            .then_some(SessionLocator::Attached);
+        }
         let live = self.reported.contains_key(key)
             || self
                 .sessions
@@ -544,6 +594,7 @@ impl AssistantStore {
                 order,
                 occurred_at_ms,
                 phase,
+                missing_busy_since_ms: None,
             });
         }
         accept
@@ -765,7 +816,7 @@ impl AssistantStore {
         let jumpable: HashSet<&SessionKey> = self
             .clients
             .values()
-            .filter(|binding| binding.locator.is_terminal())
+            .filter(|binding| binding.can_jump())
             .map(|binding| &binding.key)
             .collect();
         let busy: HashSet<&SessionKey> = self
@@ -785,6 +836,9 @@ impl AssistantStore {
                         let (status, unread) = self.status(key, record, busy.contains(key));
                         let needs_client = match status {
                             AssistantStatus::Recent => true,
+                            AssistantStatus::Working if key.agent == AssistantAgentId::Antigravity => {
+                                !self.antigravity_running
+                            }
                             AssistantStatus::Working => !matches!(
                                 &record.latest_turn,
                                 Some(TurnState {
@@ -810,7 +864,7 @@ impl AssistantStore {
                                 _ => None,
                             }),
                             pending_approvals: record.pending_approvals.len() as u32,
-                            can_jump: jumpable.contains(key) || self.codex_thread(key).is_some(),
+                            can_jump: jumpable.contains(key) || self.desktop_target(key).is_some(),
                         })
                     })
                     .collect();

@@ -10,6 +10,8 @@ pub mod jump;
 pub mod ingest;
 
 #[cfg(target_os = "macos")]
+mod antigravity;
+#[cfg(target_os = "macos")]
 mod claude_presence;
 #[cfg(target_os = "macos")]
 mod ghostty;

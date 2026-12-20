@@ -54,7 +54,7 @@ pub enum SessionLocator {
     CodexThread {
         thread_id: String,
     },
-    /// An open client with no supported jump target.
+    /// An open client. Some desktop hosts can locate it by the session key alone.
     Attached,
     /// The reporting client has left this session.
     #[default]
@@ -91,6 +91,15 @@ impl SessionLocator {
 
 /// Codex thread ids are 36-char UUIDs; anything else cannot open `codex://threads/<id>`.
 pub fn is_codex_thread_id(id: &str) -> bool {
+    is_uuid(id)
+}
+
+/// Desktop hook, lock and Hub URLs all use the bare lowercase conversation UUID.
+pub fn is_antigravity_session_id(id: &str) -> bool {
+    is_uuid(id) && !id.bytes().any(|b| b.is_ascii_uppercase())
+}
+
+fn is_uuid(id: &str) -> bool {
     id.len() == 36
         && id.as_bytes()[8] == b'-'
         && id.as_bytes()[13] == b'-'
