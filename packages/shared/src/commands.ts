@@ -38,7 +38,9 @@ import type {
   TimelineStatus,
   TimelineSummary,
   UpdateAgentBody,
+  UpdateChannel,
   UpdateCommandBody,
+  UpdateEnvelope,
   UpdateSkillBody,
   UsageSnapshot,
   YearsResponse,
@@ -77,6 +79,10 @@ export interface CommandMap {
   'timeline.skill_usage': { args: { origins?: string }; result: SkillUsageResponse }
   'quota.list': { args: Record<string, never>; result: UsageSnapshot[] }
   'quota.refresh': { args: Record<string, never>; result: UsageSnapshot[] }
+  'update.get_state': { args: Record<string, never>; result: UpdateEnvelope }
+  'update.check': { args: Record<string, never>; result: UpdateEnvelope }
+  'update.set_channel': { args: { channel: UpdateChannel }; result: UpdateEnvelope }
+  'update.install_and_restart': { args: Record<string, never>; result: void }
   'store.agents_list': { args: Record<string, never>; result: ListAgents }
   'store.agents_get': { args: { name: string }; result: GetAgent }
   'store.agents_create': { args: { body: CreateAgentBody }; result: GetAgent }

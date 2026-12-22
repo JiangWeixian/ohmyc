@@ -402,7 +402,9 @@ The visual system above is settled. This section governs **how the app is laid o
 - **Open behavior:** ⌘K (or Ctrl+K) anywhere, or click the optional island trigger. Opens a centered dialog at Level 4 elevation (`#191a1b` + dialog shadow stack), 640px wide, max-height 480px, with backdrop dim `rgba(0,0,0,0.6)`.
 - **Command groups (in order):**
   1. **Go to** — `Monitor`, `Agents`, `Skills`, `Commands`, `Timeline`
-  2. **Search** — typed-in token searches across agents, skills, and commands
+  2. **Updates** — check for updates and select the `stable` or `canary` update channel. Update progress and restart confirmation open in a dialog rather than a settings page.
+  3. **Search** — typed-in token searches across agents, skills, and commands
+  4. **Theme / Intensity** — existing appearance commands
 - **Keyboard map (inside palette):** ↑/↓ navigate, ↵ run, Esc close.
 - **Global keyboard map (when palette is closed):**
   - `g m` — go to Monitor
@@ -513,6 +515,7 @@ There is no standard header chrome. Breadcrumbs, source switchers, search trigge
 | 2026-11-29 | Popover `area` plots a 7-day smoothed trend, and a new `bars` preset adds capped daily columns (variants B2/B3) | On a linear 0 → max axis, a few spike days set the scale and ordinary days drew only a few pixels tall, so bursty usage read as a floor line with needles. Smoothing keeps the existing area look and theme tokens for `area`. `bars` keeps day resolution through a 4 × p75 cap with explicit off-scale marking. The existing persisted `area` value adopts the smoothed chart without a migration. |
 | 2026-11-30 | Antigravity joins Quota as an opt-in official-CLI provider with two account-level families | Account-safety takes priority over source richness: only `agy -p /usage --output-format json` is used, never OAuth files, internal Google APIs, or language-server probes. Polling defaults off and results coalesce for 15 minutes. Gemini and Claude+GPT are independent account-level pools, not model-specific add-ons, so both remain in the popover and pressure model with compact `G5`/`GW`/`C5`/`CW` tags; other providers' model-specific windows stay excluded. |
 | 2026-11-30 | Skills gains an Agent filter that scopes both inventory and recorded usage | `skills.list` already filtered origins, but `timeline.skill_usage` aggregated every `skill_name`, so a Codex-only skill could distort Claude's Top 3, totals, shares, and trends. A compact Agent select now reuses the persisted sources choice; the usage query independently filters `sessions.agent_name`, keeping Top 3, All skills, totals, and every percentage on the same agent scope rather than merely hiding cards. |
+| 2026-12-06 | Auto-update controls live in the command palette | The command palette adds an Updates group for channel selection, update checks, progress, and restart confirmation. This keeps update actions in the palette alongside the existing Settings route. |
 
 ## Do's and Don'ts
 

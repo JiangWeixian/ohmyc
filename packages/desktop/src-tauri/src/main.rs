@@ -13,6 +13,7 @@ struct PopoverGuard(Mutex<PopoverState>);
 
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(PopoverGuard(Mutex::new(PopoverState::Hidden)))
         .invoke_handler(tauri::generate_handler![
             hide_popover,
@@ -64,8 +65,20 @@ fn main() {
             ohmyc_desktop_lib::api::plugins::marketplaces_get,
             ohmyc_desktop_lib::api::quota::quota_list,
             ohmyc_desktop_lib::api::quota::quota_refresh,
+            ohmyc_desktop_lib::api::update::update_get_state,
+            ohmyc_desktop_lib::api::update::update_check,
+            ohmyc_desktop_lib::api::update::update_set_channel,
+            ohmyc_desktop_lib::api::update::update_install_and_restart,
         ])
         .setup(|app| {
+            let update_manager = ohmyc_desktop_lib::updater::UpdateManager::from_app(app.handle())
+                .map_err(|error| std::io::Error::other(error.message))?;
+            app.manage(update_manager);
+            #[cfg(not(debug_assertions))]
+            app.state::<ohmyc_desktop_lib::updater::UpdateManager>()
+                .inner()
+                .clone()
+                .spawn_scheduler(app.handle().clone());
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
 

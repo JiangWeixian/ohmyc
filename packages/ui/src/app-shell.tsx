@@ -29,11 +29,13 @@ import { SkillDetailPage } from './routes/skill-detail-page'
 import { SkillsPage } from './routes/skills-page'
 import { TimelinePage } from './routes/timeline-page'
 import { useThemeCommands } from './theme'
+import { useUpdateCommands } from './update/use-update-commands'
 
 /** Command palette content — exposes navigation and entity search. */
 export function AppCommandPalette() {
   const navigate = useNavigate()
   const themeCommands = useThemeCommands()
+  const updateCommands = useUpdateCommands()
 
   const { data: agents } = useAgents()
   const { data: skills } = useSkills()
@@ -80,6 +82,7 @@ export function AppCommandPalette() {
 
   const allCommands = [
     ...goToCommands,
+    ...updateCommands,
     ...searchCommands,
     ...themeCommands,
   ]
