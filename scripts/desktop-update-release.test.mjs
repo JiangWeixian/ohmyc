@@ -84,7 +84,7 @@ function currentFeed(version = identity.version) {
 test('workflow triggers stable tags only and fetches main only for stable releases', async () => {
   const workflow = await readFile(new URL('../.github/workflows/build-desktop.yml', import.meta.url), 'utf8')
   const tagPatterns = workflow.match(/ {4}tags:\n(?: {6}- .+\n)+/)?.[0]
-  assert.equal(tagPatterns, "    tags:\n      - 'v[0-9]+.[0-9]+.[0-9]+'\n      - '!v*-*'\n")
+  assert.equal(tagPatterns, '    tags:\n      - "v[0-9]+.[0-9]+.[0-9]+"\n      - "!v*-*"\n')
 
   const fetchStep = workflow.match(/ {6}- name: Fetch main for stable validation\n(?: {8}.+\n)+/)?.[0]
   assert.ok(fetchStep)

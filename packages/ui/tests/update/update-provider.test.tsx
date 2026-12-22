@@ -68,7 +68,7 @@ describe('UpdateProvider', () => {
   })
 
   it('ignores an unavailable initial snapshot', async () => {
-    mocks.request.mockResolvedValue()
+    mocks.request.mockImplementation(async () => {})
     render(<UpdateProvider><span>Application</span></UpdateProvider>)
 
     await waitFor(() => expect(mocks.request).toHaveBeenCalledWith('update.get_state', {}))
