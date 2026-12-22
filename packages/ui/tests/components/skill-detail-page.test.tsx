@@ -17,6 +17,7 @@ import { SkillDetailPage } from '@/routes/skill-detail-page'
 
 const mockState = vi.hoisted(() => ({
   skill: null as unknown,
+  usage: [] as unknown[],
   locator: vi.fn(),
 }))
 const baseSkill = {
@@ -30,7 +31,7 @@ vi.mock('@/hooks/use-skills', () => ({
   },
 }))
 vi.mock('@/hooks/use-skill-usage', () => ({
-  useSkillUsage: () => ({ data: [{ name: 'qa', uses: 41, weekly: [{ week: '2026-W47', uses: 41 }] }], isError: false }),
+  useSkillUsage: () => ({ data: mockState.usage, isError: false }),
 }))
 vi.mock('@/components/markdown-renderer', () => ({
   MarkdownRenderer: ({ content }: { content: string }) => <div data-testid="markdown">{content}</div>,
@@ -48,6 +49,7 @@ function renderDetail(path = '/explore/skills/qa?locatorId=loc-1') {
 
 beforeEach(() => {
   mockState.skill = baseSkill
+  mockState.usage = [{ name: 'qa', uses: 41, weekly: [{ week: '2026-W47', uses: 41 }], lastUsedAt: Date.parse('2026-11-20T12:00:00Z') }]
   mockState.locator.mockReset()
 })
 
@@ -70,6 +72,17 @@ describe('SkillDetailPage', () => {
     expect(screen.getByText('Estimated tokens')).toBeInTheDocument()
     expect(screen.getByTestId('markdown')).toBeInTheDocument()
     expect(screen.queryByText(/Back to Skills/)).not.toBeInTheDocument()
+  })
+
+  it('counts a plugin skill under every name sessions recorded it as', () => {
+    mockState.skill = { ...baseSkill, pluginId: 'superpowers@openai-curated', source: 'plugin' }
+    mockState.usage = [
+      { name: 'superpowers:qa', uses: 30, weekly: [{ week: '2026-W46', uses: 30 }], lastUsedAt: 0 },
+      { name: 'qa', uses: 5, weekly: [{ week: '2026-W47', uses: 5 }], lastUsedAt: 0 },
+    ]
+    renderDetail()
+
+    expect(screen.getAllByText('35')).toHaveLength(2)
   })
 
   it('falls back when description is missing', () => {

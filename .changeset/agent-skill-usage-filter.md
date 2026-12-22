@@ -2,4 +2,4 @@
 "@ohmyc/desktop": minor
 ---
 
-Add an Agent filter to the Skills page and scope recorded skill usage to the selected agent. Top skills, totals, shares, trends, and the full library now stay on the same source, preventing Codex-only skills from distorting Claude usage and vice versa.
+Add Agent tabs to the Skills page and replace the full library with Active, Fading, Dormant, and Never used activity tiers driven by recorded sessions. Include unmatched recorded skills, plugin-name merging, source labels, tier tooltips, and stable sparkline interactions across browser engines.

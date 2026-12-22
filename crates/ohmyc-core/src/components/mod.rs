@@ -242,6 +242,34 @@ pub(crate) fn resolved_entries(dir: &std::path::Path) -> Result<Vec<(PathBuf, En
     Ok(entries.into_iter().map(|(_, _, path, kind)| (path, kind)).collect())
 }
 
+/// `path` with the home directory written as `~`.
+pub(crate) fn abbreviate_home(path: &std::path::Path) -> String {
+    match dirs::home_dir().and_then(|home| path.strip_prefix(home).ok().map(std::path::Path::to_path_buf)) {
+        Some(rest) if rest.as_os_str().is_empty() => "~".to_string(),
+        Some(rest) => format!("~/{}", rest.display()),
+        None => path.display().to_string(),
+    }
+}
+
+/// The folder holding a listed resource's directory, e.g. `…/skills` for `…/skills/review/SKILL.md`.
+pub(crate) fn holding_dir(file: &std::path::Path) -> Option<PathBuf> {
+    file.parent()
+        .and_then(std::path::Path::parent)
+        .map(std::path::Path::to_path_buf)
+}
+
+/// Where a listed resource really lives: its real holding folder (`~` for home), and whether a
+/// symlink led there, meaning the listed and real holding folders differ.
+pub(crate) fn real_location(file: &std::path::Path) -> (Option<String>, bool) {
+    let Some(real_holding) = file.canonicalize().ok().as_deref().and_then(holding_dir) else {
+        return (None, false);
+    };
+    let linked = holding_dir(file)
+        .and_then(|listed| listed.canonicalize().ok())
+        .is_some_and(|listed| listed != real_holding);
+    (Some(abbreviate_home(&real_holding)), linked)
+}
+
 /// Real paths already walked during one listing, so symlink cycles and several
 /// links to the same target are each visited once.
 #[derive(Default)]

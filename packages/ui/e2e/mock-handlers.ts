@@ -47,6 +47,14 @@ function ready(): void {
     return { agent: e2eAgents.find(a => a.frontmatter.name === name) ?? e2eAgents[0] }
   })
   setMockHandler('skills.list', async () => ({ skills: e2eSkills }))
+  setMockHandler('timeline.skill_usage', async () => ({
+    data: e2eSkills.map((skill, index) => ({
+      name: skill.id,
+      uses: index + 3,
+      weekly: [{ week: '2026-W48', uses: index + 3 }],
+      lastUsedAt: Date.now(),
+    })),
+  }))
   setMockHandler('skills.get', async (args: unknown) => {
     const name = (args as { name: string }).name
     return { skill: e2eSkills.find(s => s.frontmatter.name === name) ?? e2eSkills[0] }

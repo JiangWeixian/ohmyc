@@ -7,6 +7,7 @@ import { SkillUsageChart } from '@/components/skill-usage-chart'
 import { useSkillUsage } from '@/hooks/use-skill-usage'
 import { useSkill } from '@/hooks/use-skills'
 import { frontmatterText } from '@/lib/frontmatter'
+import { usageForSkill } from '@/lib/skill-activity'
 import { buildUsageSeries, formatEstimatedTokens } from '@/lib/skill-usage'
 
 const numberFormatter = new Intl.NumberFormat('en-US')
@@ -31,7 +32,8 @@ export function SkillDetailPage() {
 
   const name = frontmatterText(skill.frontmatter, 'name') || skill.id
   const description = frontmatterText(skill.frontmatter, 'description') || 'No description provided.'
-  const usage = usageData?.find(item => item.name === skill.id)
+  // Same matching as the Skills list, so a plugin skill recorded as `plugin:id` keeps its count here.
+  const usage = usageForSkill(skill, usageData ?? [])
   const uses = usage?.uses ?? 0
   const trend = usage ? buildUsageSeries(usage.weekly, now) : []
   const weekLabels = trend.map(point => point.week)

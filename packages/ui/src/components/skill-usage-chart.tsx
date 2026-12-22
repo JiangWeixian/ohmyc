@@ -87,7 +87,7 @@ export function SkillUsageChart({ trend, uses, className }: SkillUsageChartPrope
               }
             }}
           >
-            <svg className="block size-full overflow-visible opacity-70 transition-opacity duration-150 pointer-fine:hover:opacity-95 group-focus-visible:opacity-95" viewBox="0 0 400 110" preserveAspectRatio="none" aria-hidden="true">
+            <svg className="block size-full overflow-visible" viewBox="0 0 400 110" preserveAspectRatio="none" aria-hidden="true">
               <defs>
                 <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0" stopColor="var(--accent-primary)" stopOpacity=".28" />
@@ -95,15 +95,18 @@ export function SkillUsageChart({ trend, uses, className }: SkillUsageChartPrope
                   <stop offset="1" stopColor="var(--accent-primary)" stopOpacity=".02" />
                 </linearGradient>
               </defs>
-              <line x1="0" y1="36" x2="400" y2="36" className="stroke-[var(--border-subtle)] stroke-dasharray-[2_4]" />
-              <line x1="0" y1="74" x2="400" y2="74" className="stroke-[var(--border-subtle)] stroke-dasharray-[2_4]" />
-              <path d={chart!.area} fill={`url(#${gradientId})`} />
-              <path d={chart!.line} className="chart-line fill-none stroke-[var(--accent-primary)] stroke-[1.7]" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+              {/* Brightens through paint opacity, not element opacity: WebKit moves an element with an opacity animation onto a pixel-snapped layer, which shifted the chart by a pixel for the length of the fade. */}
+              <g className="transition-[fill-opacity,stroke-opacity] duration-150 [fill-opacity:0.7] [stroke-opacity:0.7] pointer-fine:group-hover:[fill-opacity:0.95] pointer-fine:group-hover:[stroke-opacity:0.95] group-focus-visible:[fill-opacity:0.95] group-focus-visible:[stroke-opacity:0.95] motion-reduce:transition-none">
+                <line x1="0" y1="36" x2="400" y2="36" className="stroke-[var(--border-subtle)] stroke-dasharray-[2_4]" />
+                <line x1="0" y1="74" x2="400" y2="74" className="stroke-[var(--border-subtle)] stroke-dasharray-[2_4]" />
+                <path d={chart!.area} fill={`url(#${gradientId})`} />
+                <path d={chart!.line} className="chart-line fill-none stroke-[var(--accent-primary)] stroke-[1.7]" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+                <circle cx={chart!.points.at(-1)!.x} cy={chart!.points.at(-1)!.y} r="3" className="fill-[var(--accent-primary)]" />
+              </g>
               <g className="scrub-indicator" style={{ display: active ? undefined : 'none' }}>
                 <line x1={current!.x} x2={current!.x} y1="3" y2="107" className="stroke-[var(--text-quaternary)]" />
                 <circle cx={current!.x} cy={current!.y} r="4" className="fill-[var(--accent-primary)] stroke-[var(--bg-panel)] stroke-[3]" />
               </g>
-              <circle cx={chart!.points.at(-1)!.x} cy={chart!.points.at(-1)!.y} r="3" className="fill-[var(--accent-primary)]" />
             </svg>
           </div>
           <div

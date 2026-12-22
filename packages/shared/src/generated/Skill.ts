@@ -6,4 +6,16 @@ import type { SourceKind } from "./SourceKind";
 import type { SourceProvider } from "./SourceProvider";
 import type { JsonValue } from "./serde_json/JsonValue";
 
-export type Skill = { id: string, frontmatter: JsonValue, content: string, raw: string, dirName: string, source: ComponentSource, scope: Scope, origins: Array<Origin>, badges: Array<JsonValue>, locatorId: string, sourcePath?: string, sourceProvider: SourceProvider, sourceKind: SourceKind, pluginId?: string, };
+export type Skill = { id: string, frontmatter: JsonValue, content: string, raw: string, dirName: string, source: ComponentSource, scope: Scope, origins: Array<Origin>, badges: Array<JsonValue>, locatorId: string, sourcePath?: string, sourceProvider: SourceProvider, sourceKind: SourceKind, pluginId?: string,
+/**
+ * Repository an npx skills lock file says this copy was installed from, e.g. `emilkowalski/skills`.
+ */
+installSource?: string,
+/**
+ * Folder holding the skill's directory at its real location, with `~` for home.
+ */
+realDir?: string,
+/**
+ * The listing reached the skill through a symlink, so `real_dir` is outside the scanned folder.
+ */
+linked?: boolean, };
