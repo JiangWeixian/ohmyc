@@ -37,7 +37,7 @@ function updaterSignature(version) {
   return Buffer.from(envelope, 'utf8').toString('base64')
 }
 
-async function fixture(t, version = identity.version, msiVersion = version.replace('-canary.', '.')) {
+async function fixture(t, version = identity.version, msiVersion = version) {
   const directory = await mkdtemp(path.join(tmpdir(), 'ohmyc-release-'))
   t.after(() => rm(directory, { recursive: true, force: true }))
   const files = {
@@ -103,8 +103,10 @@ test('draft builds use a separate trust domain and production builds stage every
   const environment = workflowExpression("needs.prepare.outputs.mode == 'draft' && 'development' || 'production'")
   assert.ok(buildJob?.includes(`environment: ${environment}`))
   assert.ok(publishJob?.includes(`environment: ${environment}`))
+  assert.ok(buildJob?.includes('bundles: app,dmg'))
   assert.ok(!buildStep?.includes('createUpdaterArtifacts'))
-  assert.ok(buildStep?.includes('uploadWorkflowArtifacts: false'))
+  assert.ok(!buildStep?.includes('uploadWorkflowArtifacts'))
+  assert.ok(!buildStep?.includes('uploadUpdaterJson'))
   assert.ok(buildStep?.includes(`TAURI_SIGNING_PRIVATE_KEY: ${workflowExpression("needs.prepare.outputs.mode != 'draft' && secrets.TAURI_SIGNING_PRIVATE_KEY || ''")}`))
   assert.ok(!buildJob.split('    steps:')[0].includes('TAURI_SIGNING_PRIVATE_KEY'))
   assert.ok(stagingStep?.includes('release-artifacts'))
@@ -176,8 +178,8 @@ test('Windows canary bundles keep SemVer for NSIS and use a numeric four-part MS
   assert.equal(draft.bundle.windows, undefined)
 })
 
-test('artifact collection accepts the numeric MSI source and preserves the canary release name', async (t) => {
-  const directory = await fixture(t, identity.version, '0.2.1.42')
+test('artifact collection accepts the SemVer MSI source and preserves the numeric WiX version', async (t) => {
+  const directory = await fixture(t, identity.version, identity.version)
   const files = await collectArtifacts(directory, identity)
 
   assert.equal(files.windowsInstaller.name, `OhMyC_${identity.version}_x64-setup.exe`)
