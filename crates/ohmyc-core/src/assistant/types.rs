@@ -95,7 +95,7 @@ pub fn is_antigravity_session_id(id: &str) -> bool {
     is_uuid(id) && !id.bytes().any(|b| b.is_ascii_uppercase())
 }
 
-fn is_uuid(id: &str) -> bool {
+pub fn is_uuid(id: &str) -> bool {
     id.len() == 36
         && id.as_bytes()[8] == b'-'
         && id.as_bytes()[13] == b'-'
@@ -255,6 +255,13 @@ pub fn parse_frame(line: &str) -> Result<HostEvent, FrameError> {
     let version = value.get("v").and_then(serde_json::Value::as_u64);
     if version != Some(WIRE_VERSION) {
         return Err(FrameError::UnsupportedVersion(version));
+    }
+    // T3 threads are attested by the local read-only database, never by hooks.
+    if ["/key/agent", "/agent"]
+        .iter()
+        .any(|path| value.pointer(path).and_then(|v| v.as_str()) == Some("t3code"))
+    {
+        return Err(FrameError::Malformed("T3 Code is a local-only source".into()));
     }
     serde_json::from_value(value).map_err(|e| FrameError::Malformed(e.to_string()))
 }

@@ -87,7 +87,7 @@ export function QuotaRail({ agents, quota, active, onSelect, onDragStart, button
                 <QuotaRing percent={percent} />
                 {agent.quotaProvider
                   ? <ProviderGlyph id={agent.quotaProvider} size={15} />
-                  : <span className="text-[11px] font-[510]">{agent.displayName.slice(0, 1)}</span>}
+                  : <span className="text-[11px] font-[510]">{agent.agent === 't3code' ? 'T3' : agent.displayName.slice(0, 1)}</span>}
               </span>
               <span className="font-mono-theme text-[10px] tabular-nums leading-none text-[var(--text-tertiary)]">
                 {percent == null ? '—' : `${Math.round(percent)}%`}

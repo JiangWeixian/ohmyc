@@ -20,6 +20,7 @@ pub enum AssistantAgentId {
     Antigravity,
     Gemini,
     Kimi,
+    T3Code,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -35,7 +36,7 @@ pub struct AgentSpec {
 }
 
 /// Rail order. Live hosts first.
-pub const AGENT_SPECS: [AgentSpec; 9] = [
+pub const AGENT_SPECS: [AgentSpec; 10] = [
     spec(
         AssistantAgentId::Codex,
         "Codex",
@@ -75,6 +76,13 @@ pub const AGENT_SPECS: [AgentSpec; 9] = [
     ),
     spec(AssistantAgentId::Gemini, "Gemini", None, QuotaProvider::Gemini, false),
     spec(AssistantAgentId::Kimi, "Kimi", None, QuotaProvider::Kimi, false),
+    AgentSpec {
+        id: AssistantAgentId::T3Code,
+        display_name: "T3 Code",
+        timeline_agent_name: None,
+        quota: None,
+        live: false,
+    },
 ];
 
 const fn spec(
@@ -105,6 +113,7 @@ impl AssistantAgentId {
             Self::Antigravity => &AGENT_SPECS[6],
             Self::Gemini => &AGENT_SPECS[7],
             Self::Kimi => &AGENT_SPECS[8],
+            Self::T3Code => &AGENT_SPECS[9],
         }
     }
 

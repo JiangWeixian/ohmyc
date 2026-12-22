@@ -8,6 +8,8 @@ pub mod agents {
     #[cfg(target_os = "macos")]
     pub(super) mod claude;
     pub mod codex;
+    #[cfg(target_os = "macos")]
+    pub(super) mod t3code;
 }
 pub mod jump;
 pub mod panel;

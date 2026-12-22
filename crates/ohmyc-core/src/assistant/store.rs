@@ -273,6 +273,11 @@ impl AssistantStore {
             .or_else(|| self.desktop_target(key))
     }
 
+    /// T3 supplies complete snapshots. Drop obsolete rows but preserve viewed receipts.
+    pub fn clear_t3_threads(&mut self) {
+        self.sessions.retain(|key, _| key.agent != AssistantAgentId::T3Code);
+    }
+
     /// A closed connection can only retract its own binding.
     pub fn disconnect_client(&mut self, connection: u64) -> bool {
         self.connection_sources.remove(&connection);
@@ -331,6 +336,9 @@ impl AssistantStore {
     /// Desktop hosts can locate a live signal by ID even after a tab switch.
     /// History alone never grants a jump target.
     fn desktop_target(&self, key: &SessionKey) -> Option<SessionLocator> {
+        if key.agent == AssistantAgentId::T3Code {
+            return self.sessions.contains_key(key).then_some(SessionLocator::Attached);
+        }
         if key.agent == AssistantAgentId::Antigravity {
             let record = self.sessions.get(key)?;
             return (self.antigravity_running
@@ -840,6 +848,7 @@ impl AssistantStore {
                         let (status, unread) = self.status(key, record, busy.contains(key));
                         let needs_client = match status {
                             AssistantStatus::Recent => true,
+                            AssistantStatus::Working if key.agent == AssistantAgentId::T3Code => false,
                             AssistantStatus::Working if key.agent == AssistantAgentId::Antigravity => {
                                 !self.antigravity_running
                             }

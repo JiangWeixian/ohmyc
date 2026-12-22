@@ -11,6 +11,7 @@ pub ohmyc_core::assistant::mapping::AssistantAgentId::Glm
 pub ohmyc_core::assistant::mapping::AssistantAgentId::Grok
 pub ohmyc_core::assistant::mapping::AssistantAgentId::Kimi
 pub ohmyc_core::assistant::mapping::AssistantAgentId::Opencode
+pub ohmyc_core::assistant::mapping::AssistantAgentId::T3Code
 impl ohmyc_core::assistant::mapping::AssistantAgentId
 pub fn ohmyc_core::assistant::mapping::AssistantAgentId::from_timeline_name(core::option::Option<&str>) -> core::option::Option<Self>
 pub fn ohmyc_core::assistant::mapping::AssistantAgentId::spec(self) -> &'static ohmyc_core::assistant::mapping::AgentSpec
@@ -62,7 +63,7 @@ impl core::marker::Unpin for ohmyc_core::assistant::mapping::AgentSpec
 impl core::marker::UnsafeUnpin for ohmyc_core::assistant::mapping::AgentSpec
 impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::assistant::mapping::AgentSpec
 impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::assistant::mapping::AgentSpec
-pub const ohmyc_core::assistant::mapping::AGENT_SPECS: [ohmyc_core::assistant::mapping::AgentSpec; 9]
+pub const ohmyc_core::assistant::mapping::AGENT_SPECS: [ohmyc_core::assistant::mapping::AgentSpec; 10]
 pub mod ohmyc_core::assistant::persist
 pub struct ohmyc_core::assistant::persist::PanelAnchor
 pub ohmyc_core::assistant::persist::PanelAnchor::x: f64
@@ -121,6 +122,7 @@ pub struct ohmyc_core::assistant::store::AssistantStore
 impl ohmyc_core::assistant::store::AssistantStore
 pub fn ohmyc_core::assistant::store::AssistantStore::apply(&mut self, ohmyc_core::assistant::types::HostEvent) -> bool
 pub fn ohmyc_core::assistant::store::AssistantStore::apply_from_client(&mut self, u64, ohmyc_core::assistant::types::HostEvent) -> bool
+pub fn ohmyc_core::assistant::store::AssistantStore::clear_t3_threads(&mut self)
 pub fn ohmyc_core::assistant::store::AssistantStore::disconnect_client(&mut self, u64) -> bool
 pub fn ohmyc_core::assistant::store::AssistantStore::expire_reports(&mut self, i64) -> bool
 pub fn ohmyc_core::assistant::store::AssistantStore::expire_source(&mut self, ohmyc_core::assistant::mapping::AssistantAgentId, &str) -> bool
@@ -621,6 +623,7 @@ impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::assistant::types::Turn
 pub const ohmyc_core::assistant::types::WIRE_VERSION: u64
 pub fn ohmyc_core::assistant::types::is_antigravity_session_id(&str) -> bool
 pub fn ohmyc_core::assistant::types::is_codex_thread_id(&str) -> bool
+pub fn ohmyc_core::assistant::types::is_uuid(&str) -> bool
 pub fn ohmyc_core::assistant::types::parse_frame(&str) -> core::result::Result<ohmyc_core::assistant::types::HostEvent, ohmyc_core::assistant::types::FrameError>
 pub enum ohmyc_core::assistant::AssistantAgentId
 pub ohmyc_core::assistant::AssistantAgentId::Antigravity
@@ -632,6 +635,7 @@ pub ohmyc_core::assistant::AssistantAgentId::Glm
 pub ohmyc_core::assistant::AssistantAgentId::Grok
 pub ohmyc_core::assistant::AssistantAgentId::Kimi
 pub ohmyc_core::assistant::AssistantAgentId::Opencode
+pub ohmyc_core::assistant::AssistantAgentId::T3Code
 impl ohmyc_core::assistant::mapping::AssistantAgentId
 pub fn ohmyc_core::assistant::mapping::AssistantAgentId::from_timeline_name(core::option::Option<&str>) -> core::option::Option<Self>
 pub fn ohmyc_core::assistant::mapping::AssistantAgentId::spec(self) -> &'static ohmyc_core::assistant::mapping::AgentSpec
@@ -967,6 +971,7 @@ pub struct ohmyc_core::assistant::AssistantStore
 impl ohmyc_core::assistant::store::AssistantStore
 pub fn ohmyc_core::assistant::store::AssistantStore::apply(&mut self, ohmyc_core::assistant::types::HostEvent) -> bool
 pub fn ohmyc_core::assistant::store::AssistantStore::apply_from_client(&mut self, u64, ohmyc_core::assistant::types::HostEvent) -> bool
+pub fn ohmyc_core::assistant::store::AssistantStore::clear_t3_threads(&mut self)
 pub fn ohmyc_core::assistant::store::AssistantStore::disconnect_client(&mut self, u64) -> bool
 pub fn ohmyc_core::assistant::store::AssistantStore::expire_reports(&mut self, i64) -> bool
 pub fn ohmyc_core::assistant::store::AssistantStore::expire_source(&mut self, ohmyc_core::assistant::mapping::AssistantAgentId, &str) -> bool
@@ -1098,7 +1103,7 @@ impl core::marker::Unpin for ohmyc_core::assistant::store::ViewedReceipt
 impl core::marker::UnsafeUnpin for ohmyc_core::assistant::store::ViewedReceipt
 impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::assistant::store::ViewedReceipt
 impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::assistant::store::ViewedReceipt
-pub const ohmyc_core::assistant::AGENT_SPECS: [ohmyc_core::assistant::mapping::AgentSpec; 9]
+pub const ohmyc_core::assistant::AGENT_SPECS: [ohmyc_core::assistant::mapping::AgentSpec; 10]
 pub const ohmyc_core::assistant::WIRE_VERSION: u64
 pub fn ohmyc_core::assistant::is_codex_thread_id(&str) -> bool
 pub fn ohmyc_core::assistant::parse_frame(&str) -> core::result::Result<ohmyc_core::assistant::types::HostEvent, ohmyc_core::assistant::types::FrameError>

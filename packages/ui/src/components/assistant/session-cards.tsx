@@ -130,7 +130,7 @@ export function SessionCards({ sessions, agents, working, preview, onExpand, onE
             >
               <span className="relative grid size-5 place-items-center" title={agent.displayName}>
                 <span className="sr-only">{agent.displayName}</span>
-                <ProviderGlyph id={glyph} size={18} />
+                {glyph === 't3code' ? <span aria-hidden className="text-[11px] font-[510]">T3</span> : <ProviderGlyph id={glyph} size={18} />}
                 {working && <span aria-hidden className="absolute -bottom-px -right-0.5 size-1.5 rounded-full bg-[var(--text-primary)] ring-2 ring-[var(--bg-panel)]" />}
               </span>
               <span className="min-w-0">

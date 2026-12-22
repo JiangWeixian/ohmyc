@@ -115,6 +115,26 @@ describe('AssistantPanel', () => {
     expect(calls.viewed).toEqual([])
   })
 
+  it('opens a T3 Code reply by thread without attributing a provider quota or assuming a visit', async () => {
+    const snapshot = assistantSnapshot()
+    const agent = snapshot.agents[0]!
+    const session = agent.sessions[0]!
+    snapshot.agents = [{
+      ...agent,
+      agent: 't3code',
+      displayName: 'T3 Code',
+      quotaProvider: null,
+      sessions: [{ ...session, agent: 't3code', sessionId: 'thread-1' }],
+    }]
+    const calls = install({ outcome: 'unconfirmed', reason: 'Visit pending' }, snapshot)
+    renderWithProviders(<AssistantPanel />)
+    fireEvent.click(await control(/Unread replies, 1/))
+    fireEvent.click(await control(/T3 Code.*Tighten/))
+    expect(await screen.findByText('Visit pending')).toBeInTheDocument()
+    expect(calls.opened).toEqual([{ agent: 't3code', sessionId: 'thread-1', expectedTurnId: 'turn-9' }])
+    expect(calls.viewed).toEqual([])
+  })
+
   it('opens the newest unread agent first and remembers an explicit selection', async () => {
     const snapshot = assistantSnapshot()
     snapshot.agents[1]!.sessions[1]!.lastActivityAtMs = Date.now()
@@ -726,7 +746,9 @@ describe('AssistantPanel', () => {
       snapshot.agents = [snapshot.agents[0]!]
       const calls = install({ outcome: 'confirmed' }, snapshot)
       renderWithProviders(<AssistantPanel />)
-      fireEvent.click(await control(view === 'queue' ? /OhMyC panel/ : /Unread replies, 1/))
+      // Mini is interactive before the first snapshot. With no preferred agent it opens the rail.
+      const unread = await control(/Unread replies, 1/)
+      fireEvent.click(view === 'queue' ? await control(/OhMyC panel/) : unread)
       const target = view === 'queue' ? await screen.findByRole('listbox') : await control(/Codex.*Tighten/)
       expect(target).toHaveFocus()
 

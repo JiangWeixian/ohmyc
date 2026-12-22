@@ -14,7 +14,7 @@ use super::ingest::{self, BindError, EventSink, IngestHandle, CLIENT_GRACE, SOCK
 use super::jump::{self, JumpGate};
 use super::panel::geometry::{default_anchor, frame_for, Frame};
 use super::{
-    agents::{antigravity, claude},
+    agents::{antigravity, claude, t3code},
     panel, AssistantLayout, AssistantSurface, ASSISTANT_CHANGED_EVENT, ASSISTANT_WINDOW_LABEL,
 };
 
@@ -192,6 +192,23 @@ fn start(app: &AppHandle) -> Option<Arc<Running>> {
             move |store, sessions, now| presence.update(store, sessions, now),
         );
     }
+    let mut previous = Vec::new();
+    watch(
+        &running,
+        Duration::from_secs(5),
+        t3code::read,
+        move |store, events, _| {
+            if previous == events {
+                return false;
+            }
+            store.clear_t3_threads();
+            for event in &events {
+                store.apply(event.clone());
+            }
+            previous = events;
+            true
+        },
+    );
     let mut presence = antigravity::Presence::default();
     watch(
         &running,

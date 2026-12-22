@@ -4,7 +4,7 @@ pub(super) mod ghostty;
 #[cfg(any(test, target_os = "macos"))]
 mod tmux;
 #[cfg(target_os = "macos")]
-use super::agents::{antigravity, claude, codex};
+use super::agents::{antigravity, claude, codex, t3code};
 #[cfg(target_os = "macos")]
 use ohmyc_core::assistant::{AssistantAgentId, SessionKey};
 #[cfg(any(test, target_os = "macos"))]
@@ -57,7 +57,7 @@ pub(super) fn activate_app(pid: i32) -> bool {
 }
 
 #[cfg(target_os = "macos")]
-fn frontmost_bundle_id() -> Option<String> {
+pub(super) fn frontmost_bundle_id() -> Option<String> {
     NSWorkspace::sharedWorkspace()
         .frontmostApplication()
         .and_then(|app| app.bundleIdentifier())
@@ -146,6 +146,7 @@ pub(super) fn open(
                 || client_is_alive(*client_pid) && claude_matches_pane(),
             )
         }
+        SessionLocator::Attached if key.agent == AssistantAgentId::T3Code => t3code::jump(&key.session_id, &System),
         SessionLocator::Attached if key.agent == AssistantAgentId::Antigravity => antigravity::jump(&key.session_id),
         SessionLocator::CodexThread { thread_id } => match codex_log_root() {
             Some(root) => codex::jump_to_codex_thread(thread_id, &root, &System, &System),
@@ -172,7 +173,8 @@ pub(super) fn open(
     };
     match &outcome {
         JumpOutcome::Confirmed => {}
-        JumpOutcome::Unconfirmed { .. } if key.agent == AssistantAgentId::Antigravity => {}
+        JumpOutcome::Unconfirmed { .. }
+            if matches!(key.agent, AssistantAgentId::Antigravity | AssistantAgentId::T3Code) => {}
         _ => restore_focus(),
     }
     outcome
