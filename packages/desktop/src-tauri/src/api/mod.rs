@@ -8,6 +8,7 @@ pub mod setup;
 pub mod skills;
 pub mod store;
 pub mod timeline;
+pub mod update;
 
 /// The frontend Source Switcher may pass `origins` as either a comma-separated
 /// string (e.g. `"codex,claude,opencode"`, matching the fetch URL shape) or

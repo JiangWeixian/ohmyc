@@ -32,6 +32,7 @@
   },
   "bundle": {
     "active": true,
+    "createUpdaterArtifacts": true,
     "targets": "all",
     "icon": [
       "icons/mac-computer-32x32.png",
@@ -43,6 +44,16 @@
     "macOS": {
       "minimumSystemVersion": "11.0",
       "signingIdentity": "-"
+    }
+  },
+  "plugins": {
+    "updater": {
+      "requireSignedVersion": true,
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDZDNEExNDA5NzAxQzMxM0EKUldRNk1SeHdDUlJLYk9WSkE2Sy9xVnhPdGhsVExsdEZmY0lNY3kvVThaUGUzVk1CN2lOTzZ3SnAK",
+      "endpoints": ["https://github.com/JiangWeixian/ohmyc/releases/download/updater-stable/latest.json"],
+      "windows": {
+        "installMode": "passive"
+      }
     }
   }
 }

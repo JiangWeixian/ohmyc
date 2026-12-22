@@ -8,7 +8,8 @@ one does not publish the other.
 
 | Branch | Purpose | Publication |
 | --- | --- | --- |
-| `develop` | Hotfixes and stable releases | Stable npm packages through Changesets; official desktop tags come from this branch |
+| `develop` | Hotfixes, stable npm releases, and desktop canary builds | Stable npm packages through Changesets and desktop canary updates |
+| `main` | Stable desktop releases | Desktop installers and updates from verified version tags |
 | `next` | Development and testing for the next version | Manually triggered npm snapshots; select this branch for desktop draft builds |
 
 Target hotfix pull requests at `develop` and next-version work at `next`.
@@ -21,8 +22,9 @@ is ready for a stable release, merge the intended changes from `next` into
 
 | Release | Use it for | Trigger | Result |
 | --- | --- | --- | --- |
-| Desktop draft | Testing desktop installers from a branch | Manually run **Build Desktop App** with `draft` (no tag) | Creates or updates that branch's fixed-slot draft GitHub Release |
-| Desktop official release | Publishing macOS and Windows installers from an immutable version | Create a Git tag, then manually run **Build Desktop App** with `official` + tag | Creates a non-draft GitHub Release with desktop installers |
+| Desktop draft | Testing desktop installers from a branch | Manually run **Build Desktop App** with `draft` (no tag) | Creates or updates that branch's fixed-slot draft GitHub Release without changing an update feed |
+| Desktop canary | Publishing prerelease installers and updates from `develop` | Push to `develop` | Creates an immutable canary GitHub Release and updates `updater-canary` after both platform builds pass |
+| Desktop stable | Publishing stable macOS and Windows installers and updates | Push a `vX.Y.Z` tag contained in `main`, or manually run **Build Desktop App** with `official` and that tag | Creates an immutable stable GitHub Release and updates `updater-stable` after both platform builds pass |
 | Snapshot release | Testing unpublished package changes from `next` | Manually run **Snapshot Release** | Publishes affected public packages to npm with the `snapshot` dist-tag |
 | Package release | Publishing stable npm packages | Push to `develop` | Opens or updates a Changesets version PR, then publishes after that PR is merged |
 
@@ -34,8 +36,8 @@ is ready for a stable release, merge the intended changes from `next` into
 2. For a hotfix or stable version, merge the release changes into `develop`.
    **Release** opens or updates a Changesets version PR. Review and merge that PR
    into `develop` to publish stable npm packages.
-3. For official desktop installers, create a version tag on a verified `develop`
-   commit, then run **Build Desktop App** with `official` and that tag.
+3. For stable desktop installers and updates, push a version tag on a verified
+   `main` commit. The tag starts **Build Desktop App**.
 
 Pushing to `next` runs CI but does not publish a snapshot. npm publishing and
 desktop builds remain independent; publishing one does not publish the other.
@@ -74,42 +76,125 @@ Draft builds check out the branch selected in **Use workflow from**. Re-running
 draft on the same branch overwrites that slot's assets. Different branches get
 different slots and do not overwrite each other.
 
-## Publish an Official Desktop Release
+Draft builds use the `development` GitHub environment. They do not receive
+production updater signing secrets or create updater packages and signatures.
+Their GitHub Releases contain only the macOS DMG and Windows NSIS and MSI
+installers. The publish job runs publisher code from `develop`, not from the
+selected draft branch.
 
-Official desktop builds check out a Git tag, so the tag must exist on the remote
-before the workflow starts. The build rejects tags whose commits are not
-included in the remote `develop` branch.
+## Publish a Stable Desktop Release
 
-1. Confirm that the release commit is merged into `develop` and all
+Stable desktop releases require an exact `vX.Y.Z` tag whose commit is contained
+in `main`. The workflow rejects prerelease tags and tags outside `main`.
+
+1. Confirm that the release commit is merged into `main` and all
    release-candidate checks pass.
-2. Choose a new semantic version. Use `vMAJOR.MINOR.PATCH`, for example
-   `v0.2.0`.
-3. Fetch `develop`, create an annotated tag on the verified release commit, and
-   push it. The example uses the latest remote `develop` commit:
+2. Choose a version greater than the current stable feed, for example `v0.2.0`.
+3. Create an annotated tag on the exact release commit and push it:
 
    ```bash
-   git fetch origin develop
-   git tag -a v0.2.0 origin/develop -m "OhMyC v0.2.0"
+   git fetch origin main
+   git tag -a v0.2.0 origin/main -m "OhMyC v0.2.0"
    git push origin v0.2.0
    ```
 
-4. Open **Actions → Build Desktop App → Run workflow** and select `develop` in
-   **Use workflow from**.
-5. Enter the same tag, such as `v0.2.0`, in `tag` (required for official).
-6. Select `official` for `release_kind`.
-7. Run the workflow and wait for both the macOS and Windows jobs to pass.
-8. Verify the GitHub Release is public rather than a draft.
-9. Download and test the macOS DMG and Windows EXE/MSI installers.
-10. Review the release title, notes, version, and attached assets before
-    announcing the release.
+4. Wait for **Build Desktop App** to finish. The tag push starts the workflow.
+5. Verify that both platform builds passed before publication started.
+6. Download and test the macOS DMG and Windows EXE and MSI installers.
+7. Review the release title, notes, version, attached assets, and stable update
+   feed before announcing the release.
 
-The workflow derives the desktop bundle version from the tag. A tag containing
-`-`, such as `v0.2.0-rc.1`, creates a prerelease. Windows prerelease tags must
-contain a numeric identifier no greater than 65535 so the workflow can produce
-a valid MSI version.
+To run the same stable release manually, open **Actions → Build Desktop App →
+Run workflow**. Enter the existing tag in `tag` and select `official` for
+`release_kind`. The same version and `main` containment rules apply.
 
-Do not move or recreate an official release tag after publication. Publish a
-new patch version for corrections.
+Do not move or recreate a stable release tag after publication. Publish a new
+patch version for corrections. Rerunning a workflow keeps matching immutable
+assets and fails if an existing asset has different contents.
+
+## Publish a Canary Desktop Release
+
+Every push to `develop` starts a canary build. The workflow selects the next
+patch after the greatest formal stable tag and appends the workflow run number.
+For example, `v0.2.0` makes the next canary core `0.2.1`, and run 42 publishes
+`0.2.1-canary.42`. If no formal stable tag exists, the workflow uses the base
+version in `tauri.conf.json` without incrementing its patch.
+
+The macOS app and Windows NSIS installer use the canary SemVer. Windows MSI
+uses a numeric four-part WiX version that appends the run number to the canary
+core. For example, `0.2.1-canary.42` produces MSI version `0.2.1.42`. The release
+asset filename retains `0.2.1-canary.42`.
+
+A rerun recomputes the canary identity from the formal tags present at that
+time. Adding a formal stable tag before a rerun can advance the canary core.
+The workflow publishes the versioned release and replaces the canary feed only
+after the macOS ARM64 and Windows x64 builds both pass. An older finishing run
+cannot replace a newer feed.
+
+## Desktop Update Channels
+
+The desktop app checks `updater-stable` or `updater-canary`, never both in one
+check. It downloads and verifies an available update in the background. Only
+**Restart and Install Update** installs it and restarts the app. Switching
+channels checks immediately but does not allow a downgrade.
+
+The update manifest uses the macOS `.app.tar.gz` package and the Windows NSIS
+`-setup.exe` package. DMG and MSI files remain available for manual installation
+and do not participate in automatic updates. Existing users must manually
+install the first updater-enabled package.
+
+Draft releases keep their existing per-branch fixed slots and never update
+either channel feed.
+
+## Configure Updater Signing
+
+One password-protected Tauri updater keypair signs both channels. Generate it
+once with this command:
+
+```bash
+pnpm --filter @ohmyc/desktop tauri signer generate -- -w ~/.tauri/ohmyc.key
+```
+
+Store the private key contents in the `TAURI_SIGNING_PRIVATE_KEY` secret on the
+`production` GitHub environment. Store its password in
+`TAURI_SIGNING_PRIVATE_KEY_PASSWORD` on the same environment. Back up both
+offline. Never commit or print the private key. Only the public key belongs in
+`packages/desktop/src-tauri/tauri.conf.json`.
+
+Only the **Build platform artifacts** step receives these secrets, and only for
+non-draft builds. The workflow uses `production` for canary and stable builds
+and `development` for drafts. Restrict the `production` environment to the
+branches and tags allowed to publish desktop updates.
+
+Tauri embeds the candidate version in each updater signature. Publication
+rejects legacy signatures without a version and signatures for another version.
+The desktop updater also requires this signed version before installation.
+
+These updater signatures do not replace Apple Developer ID, notarization, or
+Windows code-signing certificates. Losing the private key prevents new updates
+for clients that trust the current public key.
+
+## Bootstrap the Update Feeds
+
+Create two non-draft prereleases before the first canary or stable publication.
+Use the fixed tags `updater-stable` and `updater-canary`, and note in each release
+that automation manages its assets. The runtime endpoints are these exact URLs:
+
+```text
+https://github.com/JiangWeixian/ohmyc/releases/download/updater-stable/latest.json
+https://github.com/JiangWeixian/ohmyc/releases/download/updater-canary/latest.json
+```
+
+The first publication can bootstrap an empty fixed release. It uploads
+`latest.json` after all versioned assets are available. Later publications stage
+and verify `latest.next.json` before replacing the feed. If `latest.json` is
+missing, publication recovers a staged `latest.next.json`. Any other missing
+established feed stops publication.
+
+Before replacement, the publisher preserves the current feed as
+`latest.backup.json`. If renaming the staged feed fails, the publisher restores
+the backup and reports the error. Do not create per-platform feed releases or
+use GitHub's `releases/latest/download` alias.
 
 ## Prepare a Package Change
 
