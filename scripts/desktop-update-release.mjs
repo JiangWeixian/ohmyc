@@ -160,11 +160,6 @@ export function applyBundleVersion(config, identity, runnerOs) {
   return config
 }
 
-function windowsMsiSourceVersion(identity) {
-  const config = applyBundleVersion({ bundle: {} }, identity, 'Windows')
-  return config.bundle.windows?.wix?.version ?? config.version
-}
-
 async function walkFiles(directory) {
   const entries = await readdir(directory, { withFileTypes: true })
   const files = []
@@ -195,7 +190,7 @@ async function collectArtifacts(artifactsDir, identity) {
   const stageDir = path.join(artifactsDir, '.canonical')
   await mkdir(stageDir, { recursive: true })
   const windowsVersion = identity.mode === 'draft' ? '0.0.0-1' : identity.version
-  const msiVersion = windowsMsiSourceVersion(identity)
+  const msiVersion = windowsVersion
 
   async function select(label, suffix, expectedVersion, canonicalName) {
     const matches = allFiles.filter(file => path.basename(file).endsWith(suffix))

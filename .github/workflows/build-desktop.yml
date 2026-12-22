@@ -60,7 +60,7 @@ jobs:
       matrix:
         include:
           - platform: macos-15
-            bundles: dmg
+            bundles: app,dmg
           - platform: windows-latest
             bundles: nsis,msi
     environment: ${{ needs.prepare.outputs.mode == 'draft' && 'development' || 'production' }}
@@ -137,8 +137,6 @@ jobs:
           projectPath: packages/desktop
           tauriScript: pnpm tauri
           args: --bundles ${{ matrix.bundles }}
-          uploadWorkflowArtifacts: false
-          uploadUpdaterJson: false
 
       - name: Stage release artifacts
         shell: bash
@@ -162,7 +160,7 @@ jobs:
             fi
           else
             WINDOWS_VERSION="$RELEASE_VERSION"
-            MSI_VERSION="${RELEASE_VERSION/-canary./.}"
+            MSI_VERSION="$RELEASE_VERSION"
             if [[ "$RELEASE_MODE" == "draft" ]]; then
               WINDOWS_VERSION="0.0.0-1"
               MSI_VERSION="0.0.0-1"
