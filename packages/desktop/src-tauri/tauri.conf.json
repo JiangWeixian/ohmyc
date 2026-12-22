@@ -49,7 +49,7 @@
   "plugins": {
     "updater": {
       "requireSignedVersion": true,
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDM5OTBCMjE1ODQyQ0Q3MkMKUldRczF5eUVGYktRT2J5bklvWnJtbmZXTnY4dTF1RnNVdGVzUWFkU3VBM0pVRDFDd1R2eWtrdEwK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDZDNEExNDA5NzAxQzMxM0EKUldRNk1SeHdDUlJLYk9WSkE2Sy9xVnhPdGhsVExsdEZmY0lNY3kvVThaUGUzVk1CN2lOTzZ3SnAK",
       "endpoints": ["https://github.com/JiangWeixian/ohmyc/releases/download/updater-stable/latest.json"],
       "windows": {
         "installMode": "passive"
