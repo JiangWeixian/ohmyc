@@ -116,6 +116,7 @@ test('draft builds use a separate trust domain and production builds stage every
   assert.ok(workflow.includes('uses: actions/upload-artifact@v4'))
   assert.ok(workflow.includes('if-no-files-found: error'))
   assert.ok(publishJob?.includes(`ref: ${workflowExpression("needs.prepare.outputs.mode == 'draft' && 'develop' || needs.prepare.outputs.ref")}`))
+  assert.ok(publishJob?.includes('package-manager-cache: false'))
   assert.ok(publishJob?.includes('merge-multiple: true'))
 })
 
