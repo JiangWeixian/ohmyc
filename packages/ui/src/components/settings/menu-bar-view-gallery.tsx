@@ -68,7 +68,6 @@ export function MenuBarViewGallery({ settings }: { settings: ResolvedSettings })
   const envOverride = settings.menubarView.source === 'env'
   const scrollSyncTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const programmaticScroll = useRef(false)
-  const programmaticTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   useEffect(() => {
     const carousel = carouselRef.current
@@ -78,7 +77,6 @@ export function MenuBarViewGallery({ settings }: { settings: ResolvedSettings })
     }
     return () => {
       globalThis.clearTimeout(scrollSyncTimer.current)
-      globalThis.clearTimeout(programmaticTimer.current)
     }
   }, [])
 
@@ -86,16 +84,14 @@ export function MenuBarViewGallery({ settings }: { settings: ResolvedSettings })
     const next = Math.max(0, Math.min(PRESETS.length - 1, index))
     const carousel = carouselRef.current
     const slide = carousel?.querySelectorAll<HTMLElement>('[data-gallery-slide]')[next]
+    globalThis.clearTimeout(scrollSyncTimer.current)
     programmaticScroll.current = true
-    globalThis.clearTimeout(programmaticTimer.current)
-    programmaticTimer.current = globalThis.setTimeout(() => {
-      programmaticScroll.current = false
-    }, 400)
     slide?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', inline: 'center', block: 'nearest' })
     setActive(next)
   }
 
   function syncFromScroll() {
+    programmaticScroll.current = false
     const carousel = carouselRef.current
     if (!carousel) {
       return
@@ -117,15 +113,17 @@ export function MenuBarViewGallery({ settings }: { settings: ResolvedSettings })
   }
 
   function scheduleScrollSync() {
-    if (programmaticScroll.current) {
-      return
-    }
     globalThis.clearTimeout(scrollSyncTimer.current)
     scrollSyncTimer.current = globalThis.setTimeout(syncFromScroll, 80)
   }
 
   function finishScroll() {
-    programmaticScroll.current = false
+    // A superseded animation can emit scrollend during a newer navigation.
+    // Let the scroll debounce reconcile the position once motion settles.
+    if (programmaticScroll.current) {
+      return
+    }
+    globalThis.clearTimeout(scrollSyncTimer.current)
     syncFromScroll()
   }
 
