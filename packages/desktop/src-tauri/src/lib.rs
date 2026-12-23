@@ -1,4 +1,5 @@
 pub mod api;
+pub mod assistant;
 pub mod events;
 pub mod popover;
 pub mod quota_poller;

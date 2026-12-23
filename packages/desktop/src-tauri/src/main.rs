@@ -69,6 +69,11 @@ fn main() {
             ohmyc_desktop_lib::api::update::update_check,
             ohmyc_desktop_lib::api::update::update_set_channel,
             ohmyc_desktop_lib::api::update::update_install_and_restart,
+            ohmyc_desktop_lib::api::assistant::assistant_snapshot,
+            ohmyc_desktop_lib::api::assistant::assistant_set_layout,
+            ohmyc_desktop_lib::api::assistant::assistant_start_drag,
+            ohmyc_desktop_lib::api::assistant::assistant_open_session,
+            ohmyc_desktop_lib::api::assistant::assistant_mark_viewed,
         ])
         .setup(|app| {
             let update_manager = ohmyc_desktop_lib::updater::UpdateManager::from_app(app.handle())
@@ -230,6 +235,13 @@ fn main() {
             // (OHMYC_QUOTA_POLL_SECS overrides).
             app.manage(ohmyc_desktop_lib::quota_poller::QuotaCache::default());
             ohmyc_desktop_lib::quota_poller::spawn_poller(&app.handle().clone());
+
+            // Assistant panel: nothing is built or bound unless it is enabled.
+            app.manage(ohmyc_desktop_lib::assistant::AssistantRuntime::default());
+            ohmyc_desktop_lib::assistant::apply_enabled(
+                app.handle(),
+                ohmyc_core::settings::resolve().assistant_enabled.value,
+            );
 
             Ok(())
         })

@@ -29,10 +29,14 @@ tempfile = { workspace = true }
 tokio = { version = "1", features = ["time"] }
 
 [target."cfg(target_os = \"macos\")".dependencies]
+objc2-application-services = { version = "0.3", default-features = false, features = ["HIServices", "AXUIElement", "AXError", "libc"] }
+objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFArray", "CFString", "CFURL", "CFNumber"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+tokio = { version = "1", features = ["process", "time"] }
 window-vibrancy = "0.5"
 objc2 = "0.6"
 objc2-foundation = { version = "0.3", features = ["NSProcessInfo", "NSString"] }
-objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "block2", "objc2-core-foundation", "NSImage", "NSFont", "NSFontDescriptor", "NSColor", "NSAttributedString", "NSStringDrawing", "NSStatusItem", "NSButton", "NSView", "NSControl", "NSResponder", "NSCell", "NSAccessibilityProtocols"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "block2", "objc2-core-foundation", "NSImage", "NSFont", "NSFontDescriptor", "NSColor", "NSAttributedString", "NSStringDrawing", "NSStatusItem", "NSButton", "NSView", "NSControl", "NSResponder", "NSCell", "NSAccessibilityProtocols", "NSEvent", "NSWindow", "NSPanel", "NSScreen", "NSRunningApplication", "NSWorkspace", "libc"] }
 block2 = "0.6"
 
 [dev-dependencies]

@@ -12,6 +12,7 @@ export type Unlisten = () => void
 export async function subscribe<TPayload>(
   event: string,
   handler: (payload: TPayload) => void,
+  target?: string,
 ): Promise<Unlisten> {
-  return listen<TPayload>(event, (e) => handler(e.payload))
+  return listen<TPayload>(event, (e) => handler(e.payload), { target })
 }

@@ -40,7 +40,7 @@ mod tests {
 
     #[test]
     fn default_db_path_honors_ohmyc_home_env() {
-        let _lock = ENV_LOCK.lock().unwrap();
+        let _lock = crate::OHMYC_HOME_LOCK.lock().unwrap();
         let prev = std::env::var(ENV_HOME).ok();
         std::env::set_var(ENV_HOME, "/tmp/fake-ohmyc");
         let path = default_db_path().unwrap();
@@ -53,7 +53,7 @@ mod tests {
 
     #[test]
     fn default_db_path_falls_back_to_config_dir() {
-        let _lock = ENV_LOCK.lock().unwrap();
+        let _lock = crate::OHMYC_HOME_LOCK.lock().unwrap();
         let prev = std::env::var(ENV_HOME).ok();
         std::env::remove_var(ENV_HOME);
         let path = default_db_path().unwrap();
@@ -63,9 +63,6 @@ mod tests {
             None => std::env::remove_var(ENV_HOME),
         }
     }
-
-    use std::sync::Mutex;
-    static ENV_LOCK: Mutex<()> = Mutex::new(());
 
     #[test]
     fn open_db_creates_a_readable_connection() {

@@ -1,0 +1,219 @@
+/* The temporary feedback floats over the desktop independently of the app theme. */
+.assistant-keys {
+  --keys-surface: #f6f3ec;
+  --keys-ink: #282624;
+  --keys-rim: #3b30262e;
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-block: 6px;
+  pointer-events: none;
+  user-select: none;
+}
+
+.assistant-keys-view {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+}
+
+.assistant-keys-view[data-mode='keycaps'] {
+  flex-direction: row;
+  gap: 4px;
+}
+
+.assistant-keys-view kbd {
+  display: grid;
+  place-items: center;
+  min-width: 27px;
+  height: 27px;
+  padding: 0 5px;
+  font: 510 14px/1 -apple-system, sans-serif;
+  color: var(--keys-ink);
+  border: 1px solid #ded8ce;
+  border-radius: 6px;
+  background: linear-gradient(#e7e1d8, #cec6ba);
+  box-shadow: 0 2px #a09687, 0 3px #796f62, 0 3px 6px #0003;
+}
+
+.assistant-keys-view kbd:last-child,
+.assistant-keys-view kbd[data-down='true'] {
+  background: linear-gradient(#fffaf1, #e3dbce);
+  border-color: #f9f2e6;
+  box-shadow: 0 2px #b7ad9e, 0 3px #897f73, 0 4px 7px #0004;
+}
+
+.assistant-keys-caption {
+  display: flex;
+  align-items: center;
+  min-width: 36px;
+  max-width: 172px;
+  height: 32px;
+  padding-inline: 12px;
+  border-radius: 10px;
+  background: var(--keys-surface);
+  color: var(--keys-ink);
+  font-size: 14px;
+  font-weight: 510;
+  box-shadow: inset 0 0 0 1px var(--keys-rim), 0 2px 5px #0002;
+}
+
+.assistant-keys-caption span {
+  display: flex;
+  justify-content: flex-end;
+  white-space: pre;
+  overflow: hidden;
+}
+
+[data-mode='caption'] .assistant-keys-caption::after {
+  content: '';
+  flex: none;
+  width: 1.5px;
+  height: 14px;
+  margin-left: 3px;
+  background: currentColor;
+  opacity: 0.75;
+}
+
+[data-mode='hhkb'] .assistant-keys-caption {
+  height: 20px;
+  font-size: 12px;
+  border-radius: 6px;
+  padding-inline: 8px;
+}
+
+.assistant-hhkb {
+  position: relative;
+  width: 200px;
+  padding: 6px 4px 5px;
+  border: 1px solid #e7e0d3;
+  border-radius: 6px;
+  background: linear-gradient(154deg, #e9e2d7, #cbc1b1);
+  box-shadow: inset 0 1px #fff9, 0 1.5px #b1a594, 0 3px #81786a, 0 4px 5px #0006;
+}
+
+.assistant-hhkb::after {
+  content: 'HHKB';
+  position: absolute;
+  bottom: 7px;
+  right: 7px;
+  font: italic 800 4.2px/1 -apple-system, sans-serif;
+  color: #756f67;
+}
+
+.assistant-hhkb-row {
+  display: grid;
+  grid-template-columns: repeat(60, 1fr);
+  height: 12px;
+}
+
+/* The skirt stays on the plate. Only the smaller top moves into it. */
+.assistant-hhkb [data-code] {
+  --cap-face: #f6f2e9;
+  --cap-front: #c1b7a6;
+  --cap-edge: #958b7b;
+  position: relative;
+  min-width: 0;
+  margin: 0 0.55px 1px;
+  border-radius: 2px;
+  background: linear-gradient(115deg, var(--cap-face), var(--cap-front) 27% 75%, var(--cap-edge));
+  box-shadow: inset 0 -0.6px var(--cap-edge), 0 0 0 0.55px #60574c, 0.4px 1px 1px #372c2299;
+}
+
+.assistant-hhkb [data-grey='true'] {
+  --cap-face: #c4c1ba;
+  --cap-front: #908c85;
+  --cap-edge: #69665f;
+}
+
+.assistant-hhkb [data-code]::before {
+  content: '';
+  position: absolute;
+  inset: 0 1px 2.6px;
+  border-radius: 1.8px;
+  background: linear-gradient(155deg, #0001, transparent 50%, #fff4), var(--cap-face);
+  box-shadow: inset 0.5px 0.7px #fffa, inset -0.5px -0.5px #fff6, 0 0.5px #57483e42;
+}
+
+.assistant-hhkb [data-down='true'] {
+  --cap-face: #333438;
+  --cap-front: #242528;
+  --cap-edge: #18191a;
+}
+
+.assistant-hhkb [data-down='true']::before {
+  box-shadow: inset 0 1px 1px #0008, inset 0 -0.5px #fff3;
+}
+
+@media (prefers-color-scheme: dark) {
+  .assistant-keys {
+    --keys-surface: #1d1e21;
+    --keys-ink: #f5f5f6;
+    --keys-rim: #ffffff26;
+  }
+
+  .assistant-keys-view kbd {
+    border-color: #46474b;
+    background: linear-gradient(#343538, #232427);
+    box-shadow: 0 2px #131417, 0 3px #060709, 0 3px 6px #0004;
+  }
+
+  .assistant-keys-view kbd:last-child,
+  .assistant-keys-view kbd[data-down='true'] {
+    border-color: #6a6b71;
+    background: linear-gradient(#525358, #3b3c41);
+    box-shadow: 0 2px #242529, 0 3px #0d0e11, 0 4px 7px #0005;
+  }
+
+  .assistant-hhkb {
+    border-color: #525358;
+    background: linear-gradient(154deg, #393a3e, #252629);
+    box-shadow: inset 0 1px #ffffff18, 0 1.5px #1c1d1f, 0 3px #0c0d0e, 0 4px 5px #0006;
+  }
+
+  .assistant-hhkb::after {
+    color: #a8a9ac;
+  }
+
+  .assistant-hhkb [data-code] {
+    --cap-face: #57585c;
+    --cap-front: #313235;
+    --cap-edge: #202124;
+    box-shadow: inset 0 -0.6px var(--cap-edge), 0 0 0 0.55px #0c0d0f, 0.4px 1px 1px #0009;
+  }
+
+  .assistant-hhkb [data-grey='true'] {
+    --cap-face: #393a3e;
+    --cap-front: #242528;
+    --cap-edge: #17181a;
+  }
+
+  .assistant-hhkb [data-code]::before {
+    background: linear-gradient(155deg, #0002, transparent 50%, #ffffff0d), var(--cap-face);
+    box-shadow: inset 0.5px 0.7px #ffffff35, inset -0.5px -0.5px #ffffff10, 0 0.5px #0004;
+  }
+
+  .assistant-hhkb [data-down='true'] {
+    --cap-face: #f6f2e9;
+    --cap-front: #d1c9bb;
+    --cap-edge: #958b7b;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .assistant-keys kbd,
+  .assistant-hhkb [data-code]::before {
+    transition: transform 80ms var(--motion-ease-out);
+  }
+
+  .assistant-keys kbd[data-down='true'] {
+    transform: translateY(1.2px);
+  }
+
+  .assistant-hhkb [data-down='true']::before {
+    transform: translateY(1.95px);
+  }
+}

@@ -16,6 +16,8 @@ Developers using Claude Code and related coding agents (opencode, shared `~/.age
 
 OhMyC is a **personal Coding Monitor**: a profile-like surface for AI coding activity first, a configuration library second. It exists so a developer can open one app and immediately feel the shape and momentum of their own AI-assisted work — sessions, turns, tokens, project density — rather than hunting through `.claude` files or guessing at activity.
 
+The optional **Desktop Assistant Panel** extends the monitor from past activity to the present moment: a small floating rail on macOS that shows which running agent sessions need attention (waiting on approval, replied, failed) and returns the user to the exact session in one click. It is opt-in, stays out of the way, and never takes focus from the terminal.
+
 Success looks like: the first mental image of OhMyC is "my AI coding activity cockpit," not "the thing that edits my `.claude` config." Activity/Monitor is the front door; resource management stays available but is no longer the product's primary mental model.
 
 ## Brand Personality

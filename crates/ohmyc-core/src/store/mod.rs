@@ -67,7 +67,6 @@ pub fn component_exists(store_dir: &std::path::Path, kind: provenance::Component
 mod tests {
     use super::*;
     use crate::store::ComponentKind;
-    use std::sync::Mutex;
 
     fn write(p: &std::path::Path, body: &str) {
         if let Some(parent) = p.parent() {
@@ -107,11 +106,9 @@ mod tests {
         assert!(!component_exists(store.path(), ComponentKind::Agents, "../escape"));
     }
 
-    static ENV_LOCK: Mutex<()> = Mutex::new(());
-
     #[test]
     fn base_dir_honors_ohmyc_home_env() {
-        let _lock = ENV_LOCK.lock().unwrap();
+        let _lock = crate::OHMYC_HOME_LOCK.lock().unwrap();
         let prev = std::env::var(ENV_HOME).ok();
         std::env::set_var(ENV_HOME, "/tmp/fake-ohmyc");
         assert_eq!(base_dir().unwrap(), PathBuf::from("/tmp/fake-ohmyc"));
@@ -123,7 +120,7 @@ mod tests {
 
     #[test]
     fn store_paths_compose_under_base() {
-        let _lock = ENV_LOCK.lock().unwrap();
+        let _lock = crate::OHMYC_HOME_LOCK.lock().unwrap();
         let prev = std::env::var(ENV_HOME).ok();
         std::env::set_var(ENV_HOME, "/tmp/fake-ohmyc");
         assert_eq!(

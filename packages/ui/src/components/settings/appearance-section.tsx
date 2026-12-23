@@ -1,6 +1,8 @@
-// Appearance settings: the five theme cards (band preview + name).
+// Appearance settings: the five theme cards (band preview + name) and the
+// assistant panel switch.
 import { Check } from 'lucide-react'
 
+import { AssistantPanelSwitch } from './assistant-panel-switch'
 import { useAppSettings } from '@/hooks/use-app-settings'
 import { cn } from '@/lib/utils'
 import { type ThemeId, themes } from '@/theme/registry'
@@ -62,6 +64,7 @@ export function AppearanceSection() {
           Theme is overridden by <code className="font-mono-theme">{settings?.themeId.envVar ?? 'OHMYC_THEME'}</code> — palette and card switches are disabled.
         </p>
       )}
+      <AssistantPanelSwitch />
     </section>
   )
 }

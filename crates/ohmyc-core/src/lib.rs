@@ -2,6 +2,7 @@
 //! `$OHMYC_HOME` I/O, parsing, and watchers. No Tauri imports —
 //! testable standalone.
 
+pub mod assistant;
 pub mod claude_home;
 pub mod components;
 pub mod configs;
@@ -16,3 +17,6 @@ pub mod timeline;
 pub mod watcher;
 
 pub use error::ApiError;
+
+#[cfg(test)]
+static OHMYC_HOME_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());

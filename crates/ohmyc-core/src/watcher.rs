@@ -165,7 +165,6 @@ mod tests {
     use std::sync::Mutex;
     use std::time::Instant;
 
-    static ENV_LOCK: Mutex<()> = Mutex::new(());
     // Real filesystem watcher tests race on macOS when several debouncers
     // start at once; the production watcher still supports recursive paths.
     static WATCHER_LOCK: Mutex<()> = Mutex::new(());
@@ -316,7 +315,7 @@ mod tests {
 
     #[test]
     fn default_watch_paths_includes_ohmyc_home_base() {
-        let _lock = ENV_LOCK.lock().unwrap();
+        let _lock = crate::OHMYC_HOME_LOCK.lock().unwrap();
         let prev_db = std::env::var("OHMYC_TIMELINE_DB").ok();
         let prev_home = std::env::var("OHMYC_HOME").ok();
         std::env::set_var("OHMYC_TIMELINE_DB", "/tmp/test-db/timeline.db");

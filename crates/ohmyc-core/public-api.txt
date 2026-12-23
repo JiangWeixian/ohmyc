@@ -1,4 +1,1112 @@
 pub mod ohmyc_core
+pub mod ohmyc_core::assistant
+pub mod ohmyc_core::assistant::mapping
+pub enum ohmyc_core::assistant::mapping::AssistantAgentId
+pub ohmyc_core::assistant::mapping::AssistantAgentId::Antigravity
+pub ohmyc_core::assistant::mapping::AssistantAgentId::Claude
+pub ohmyc_core::assistant::mapping::AssistantAgentId::Codex
+pub ohmyc_core::assistant::mapping::AssistantAgentId::Cursor
+pub ohmyc_core::assistant::mapping::AssistantAgentId::Gemini
+pub ohmyc_core::assistant::mapping::AssistantAgentId::Glm
+pub ohmyc_core::assistant::mapping::AssistantAgentId::Grok
+pub ohmyc_core::assistant::mapping::AssistantAgentId::Kimi
+pub ohmyc_core::assistant::mapping::AssistantAgentId::Opencode
+pub ohmyc_core::assistant::mapping::AssistantAgentId::T3Code
+impl ohmyc_core::assistant::mapping::AssistantAgentId
+pub fn ohmyc_core::assistant::mapping::AssistantAgentId::from_timeline_name(core::option::Option<&str>) -> core::option::Option<Self>
+pub fn ohmyc_core::assistant::mapping::AssistantAgentId::spec(self) -> &'static ohmyc_core::assistant::mapping::AgentSpec
+impl core::clone::Clone for ohmyc_core::assistant::mapping::AssistantAgentId
+pub fn ohmyc_core::assistant::mapping::AssistantAgentId::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::assistant::mapping::AssistantAgentId
+impl core::cmp::Ord for ohmyc_core::assistant::mapping::AssistantAgentId
+pub fn ohmyc_core::assistant::mapping::AssistantAgentId::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for ohmyc_core::assistant::mapping::AssistantAgentId
+pub fn ohmyc_core::assistant::mapping::AssistantAgentId::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for ohmyc_core::assistant::mapping::AssistantAgentId
+pub fn ohmyc_core::assistant::mapping::AssistantAgentId::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::fmt::Debug for ohmyc_core::assistant::mapping::AssistantAgentId
+pub fn ohmyc_core::assistant::mapping::AssistantAgentId::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for ohmyc_core::assistant::mapping::AssistantAgentId
+pub fn ohmyc_core::assistant::mapping::AssistantAgentId::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for ohmyc_core::assistant::mapping::AssistantAgentId
+impl core::marker::StructuralPartialEq for ohmyc_core::assistant::mapping::AssistantAgentId
+impl serde_core::ser::Serialize for ohmyc_core::assistant::mapping::AssistantAgentId
+pub fn ohmyc_core::assistant::mapping::AssistantAgentId::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::assistant::mapping::AssistantAgentId
+pub fn ohmyc_core::assistant::mapping::AssistantAgentId::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::assistant::mapping::AssistantAgentId
+impl core::marker::Freeze for ohmyc_core::assistant::mapping::AssistantAgentId
+impl core::marker::Move for ohmyc_core::assistant::mapping::AssistantAgentId
+impl core::marker::Send for ohmyc_core::assistant::mapping::AssistantAgentId
+impl core::marker::Sync for ohmyc_core::assistant::mapping::AssistantAgentId
+impl core::marker::Unpin for ohmyc_core::assistant::mapping::AssistantAgentId
+impl core::marker::UnsafeUnpin for ohmyc_core::assistant::mapping::AssistantAgentId
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::assistant::mapping::AssistantAgentId
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::assistant::mapping::AssistantAgentId
+pub struct ohmyc_core::assistant::mapping::AgentSpec
+pub ohmyc_core::assistant::mapping::AgentSpec::display_name: &'static str
+pub ohmyc_core::assistant::mapping::AgentSpec::id: ohmyc_core::assistant::mapping::AssistantAgentId
+pub ohmyc_core::assistant::mapping::AgentSpec::live: bool
+pub ohmyc_core::assistant::mapping::AgentSpec::quota: core::option::Option<ohmyc_core::quota::types::QuotaProvider>
+pub ohmyc_core::assistant::mapping::AgentSpec::timeline_agent_name: core::option::Option<&'static str>
+impl core::clone::Clone for ohmyc_core::assistant::mapping::AgentSpec
+pub fn ohmyc_core::assistant::mapping::AgentSpec::clone(&self) -> Self
+impl core::fmt::Debug for ohmyc_core::assistant::mapping::AgentSpec
+pub fn ohmyc_core::assistant::mapping::AgentSpec::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for ohmyc_core::assistant::mapping::AgentSpec
+impl core::marker::Forget for ohmyc_core::assistant::mapping::AgentSpec
+impl core::marker::Freeze for ohmyc_core::assistant::mapping::AgentSpec
+impl core::marker::Move for ohmyc_core::assistant::mapping::AgentSpec
+impl core::marker::Send for ohmyc_core::assistant::mapping::AgentSpec
+impl core::marker::Sync for ohmyc_core::assistant::mapping::AgentSpec
+impl core::marker::Unpin for ohmyc_core::assistant::mapping::AgentSpec
+impl core::marker::UnsafeUnpin for ohmyc_core::assistant::mapping::AgentSpec
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::assistant::mapping::AgentSpec
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::assistant::mapping::AgentSpec
+pub const ohmyc_core::assistant::mapping::AGENT_SPECS: [ohmyc_core::assistant::mapping::AgentSpec; 10]
+pub mod ohmyc_core::assistant::persist
+pub struct ohmyc_core::assistant::persist::PanelAnchor
+pub ohmyc_core::assistant::persist::PanelAnchor::x: f64
+pub ohmyc_core::assistant::persist::PanelAnchor::y: f64
+impl core::clone::Clone for ohmyc_core::assistant::persist::PanelAnchor
+pub fn ohmyc_core::assistant::persist::PanelAnchor::clone(&self) -> Self
+impl core::cmp::PartialEq for ohmyc_core::assistant::persist::PanelAnchor
+pub fn ohmyc_core::assistant::persist::PanelAnchor::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::assistant::persist::PanelAnchor
+pub fn ohmyc_core::assistant::persist::PanelAnchor::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for ohmyc_core::assistant::persist::PanelAnchor
+impl core::marker::StructuralPartialEq for ohmyc_core::assistant::persist::PanelAnchor
+impl serde_core::ser::Serialize for ohmyc_core::assistant::persist::PanelAnchor
+pub fn ohmyc_core::assistant::persist::PanelAnchor::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::assistant::persist::PanelAnchor
+pub fn ohmyc_core::assistant::persist::PanelAnchor::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::assistant::persist::PanelAnchor
+impl core::marker::Freeze for ohmyc_core::assistant::persist::PanelAnchor
+impl core::marker::Move for ohmyc_core::assistant::persist::PanelAnchor
+impl core::marker::Send for ohmyc_core::assistant::persist::PanelAnchor
+impl core::marker::Sync for ohmyc_core::assistant::persist::PanelAnchor
+impl core::marker::Unpin for ohmyc_core::assistant::persist::PanelAnchor
+impl core::marker::UnsafeUnpin for ohmyc_core::assistant::persist::PanelAnchor
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::assistant::persist::PanelAnchor
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::assistant::persist::PanelAnchor
+pub struct ohmyc_core::assistant::persist::PersistedState
+pub ohmyc_core::assistant::persist::PersistedState::anchor: core::option::Option<ohmyc_core::assistant::persist::PanelAnchor>
+pub ohmyc_core::assistant::persist::PersistedState::viewed: alloc::vec::Vec<ohmyc_core::assistant::store::ViewedReceipt>
+impl core::clone::Clone for ohmyc_core::assistant::persist::PersistedState
+pub fn ohmyc_core::assistant::persist::PersistedState::clone(&self) -> Self
+impl core::cmp::PartialEq for ohmyc_core::assistant::persist::PersistedState
+pub fn ohmyc_core::assistant::persist::PersistedState::eq(&self, &Self) -> bool
+impl core::default::Default for ohmyc_core::assistant::persist::PersistedState
+pub fn ohmyc_core::assistant::persist::PersistedState::default() -> Self
+impl core::fmt::Debug for ohmyc_core::assistant::persist::PersistedState
+pub fn ohmyc_core::assistant::persist::PersistedState::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::assistant::persist::PersistedState
+impl serde_core::ser::Serialize for ohmyc_core::assistant::persist::PersistedState
+pub fn ohmyc_core::assistant::persist::PersistedState::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::assistant::persist::PersistedState
+pub fn ohmyc_core::assistant::persist::PersistedState::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::assistant::persist::PersistedState
+impl core::marker::Freeze for ohmyc_core::assistant::persist::PersistedState
+impl core::marker::Move for ohmyc_core::assistant::persist::PersistedState
+impl core::marker::Send for ohmyc_core::assistant::persist::PersistedState
+impl core::marker::Sync for ohmyc_core::assistant::persist::PersistedState
+impl core::marker::Unpin for ohmyc_core::assistant::persist::PersistedState
+impl core::marker::UnsafeUnpin for ohmyc_core::assistant::persist::PersistedState
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::assistant::persist::PersistedState
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::assistant::persist::PersistedState
+pub fn ohmyc_core::assistant::persist::load_at(&std::path::Path) -> ohmyc_core::assistant::persist::PersistedState
+pub fn ohmyc_core::assistant::persist::save_at(&std::path::Path, &ohmyc_core::assistant::persist::PersistedState) -> core::result::Result<(), ohmyc_core::error::ApiError>
+pub fn ohmyc_core::assistant::persist::state_path() -> core::result::Result<std::path::PathBuf, ohmyc_core::error::ApiError>
+pub mod ohmyc_core::assistant::store
+pub struct ohmyc_core::assistant::store::AssistantStore
+impl ohmyc_core::assistant::store::AssistantStore
+pub fn ohmyc_core::assistant::store::AssistantStore::apply(&mut self, ohmyc_core::assistant::types::HostEvent) -> bool
+pub fn ohmyc_core::assistant::store::AssistantStore::apply_from_client(&mut self, u64, ohmyc_core::assistant::types::HostEvent) -> bool
+pub fn ohmyc_core::assistant::store::AssistantStore::clear_t3_threads(&mut self)
+pub fn ohmyc_core::assistant::store::AssistantStore::disconnect_client(&mut self, u64) -> bool
+pub fn ohmyc_core::assistant::store::AssistantStore::expire_reports(&mut self, i64) -> bool
+pub fn ohmyc_core::assistant::store::AssistantStore::expire_source(&mut self, ohmyc_core::assistant::mapping::AssistantAgentId, &str) -> bool
+pub fn ohmyc_core::assistant::store::AssistantStore::locator(&self, &ohmyc_core::assistant::types::SessionKey) -> core::option::Option<ohmyc_core::assistant::types::SessionLocator>
+pub fn ohmyc_core::assistant::store::AssistantStore::mark_viewed(&mut self, &ohmyc_core::assistant::types::SessionKey, &str, i64) -> bool
+pub fn ohmyc_core::assistant::store::AssistantStore::new() -> Self
+pub fn ohmyc_core::assistant::store::AssistantStore::restore_viewed(&mut self, alloc::vec::Vec<ohmyc_core::assistant::store::ViewedReceipt>)
+pub fn ohmyc_core::assistant::store::AssistantStore::seed(&mut self, alloc::vec::Vec<ohmyc_core::assistant::store::SeedRow>)
+pub fn ohmyc_core::assistant::store::AssistantStore::set_client_busy(&mut self, u64, bool) -> bool
+pub fn ohmyc_core::assistant::store::AssistantStore::set_client_fallback_title(&mut self, u64, alloc::string::String) -> bool
+pub fn ohmyc_core::assistant::store::AssistantStore::snapshot(&self) -> ohmyc_core::assistant::types::AssistantSnapshot
+pub fn ohmyc_core::assistant::store::AssistantStore::sync_antigravity(&mut self, bool, i64) -> bool
+pub fn ohmyc_core::assistant::store::AssistantStore::viewed_receipts(&self) -> alloc::vec::Vec<ohmyc_core::assistant::store::ViewedReceipt>
+impl core::default::Default for ohmyc_core::assistant::store::AssistantStore
+pub fn ohmyc_core::assistant::store::AssistantStore::default() -> Self
+impl core::fmt::Debug for ohmyc_core::assistant::store::AssistantStore
+pub fn ohmyc_core::assistant::store::AssistantStore::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for ohmyc_core::assistant::store::AssistantStore
+impl core::marker::Freeze for ohmyc_core::assistant::store::AssistantStore
+impl core::marker::Move for ohmyc_core::assistant::store::AssistantStore
+impl core::marker::Send for ohmyc_core::assistant::store::AssistantStore
+impl core::marker::Sync for ohmyc_core::assistant::store::AssistantStore
+impl core::marker::Unpin for ohmyc_core::assistant::store::AssistantStore
+impl core::marker::UnsafeUnpin for ohmyc_core::assistant::store::AssistantStore
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::assistant::store::AssistantStore
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::assistant::store::AssistantStore
+pub struct ohmyc_core::assistant::store::SeedRow
+pub ohmyc_core::assistant::store::SeedRow::ended_at_ms: i64
+pub ohmyc_core::assistant::store::SeedRow::key: ohmyc_core::assistant::types::SessionKey
+pub ohmyc_core::assistant::store::SeedRow::project: alloc::string::String
+pub ohmyc_core::assistant::store::SeedRow::title: alloc::string::String
+impl core::clone::Clone for ohmyc_core::assistant::store::SeedRow
+pub fn ohmyc_core::assistant::store::SeedRow::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::assistant::store::SeedRow
+impl core::cmp::PartialEq for ohmyc_core::assistant::store::SeedRow
+pub fn ohmyc_core::assistant::store::SeedRow::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::assistant::store::SeedRow
+pub fn ohmyc_core::assistant::store::SeedRow::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::assistant::store::SeedRow
+impl core::marker::Forget for ohmyc_core::assistant::store::SeedRow
+impl core::marker::Freeze for ohmyc_core::assistant::store::SeedRow
+impl core::marker::Move for ohmyc_core::assistant::store::SeedRow
+impl core::marker::Send for ohmyc_core::assistant::store::SeedRow
+impl core::marker::Sync for ohmyc_core::assistant::store::SeedRow
+impl core::marker::Unpin for ohmyc_core::assistant::store::SeedRow
+impl core::marker::UnsafeUnpin for ohmyc_core::assistant::store::SeedRow
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::assistant::store::SeedRow
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::assistant::store::SeedRow
+pub struct ohmyc_core::assistant::store::ViewedReceipt
+pub ohmyc_core::assistant::store::ViewedReceipt::key: ohmyc_core::assistant::types::SessionKey
+pub ohmyc_core::assistant::store::ViewedReceipt::order: ohmyc_core::assistant::types::TurnOrder
+pub ohmyc_core::assistant::store::ViewedReceipt::viewed_at_ms: i64
+impl core::clone::Clone for ohmyc_core::assistant::store::ViewedReceipt
+pub fn ohmyc_core::assistant::store::ViewedReceipt::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::assistant::store::ViewedReceipt
+impl core::cmp::PartialEq for ohmyc_core::assistant::store::ViewedReceipt
+pub fn ohmyc_core::assistant::store::ViewedReceipt::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::assistant::store::ViewedReceipt
+pub fn ohmyc_core::assistant::store::ViewedReceipt::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::assistant::store::ViewedReceipt
+impl serde_core::ser::Serialize for ohmyc_core::assistant::store::ViewedReceipt
+pub fn ohmyc_core::assistant::store::ViewedReceipt::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::assistant::store::ViewedReceipt
+pub fn ohmyc_core::assistant::store::ViewedReceipt::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::assistant::store::ViewedReceipt
+impl core::marker::Freeze for ohmyc_core::assistant::store::ViewedReceipt
+impl core::marker::Move for ohmyc_core::assistant::store::ViewedReceipt
+impl core::marker::Send for ohmyc_core::assistant::store::ViewedReceipt
+impl core::marker::Sync for ohmyc_core::assistant::store::ViewedReceipt
+impl core::marker::Unpin for ohmyc_core::assistant::store::ViewedReceipt
+impl core::marker::UnsafeUnpin for ohmyc_core::assistant::store::ViewedReceipt
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::assistant::store::ViewedReceipt
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::assistant::store::ViewedReceipt
+pub const ohmyc_core::assistant::store::MAX_SESSIONS_PER_AGENT: usize
+pub const ohmyc_core::assistant::store::REPORT_IDLE_TTL_MS: i64
+pub const ohmyc_core::assistant::store::REPORT_RUNNING_TTL_MS: i64
+pub mod ohmyc_core::assistant::timeline_seed
+pub const ohmyc_core::assistant::timeline_seed::SEED_SESSIONS_PER_AGENT: u32
+pub fn ohmyc_core::assistant::timeline_seed::read_seed_rows(&std::path::Path, u32) -> core::result::Result<alloc::vec::Vec<ohmyc_core::assistant::store::SeedRow>, ohmyc_core::error::ApiError>
+pub mod ohmyc_core::assistant::types
+pub enum ohmyc_core::assistant::types::ApprovalOutcome
+pub ohmyc_core::assistant::types::ApprovalOutcome::Approved
+pub ohmyc_core::assistant::types::ApprovalOutcome::Cancelled
+pub ohmyc_core::assistant::types::ApprovalOutcome::Denied
+impl core::clone::Clone for ohmyc_core::assistant::types::ApprovalOutcome
+pub fn ohmyc_core::assistant::types::ApprovalOutcome::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::assistant::types::ApprovalOutcome
+impl core::cmp::PartialEq for ohmyc_core::assistant::types::ApprovalOutcome
+pub fn ohmyc_core::assistant::types::ApprovalOutcome::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::assistant::types::ApprovalOutcome
+pub fn ohmyc_core::assistant::types::ApprovalOutcome::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for ohmyc_core::assistant::types::ApprovalOutcome
+impl core::marker::StructuralPartialEq for ohmyc_core::assistant::types::ApprovalOutcome
+impl serde_core::ser::Serialize for ohmyc_core::assistant::types::ApprovalOutcome
+pub fn ohmyc_core::assistant::types::ApprovalOutcome::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::assistant::types::ApprovalOutcome
+pub fn ohmyc_core::assistant::types::ApprovalOutcome::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::assistant::types::ApprovalOutcome
+impl core::marker::Freeze for ohmyc_core::assistant::types::ApprovalOutcome
+impl core::marker::Move for ohmyc_core::assistant::types::ApprovalOutcome
+impl core::marker::Send for ohmyc_core::assistant::types::ApprovalOutcome
+impl core::marker::Sync for ohmyc_core::assistant::types::ApprovalOutcome
+impl core::marker::Unpin for ohmyc_core::assistant::types::ApprovalOutcome
+impl core::marker::UnsafeUnpin for ohmyc_core::assistant::types::ApprovalOutcome
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::assistant::types::ApprovalOutcome
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::assistant::types::ApprovalOutcome
+pub enum ohmyc_core::assistant::types::AssistantStatus
+pub ohmyc_core::assistant::types::AssistantStatus::Failed
+pub ohmyc_core::assistant::types::AssistantStatus::Interrupted
+pub ohmyc_core::assistant::types::AssistantStatus::NeedsApproval
+pub ohmyc_core::assistant::types::AssistantStatus::Recent
+pub ohmyc_core::assistant::types::AssistantStatus::Replied
+pub ohmyc_core::assistant::types::AssistantStatus::Working
+impl core::clone::Clone for ohmyc_core::assistant::types::AssistantStatus
+pub fn ohmyc_core::assistant::types::AssistantStatus::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::assistant::types::AssistantStatus
+impl core::cmp::PartialEq for ohmyc_core::assistant::types::AssistantStatus
+pub fn ohmyc_core::assistant::types::AssistantStatus::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::assistant::types::AssistantStatus
+pub fn ohmyc_core::assistant::types::AssistantStatus::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for ohmyc_core::assistant::types::AssistantStatus
+impl core::marker::StructuralPartialEq for ohmyc_core::assistant::types::AssistantStatus
+impl serde_core::ser::Serialize for ohmyc_core::assistant::types::AssistantStatus
+pub fn ohmyc_core::assistant::types::AssistantStatus::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl core::marker::Forget for ohmyc_core::assistant::types::AssistantStatus
+impl core::marker::Freeze for ohmyc_core::assistant::types::AssistantStatus
+impl core::marker::Move for ohmyc_core::assistant::types::AssistantStatus
+impl core::marker::Send for ohmyc_core::assistant::types::AssistantStatus
+impl core::marker::Sync for ohmyc_core::assistant::types::AssistantStatus
+impl core::marker::Unpin for ohmyc_core::assistant::types::AssistantStatus
+impl core::marker::UnsafeUnpin for ohmyc_core::assistant::types::AssistantStatus
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::assistant::types::AssistantStatus
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::assistant::types::AssistantStatus
+pub enum ohmyc_core::assistant::types::FrameError
+pub ohmyc_core::assistant::types::FrameError::Malformed(alloc::string::String)
+pub ohmyc_core::assistant::types::FrameError::UnsupportedVersion(core::option::Option<u64>)
+impl core::clone::Clone for ohmyc_core::assistant::types::FrameError
+pub fn ohmyc_core::assistant::types::FrameError::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::assistant::types::FrameError
+impl core::cmp::PartialEq for ohmyc_core::assistant::types::FrameError
+pub fn ohmyc_core::assistant::types::FrameError::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::assistant::types::FrameError
+pub fn ohmyc_core::assistant::types::FrameError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for ohmyc_core::assistant::types::FrameError
+pub fn ohmyc_core::assistant::types::FrameError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::assistant::types::FrameError
+impl core::marker::Forget for ohmyc_core::assistant::types::FrameError
+impl core::marker::Freeze for ohmyc_core::assistant::types::FrameError
+impl core::marker::Move for ohmyc_core::assistant::types::FrameError
+impl core::marker::Send for ohmyc_core::assistant::types::FrameError
+impl core::marker::Sync for ohmyc_core::assistant::types::FrameError
+impl core::marker::Unpin for ohmyc_core::assistant::types::FrameError
+impl core::marker::UnsafeUnpin for ohmyc_core::assistant::types::FrameError
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::assistant::types::FrameError
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::assistant::types::FrameError
+pub enum ohmyc_core::assistant::types::HostEvent
+pub ohmyc_core::assistant::types::HostEvent::ApprovalRequested
+pub ohmyc_core::assistant::types::HostEvent::ApprovalRequested::event_id: alloc::string::String
+pub ohmyc_core::assistant::types::HostEvent::ApprovalRequested::key: ohmyc_core::assistant::types::SessionKey
+pub ohmyc_core::assistant::types::HostEvent::ApprovalRequested::occurred_at_ms: i64
+pub ohmyc_core::assistant::types::HostEvent::ApprovalRequested::request_id: alloc::string::String
+pub ohmyc_core::assistant::types::HostEvent::ApprovalRequested::source_id: alloc::string::String
+pub ohmyc_core::assistant::types::HostEvent::ApprovalRequested::subagent_session_id: core::option::Option<alloc::string::String>
+pub ohmyc_core::assistant::types::HostEvent::ApprovalRequested::summary: alloc::string::String
+pub ohmyc_core::assistant::types::HostEvent::ApprovalResolved
+pub ohmyc_core::assistant::types::HostEvent::ApprovalResolved::event_id: alloc::string::String
+pub ohmyc_core::assistant::types::HostEvent::ApprovalResolved::key: ohmyc_core::assistant::types::SessionKey
+pub ohmyc_core::assistant::types::HostEvent::ApprovalResolved::occurred_at_ms: i64
+pub ohmyc_core::assistant::types::HostEvent::ApprovalResolved::outcome: ohmyc_core::assistant::types::ApprovalOutcome
+pub ohmyc_core::assistant::types::HostEvent::ApprovalResolved::request_id: alloc::string::String
+pub ohmyc_core::assistant::types::HostEvent::ApprovalResolved::source_id: alloc::string::String
+pub ohmyc_core::assistant::types::HostEvent::ClientBound
+pub ohmyc_core::assistant::types::HostEvent::ClientBound::cwd: core::option::Option<alloc::string::String>
+pub ohmyc_core::assistant::types::HostEvent::ClientBound::event_id: alloc::string::String
+pub ohmyc_core::assistant::types::HostEvent::ClientBound::key: ohmyc_core::assistant::types::SessionKey
+pub ohmyc_core::assistant::types::HostEvent::ClientBound::locator: ohmyc_core::assistant::types::SessionLocator
+pub ohmyc_core::assistant::types::HostEvent::ClientBound::occurred_at_ms: i64
+pub ohmyc_core::assistant::types::HostEvent::ClientBound::title: core::option::Option<alloc::string::String>
+pub ohmyc_core::assistant::types::HostEvent::MetadataUpdated
+pub ohmyc_core::assistant::types::HostEvent::MetadataUpdated::cwd: core::option::Option<alloc::string::String>
+pub ohmyc_core::assistant::types::HostEvent::MetadataUpdated::event_id: alloc::string::String
+pub ohmyc_core::assistant::types::HostEvent::MetadataUpdated::key: ohmyc_core::assistant::types::SessionKey
+pub ohmyc_core::assistant::types::HostEvent::MetadataUpdated::occurred_at_ms: i64
+pub ohmyc_core::assistant::types::HostEvent::MetadataUpdated::project: core::option::Option<alloc::string::String>
+pub ohmyc_core::assistant::types::HostEvent::MetadataUpdated::title: core::option::Option<alloc::string::String>
+pub ohmyc_core::assistant::types::HostEvent::SessionReported
+pub ohmyc_core::assistant::types::HostEvent::SessionReported::cwd: core::option::Option<alloc::string::String>
+pub ohmyc_core::assistant::types::HostEvent::SessionReported::event_id: alloc::string::String
+pub ohmyc_core::assistant::types::HostEvent::SessionReported::key: ohmyc_core::assistant::types::SessionKey
+pub ohmyc_core::assistant::types::HostEvent::SessionReported::occurred_at_ms: i64
+pub ohmyc_core::assistant::types::HostEvent::SessionReported::open: bool
+pub ohmyc_core::assistant::types::HostEvent::SessionReported::title: core::option::Option<alloc::string::String>
+pub ohmyc_core::assistant::types::HostEvent::SyncPendingApprovals
+pub ohmyc_core::assistant::types::HostEvent::SyncPendingApprovals::active_requests: alloc::vec::Vec<ohmyc_core::assistant::types::PendingApprovalSnapshot>
+pub ohmyc_core::assistant::types::HostEvent::SyncPendingApprovals::agent: ohmyc_core::assistant::mapping::AssistantAgentId
+pub ohmyc_core::assistant::types::HostEvent::SyncPendingApprovals::snapshot_started_at_ms: i64
+pub ohmyc_core::assistant::types::HostEvent::SyncPendingApprovals::source_id: alloc::string::String
+pub ohmyc_core::assistant::types::HostEvent::TurnFinished
+pub ohmyc_core::assistant::types::HostEvent::TurnFinished::cwd: core::option::Option<alloc::string::String>
+pub ohmyc_core::assistant::types::HostEvent::TurnFinished::event_id: alloc::string::String
+pub ohmyc_core::assistant::types::HostEvent::TurnFinished::key: ohmyc_core::assistant::types::SessionKey
+pub ohmyc_core::assistant::types::HostEvent::TurnFinished::occurred_at_ms: i64
+pub ohmyc_core::assistant::types::HostEvent::TurnFinished::outcome: ohmyc_core::assistant::types::TurnOutcome
+pub ohmyc_core::assistant::types::HostEvent::TurnFinished::project: core::option::Option<alloc::string::String>
+pub ohmyc_core::assistant::types::HostEvent::TurnFinished::reply_preview: core::option::Option<alloc::string::String>
+pub ohmyc_core::assistant::types::HostEvent::TurnFinished::title: core::option::Option<alloc::string::String>
+pub ohmyc_core::assistant::types::HostEvent::TurnFinished::turn_order: ohmyc_core::assistant::types::TurnOrder
+pub ohmyc_core::assistant::types::HostEvent::TurnStarted
+pub ohmyc_core::assistant::types::HostEvent::TurnStarted::cwd: core::option::Option<alloc::string::String>
+pub ohmyc_core::assistant::types::HostEvent::TurnStarted::event_id: alloc::string::String
+pub ohmyc_core::assistant::types::HostEvent::TurnStarted::key: ohmyc_core::assistant::types::SessionKey
+pub ohmyc_core::assistant::types::HostEvent::TurnStarted::occurred_at_ms: i64
+pub ohmyc_core::assistant::types::HostEvent::TurnStarted::project: core::option::Option<alloc::string::String>
+pub ohmyc_core::assistant::types::HostEvent::TurnStarted::title: core::option::Option<alloc::string::String>
+pub ohmyc_core::assistant::types::HostEvent::TurnStarted::turn_order: ohmyc_core::assistant::types::TurnOrder
+impl core::clone::Clone for ohmyc_core::assistant::types::HostEvent
+pub fn ohmyc_core::assistant::types::HostEvent::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::assistant::types::HostEvent
+impl core::cmp::PartialEq for ohmyc_core::assistant::types::HostEvent
+pub fn ohmyc_core::assistant::types::HostEvent::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::assistant::types::HostEvent
+pub fn ohmyc_core::assistant::types::HostEvent::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::assistant::types::HostEvent
+impl serde_core::ser::Serialize for ohmyc_core::assistant::types::HostEvent
+pub fn ohmyc_core::assistant::types::HostEvent::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::assistant::types::HostEvent
+pub fn ohmyc_core::assistant::types::HostEvent::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::assistant::types::HostEvent
+impl core::marker::Freeze for ohmyc_core::assistant::types::HostEvent
+impl core::marker::Move for ohmyc_core::assistant::types::HostEvent
+impl core::marker::Send for ohmyc_core::assistant::types::HostEvent
+impl core::marker::Sync for ohmyc_core::assistant::types::HostEvent
+impl core::marker::Unpin for ohmyc_core::assistant::types::HostEvent
+impl core::marker::UnsafeUnpin for ohmyc_core::assistant::types::HostEvent
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::assistant::types::HostEvent
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::assistant::types::HostEvent
+pub enum ohmyc_core::assistant::types::JumpOutcome
+pub ohmyc_core::assistant::types::JumpOutcome::Confirmed
+pub ohmyc_core::assistant::types::JumpOutcome::Failed
+pub ohmyc_core::assistant::types::JumpOutcome::Failed::reason: alloc::string::String
+pub ohmyc_core::assistant::types::JumpOutcome::Unavailable
+pub ohmyc_core::assistant::types::JumpOutcome::Unavailable::reason: alloc::string::String
+pub ohmyc_core::assistant::types::JumpOutcome::Unconfirmed
+pub ohmyc_core::assistant::types::JumpOutcome::Unconfirmed::reason: alloc::string::String
+impl core::clone::Clone for ohmyc_core::assistant::types::JumpOutcome
+pub fn ohmyc_core::assistant::types::JumpOutcome::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::assistant::types::JumpOutcome
+impl core::cmp::PartialEq for ohmyc_core::assistant::types::JumpOutcome
+pub fn ohmyc_core::assistant::types::JumpOutcome::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::assistant::types::JumpOutcome
+pub fn ohmyc_core::assistant::types::JumpOutcome::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::assistant::types::JumpOutcome
+impl serde_core::ser::Serialize for ohmyc_core::assistant::types::JumpOutcome
+pub fn ohmyc_core::assistant::types::JumpOutcome::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl core::marker::Forget for ohmyc_core::assistant::types::JumpOutcome
+impl core::marker::Freeze for ohmyc_core::assistant::types::JumpOutcome
+impl core::marker::Move for ohmyc_core::assistant::types::JumpOutcome
+impl core::marker::Send for ohmyc_core::assistant::types::JumpOutcome
+impl core::marker::Sync for ohmyc_core::assistant::types::JumpOutcome
+impl core::marker::Unpin for ohmyc_core::assistant::types::JumpOutcome
+impl core::marker::UnsafeUnpin for ohmyc_core::assistant::types::JumpOutcome
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::assistant::types::JumpOutcome
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::assistant::types::JumpOutcome
+pub enum ohmyc_core::assistant::types::SessionLocator
+pub ohmyc_core::assistant::types::SessionLocator::Attached
+pub ohmyc_core::assistant::types::SessionLocator::CodexThread
+pub ohmyc_core::assistant::types::SessionLocator::CodexThread::thread_id: alloc::string::String
+pub ohmyc_core::assistant::types::SessionLocator::GhosttyTerminal
+pub ohmyc_core::assistant::types::SessionLocator::GhosttyTerminal::client_pid: i32
+pub ohmyc_core::assistant::types::SessionLocator::GhosttyTerminal::host_pid: i32
+pub ohmyc_core::assistant::types::SessionLocator::GhosttyTerminal::terminal_id: alloc::string::String
+pub ohmyc_core::assistant::types::SessionLocator::GhosttyTerminal::tty: alloc::string::String
+pub ohmyc_core::assistant::types::SessionLocator::GhosttyTerminal::window_id: alloc::string::String
+pub ohmyc_core::assistant::types::SessionLocator::None
+pub ohmyc_core::assistant::types::SessionLocator::TmuxPane
+pub ohmyc_core::assistant::types::SessionLocator::TmuxPane::bound_at_ms: i64
+pub ohmyc_core::assistant::types::SessionLocator::TmuxPane::client_pid: i32
+pub ohmyc_core::assistant::types::SessionLocator::TmuxPane::client_tty: core::option::Option<alloc::string::String>
+pub ohmyc_core::assistant::types::SessionLocator::TmuxPane::host_bundle_id: core::option::Option<alloc::string::String>
+pub ohmyc_core::assistant::types::SessionLocator::TmuxPane::host_pid: core::option::Option<i32>
+pub ohmyc_core::assistant::types::SessionLocator::TmuxPane::host_terminal_id: core::option::Option<alloc::string::String>
+pub ohmyc_core::assistant::types::SessionLocator::TmuxPane::host_window_id: core::option::Option<alloc::string::String>
+pub ohmyc_core::assistant::types::SessionLocator::TmuxPane::pane_id: alloc::string::String
+pub ohmyc_core::assistant::types::SessionLocator::TmuxPane::socket_path: core::option::Option<alloc::string::String>
+impl ohmyc_core::assistant::types::SessionLocator
+pub fn ohmyc_core::assistant::types::SessionLocator::same_tmux_binding(&self, &Self) -> bool
+impl core::clone::Clone for ohmyc_core::assistant::types::SessionLocator
+pub fn ohmyc_core::assistant::types::SessionLocator::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::assistant::types::SessionLocator
+impl core::cmp::PartialEq for ohmyc_core::assistant::types::SessionLocator
+pub fn ohmyc_core::assistant::types::SessionLocator::eq(&self, &Self) -> bool
+impl core::default::Default for ohmyc_core::assistant::types::SessionLocator
+pub fn ohmyc_core::assistant::types::SessionLocator::default() -> Self
+impl core::fmt::Debug for ohmyc_core::assistant::types::SessionLocator
+pub fn ohmyc_core::assistant::types::SessionLocator::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::assistant::types::SessionLocator
+impl serde_core::ser::Serialize for ohmyc_core::assistant::types::SessionLocator
+pub fn ohmyc_core::assistant::types::SessionLocator::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::assistant::types::SessionLocator
+pub fn ohmyc_core::assistant::types::SessionLocator::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::assistant::types::SessionLocator
+impl core::marker::Freeze for ohmyc_core::assistant::types::SessionLocator
+impl core::marker::Move for ohmyc_core::assistant::types::SessionLocator
+impl core::marker::Send for ohmyc_core::assistant::types::SessionLocator
+impl core::marker::Sync for ohmyc_core::assistant::types::SessionLocator
+impl core::marker::Unpin for ohmyc_core::assistant::types::SessionLocator
+impl core::marker::UnsafeUnpin for ohmyc_core::assistant::types::SessionLocator
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::assistant::types::SessionLocator
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::assistant::types::SessionLocator
+pub enum ohmyc_core::assistant::types::TurnOutcome
+pub ohmyc_core::assistant::types::TurnOutcome::Failed
+pub ohmyc_core::assistant::types::TurnOutcome::Interrupted
+pub ohmyc_core::assistant::types::TurnOutcome::Replied
+impl core::clone::Clone for ohmyc_core::assistant::types::TurnOutcome
+pub fn ohmyc_core::assistant::types::TurnOutcome::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::assistant::types::TurnOutcome
+impl core::cmp::PartialEq for ohmyc_core::assistant::types::TurnOutcome
+pub fn ohmyc_core::assistant::types::TurnOutcome::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::assistant::types::TurnOutcome
+pub fn ohmyc_core::assistant::types::TurnOutcome::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for ohmyc_core::assistant::types::TurnOutcome
+impl core::marker::StructuralPartialEq for ohmyc_core::assistant::types::TurnOutcome
+impl serde_core::ser::Serialize for ohmyc_core::assistant::types::TurnOutcome
+pub fn ohmyc_core::assistant::types::TurnOutcome::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::assistant::types::TurnOutcome
+pub fn ohmyc_core::assistant::types::TurnOutcome::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::assistant::types::TurnOutcome
+impl core::marker::Freeze for ohmyc_core::assistant::types::TurnOutcome
+impl core::marker::Move for ohmyc_core::assistant::types::TurnOutcome
+impl core::marker::Send for ohmyc_core::assistant::types::TurnOutcome
+impl core::marker::Sync for ohmyc_core::assistant::types::TurnOutcome
+impl core::marker::Unpin for ohmyc_core::assistant::types::TurnOutcome
+impl core::marker::UnsafeUnpin for ohmyc_core::assistant::types::TurnOutcome
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::assistant::types::TurnOutcome
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::assistant::types::TurnOutcome
+pub struct ohmyc_core::assistant::types::AssistantAgent
+pub ohmyc_core::assistant::types::AssistantAgent::agent: ohmyc_core::assistant::mapping::AssistantAgentId
+pub ohmyc_core::assistant::types::AssistantAgent::display_name: alloc::string::String
+pub ohmyc_core::assistant::types::AssistantAgent::live: bool
+pub ohmyc_core::assistant::types::AssistantAgent::pending_sessions: u32
+pub ohmyc_core::assistant::types::AssistantAgent::quota_provider: core::option::Option<ohmyc_core::quota::types::QuotaProvider>
+pub ohmyc_core::assistant::types::AssistantAgent::sessions: alloc::vec::Vec<ohmyc_core::assistant::types::AssistantSession>
+impl core::clone::Clone for ohmyc_core::assistant::types::AssistantAgent
+pub fn ohmyc_core::assistant::types::AssistantAgent::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::assistant::types::AssistantAgent
+impl core::cmp::PartialEq for ohmyc_core::assistant::types::AssistantAgent
+pub fn ohmyc_core::assistant::types::AssistantAgent::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::assistant::types::AssistantAgent
+pub fn ohmyc_core::assistant::types::AssistantAgent::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::assistant::types::AssistantAgent
+impl serde_core::ser::Serialize for ohmyc_core::assistant::types::AssistantAgent
+pub fn ohmyc_core::assistant::types::AssistantAgent::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl core::marker::Forget for ohmyc_core::assistant::types::AssistantAgent
+impl core::marker::Freeze for ohmyc_core::assistant::types::AssistantAgent
+impl core::marker::Move for ohmyc_core::assistant::types::AssistantAgent
+impl core::marker::Send for ohmyc_core::assistant::types::AssistantAgent
+impl core::marker::Sync for ohmyc_core::assistant::types::AssistantAgent
+impl core::marker::Unpin for ohmyc_core::assistant::types::AssistantAgent
+impl core::marker::UnsafeUnpin for ohmyc_core::assistant::types::AssistantAgent
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::assistant::types::AssistantAgent
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::assistant::types::AssistantAgent
+pub struct ohmyc_core::assistant::types::AssistantSession
+pub ohmyc_core::assistant::types::AssistantSession::agent: ohmyc_core::assistant::mapping::AssistantAgentId
+pub ohmyc_core::assistant::types::AssistantSession::can_jump: bool
+pub ohmyc_core::assistant::types::AssistantSession::last_activity_at_ms: i64
+pub ohmyc_core::assistant::types::AssistantSession::pending_approvals: u32
+pub ohmyc_core::assistant::types::AssistantSession::project: alloc::string::String
+pub ohmyc_core::assistant::types::AssistantSession::reply_preview: core::option::Option<alloc::string::String>
+pub ohmyc_core::assistant::types::AssistantSession::session_id: alloc::string::String
+pub ohmyc_core::assistant::types::AssistantSession::status: ohmyc_core::assistant::types::AssistantStatus
+pub ohmyc_core::assistant::types::AssistantSession::title: alloc::string::String
+pub ohmyc_core::assistant::types::AssistantSession::unread_turn_id: core::option::Option<alloc::string::String>
+impl core::clone::Clone for ohmyc_core::assistant::types::AssistantSession
+pub fn ohmyc_core::assistant::types::AssistantSession::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::assistant::types::AssistantSession
+impl core::cmp::PartialEq for ohmyc_core::assistant::types::AssistantSession
+pub fn ohmyc_core::assistant::types::AssistantSession::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::assistant::types::AssistantSession
+pub fn ohmyc_core::assistant::types::AssistantSession::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::assistant::types::AssistantSession
+impl serde_core::ser::Serialize for ohmyc_core::assistant::types::AssistantSession
+pub fn ohmyc_core::assistant::types::AssistantSession::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl core::marker::Forget for ohmyc_core::assistant::types::AssistantSession
+impl core::marker::Freeze for ohmyc_core::assistant::types::AssistantSession
+impl core::marker::Move for ohmyc_core::assistant::types::AssistantSession
+impl core::marker::Send for ohmyc_core::assistant::types::AssistantSession
+impl core::marker::Sync for ohmyc_core::assistant::types::AssistantSession
+impl core::marker::Unpin for ohmyc_core::assistant::types::AssistantSession
+impl core::marker::UnsafeUnpin for ohmyc_core::assistant::types::AssistantSession
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::assistant::types::AssistantSession
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::assistant::types::AssistantSession
+pub struct ohmyc_core::assistant::types::AssistantSnapshot
+pub ohmyc_core::assistant::types::AssistantSnapshot::agents: alloc::vec::Vec<ohmyc_core::assistant::types::AssistantAgent>
+impl core::clone::Clone for ohmyc_core::assistant::types::AssistantSnapshot
+pub fn ohmyc_core::assistant::types::AssistantSnapshot::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::assistant::types::AssistantSnapshot
+impl core::cmp::PartialEq for ohmyc_core::assistant::types::AssistantSnapshot
+pub fn ohmyc_core::assistant::types::AssistantSnapshot::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::assistant::types::AssistantSnapshot
+pub fn ohmyc_core::assistant::types::AssistantSnapshot::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::assistant::types::AssistantSnapshot
+impl serde_core::ser::Serialize for ohmyc_core::assistant::types::AssistantSnapshot
+pub fn ohmyc_core::assistant::types::AssistantSnapshot::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl core::marker::Forget for ohmyc_core::assistant::types::AssistantSnapshot
+impl core::marker::Freeze for ohmyc_core::assistant::types::AssistantSnapshot
+impl core::marker::Move for ohmyc_core::assistant::types::AssistantSnapshot
+impl core::marker::Send for ohmyc_core::assistant::types::AssistantSnapshot
+impl core::marker::Sync for ohmyc_core::assistant::types::AssistantSnapshot
+impl core::marker::Unpin for ohmyc_core::assistant::types::AssistantSnapshot
+impl core::marker::UnsafeUnpin for ohmyc_core::assistant::types::AssistantSnapshot
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::assistant::types::AssistantSnapshot
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::assistant::types::AssistantSnapshot
+pub struct ohmyc_core::assistant::types::PendingApprovalSnapshot
+pub ohmyc_core::assistant::types::PendingApprovalSnapshot::key: ohmyc_core::assistant::types::SessionKey
+pub ohmyc_core::assistant::types::PendingApprovalSnapshot::occurred_at_ms: i64
+pub ohmyc_core::assistant::types::PendingApprovalSnapshot::request_id: alloc::string::String
+pub ohmyc_core::assistant::types::PendingApprovalSnapshot::subagent_session_id: core::option::Option<alloc::string::String>
+pub ohmyc_core::assistant::types::PendingApprovalSnapshot::summary: alloc::string::String
+impl core::clone::Clone for ohmyc_core::assistant::types::PendingApprovalSnapshot
+pub fn ohmyc_core::assistant::types::PendingApprovalSnapshot::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::assistant::types::PendingApprovalSnapshot
+impl core::cmp::PartialEq for ohmyc_core::assistant::types::PendingApprovalSnapshot
+pub fn ohmyc_core::assistant::types::PendingApprovalSnapshot::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::assistant::types::PendingApprovalSnapshot
+pub fn ohmyc_core::assistant::types::PendingApprovalSnapshot::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::assistant::types::PendingApprovalSnapshot
+impl serde_core::ser::Serialize for ohmyc_core::assistant::types::PendingApprovalSnapshot
+pub fn ohmyc_core::assistant::types::PendingApprovalSnapshot::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::assistant::types::PendingApprovalSnapshot
+pub fn ohmyc_core::assistant::types::PendingApprovalSnapshot::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::assistant::types::PendingApprovalSnapshot
+impl core::marker::Freeze for ohmyc_core::assistant::types::PendingApprovalSnapshot
+impl core::marker::Move for ohmyc_core::assistant::types::PendingApprovalSnapshot
+impl core::marker::Send for ohmyc_core::assistant::types::PendingApprovalSnapshot
+impl core::marker::Sync for ohmyc_core::assistant::types::PendingApprovalSnapshot
+impl core::marker::Unpin for ohmyc_core::assistant::types::PendingApprovalSnapshot
+impl core::marker::UnsafeUnpin for ohmyc_core::assistant::types::PendingApprovalSnapshot
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::assistant::types::PendingApprovalSnapshot
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::assistant::types::PendingApprovalSnapshot
+pub struct ohmyc_core::assistant::types::SessionKey
+pub ohmyc_core::assistant::types::SessionKey::agent: ohmyc_core::assistant::mapping::AssistantAgentId
+pub ohmyc_core::assistant::types::SessionKey::session_id: alloc::string::String
+impl core::clone::Clone for ohmyc_core::assistant::types::SessionKey
+pub fn ohmyc_core::assistant::types::SessionKey::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::assistant::types::SessionKey
+impl core::cmp::Ord for ohmyc_core::assistant::types::SessionKey
+pub fn ohmyc_core::assistant::types::SessionKey::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for ohmyc_core::assistant::types::SessionKey
+pub fn ohmyc_core::assistant::types::SessionKey::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for ohmyc_core::assistant::types::SessionKey
+pub fn ohmyc_core::assistant::types::SessionKey::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::fmt::Debug for ohmyc_core::assistant::types::SessionKey
+pub fn ohmyc_core::assistant::types::SessionKey::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for ohmyc_core::assistant::types::SessionKey
+pub fn ohmyc_core::assistant::types::SessionKey::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::StructuralPartialEq for ohmyc_core::assistant::types::SessionKey
+impl serde_core::ser::Serialize for ohmyc_core::assistant::types::SessionKey
+pub fn ohmyc_core::assistant::types::SessionKey::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::assistant::types::SessionKey
+pub fn ohmyc_core::assistant::types::SessionKey::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::assistant::types::SessionKey
+impl core::marker::Freeze for ohmyc_core::assistant::types::SessionKey
+impl core::marker::Move for ohmyc_core::assistant::types::SessionKey
+impl core::marker::Send for ohmyc_core::assistant::types::SessionKey
+impl core::marker::Sync for ohmyc_core::assistant::types::SessionKey
+impl core::marker::Unpin for ohmyc_core::assistant::types::SessionKey
+impl core::marker::UnsafeUnpin for ohmyc_core::assistant::types::SessionKey
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::assistant::types::SessionKey
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::assistant::types::SessionKey
+pub struct ohmyc_core::assistant::types::TurnOrder
+pub ohmyc_core::assistant::types::TurnOrder::host_started_at_ms: i64
+pub ohmyc_core::assistant::types::TurnOrder::turn_id: alloc::string::String
+impl core::clone::Clone for ohmyc_core::assistant::types::TurnOrder
+pub fn ohmyc_core::assistant::types::TurnOrder::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::assistant::types::TurnOrder
+impl core::cmp::Ord for ohmyc_core::assistant::types::TurnOrder
+pub fn ohmyc_core::assistant::types::TurnOrder::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for ohmyc_core::assistant::types::TurnOrder
+pub fn ohmyc_core::assistant::types::TurnOrder::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for ohmyc_core::assistant::types::TurnOrder
+pub fn ohmyc_core::assistant::types::TurnOrder::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::fmt::Debug for ohmyc_core::assistant::types::TurnOrder
+pub fn ohmyc_core::assistant::types::TurnOrder::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::assistant::types::TurnOrder
+impl serde_core::ser::Serialize for ohmyc_core::assistant::types::TurnOrder
+pub fn ohmyc_core::assistant::types::TurnOrder::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::assistant::types::TurnOrder
+pub fn ohmyc_core::assistant::types::TurnOrder::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::assistant::types::TurnOrder
+impl core::marker::Freeze for ohmyc_core::assistant::types::TurnOrder
+impl core::marker::Move for ohmyc_core::assistant::types::TurnOrder
+impl core::marker::Send for ohmyc_core::assistant::types::TurnOrder
+impl core::marker::Sync for ohmyc_core::assistant::types::TurnOrder
+impl core::marker::Unpin for ohmyc_core::assistant::types::TurnOrder
+impl core::marker::UnsafeUnpin for ohmyc_core::assistant::types::TurnOrder
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::assistant::types::TurnOrder
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::assistant::types::TurnOrder
+pub const ohmyc_core::assistant::types::WIRE_VERSION: u64
+pub fn ohmyc_core::assistant::types::is_antigravity_session_id(&str) -> bool
+pub fn ohmyc_core::assistant::types::is_codex_thread_id(&str) -> bool
+pub fn ohmyc_core::assistant::types::is_uuid(&str) -> bool
+pub fn ohmyc_core::assistant::types::parse_frame(&str) -> core::result::Result<ohmyc_core::assistant::types::HostEvent, ohmyc_core::assistant::types::FrameError>
+pub enum ohmyc_core::assistant::AssistantAgentId
+pub ohmyc_core::assistant::AssistantAgentId::Antigravity
+pub ohmyc_core::assistant::AssistantAgentId::Claude
+pub ohmyc_core::assistant::AssistantAgentId::Codex
+pub ohmyc_core::assistant::AssistantAgentId::Cursor
+pub ohmyc_core::assistant::AssistantAgentId::Gemini
+pub ohmyc_core::assistant::AssistantAgentId::Glm
+pub ohmyc_core::assistant::AssistantAgentId::Grok
+pub ohmyc_core::assistant::AssistantAgentId::Kimi
+pub ohmyc_core::assistant::AssistantAgentId::Opencode
+pub ohmyc_core::assistant::AssistantAgentId::T3Code
+impl ohmyc_core::assistant::mapping::AssistantAgentId
+pub fn ohmyc_core::assistant::mapping::AssistantAgentId::from_timeline_name(core::option::Option<&str>) -> core::option::Option<Self>
+pub fn ohmyc_core::assistant::mapping::AssistantAgentId::spec(self) -> &'static ohmyc_core::assistant::mapping::AgentSpec
+impl core::clone::Clone for ohmyc_core::assistant::mapping::AssistantAgentId
+pub fn ohmyc_core::assistant::mapping::AssistantAgentId::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::assistant::mapping::AssistantAgentId
+impl core::cmp::Ord for ohmyc_core::assistant::mapping::AssistantAgentId
+pub fn ohmyc_core::assistant::mapping::AssistantAgentId::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for ohmyc_core::assistant::mapping::AssistantAgentId
+pub fn ohmyc_core::assistant::mapping::AssistantAgentId::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for ohmyc_core::assistant::mapping::AssistantAgentId
+pub fn ohmyc_core::assistant::mapping::AssistantAgentId::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::fmt::Debug for ohmyc_core::assistant::mapping::AssistantAgentId
+pub fn ohmyc_core::assistant::mapping::AssistantAgentId::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for ohmyc_core::assistant::mapping::AssistantAgentId
+pub fn ohmyc_core::assistant::mapping::AssistantAgentId::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for ohmyc_core::assistant::mapping::AssistantAgentId
+impl core::marker::StructuralPartialEq for ohmyc_core::assistant::mapping::AssistantAgentId
+impl serde_core::ser::Serialize for ohmyc_core::assistant::mapping::AssistantAgentId
+pub fn ohmyc_core::assistant::mapping::AssistantAgentId::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::assistant::mapping::AssistantAgentId
+pub fn ohmyc_core::assistant::mapping::AssistantAgentId::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::assistant::mapping::AssistantAgentId
+impl core::marker::Freeze for ohmyc_core::assistant::mapping::AssistantAgentId
+impl core::marker::Move for ohmyc_core::assistant::mapping::AssistantAgentId
+impl core::marker::Send for ohmyc_core::assistant::mapping::AssistantAgentId
+impl core::marker::Sync for ohmyc_core::assistant::mapping::AssistantAgentId
+impl core::marker::Unpin for ohmyc_core::assistant::mapping::AssistantAgentId
+impl core::marker::UnsafeUnpin for ohmyc_core::assistant::mapping::AssistantAgentId
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::assistant::mapping::AssistantAgentId
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::assistant::mapping::AssistantAgentId
+pub enum ohmyc_core::assistant::AssistantStatus
+pub ohmyc_core::assistant::AssistantStatus::Failed
+pub ohmyc_core::assistant::AssistantStatus::Interrupted
+pub ohmyc_core::assistant::AssistantStatus::NeedsApproval
+pub ohmyc_core::assistant::AssistantStatus::Recent
+pub ohmyc_core::assistant::AssistantStatus::Replied
+pub ohmyc_core::assistant::AssistantStatus::Working
+impl core::clone::Clone for ohmyc_core::assistant::types::AssistantStatus
+pub fn ohmyc_core::assistant::types::AssistantStatus::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::assistant::types::AssistantStatus
+impl core::cmp::PartialEq for ohmyc_core::assistant::types::AssistantStatus
+pub fn ohmyc_core::assistant::types::AssistantStatus::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::assistant::types::AssistantStatus
+pub fn ohmyc_core::assistant::types::AssistantStatus::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for ohmyc_core::assistant::types::AssistantStatus
+impl core::marker::StructuralPartialEq for ohmyc_core::assistant::types::AssistantStatus
+impl serde_core::ser::Serialize for ohmyc_core::assistant::types::AssistantStatus
+pub fn ohmyc_core::assistant::types::AssistantStatus::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl core::marker::Forget for ohmyc_core::assistant::types::AssistantStatus
+impl core::marker::Freeze for ohmyc_core::assistant::types::AssistantStatus
+impl core::marker::Move for ohmyc_core::assistant::types::AssistantStatus
+impl core::marker::Send for ohmyc_core::assistant::types::AssistantStatus
+impl core::marker::Sync for ohmyc_core::assistant::types::AssistantStatus
+impl core::marker::Unpin for ohmyc_core::assistant::types::AssistantStatus
+impl core::marker::UnsafeUnpin for ohmyc_core::assistant::types::AssistantStatus
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::assistant::types::AssistantStatus
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::assistant::types::AssistantStatus
+pub enum ohmyc_core::assistant::FrameError
+pub ohmyc_core::assistant::FrameError::Malformed(alloc::string::String)
+pub ohmyc_core::assistant::FrameError::UnsupportedVersion(core::option::Option<u64>)
+impl core::clone::Clone for ohmyc_core::assistant::types::FrameError
+pub fn ohmyc_core::assistant::types::FrameError::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::assistant::types::FrameError
+impl core::cmp::PartialEq for ohmyc_core::assistant::types::FrameError
+pub fn ohmyc_core::assistant::types::FrameError::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::assistant::types::FrameError
+pub fn ohmyc_core::assistant::types::FrameError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for ohmyc_core::assistant::types::FrameError
+pub fn ohmyc_core::assistant::types::FrameError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::assistant::types::FrameError
+impl core::marker::Forget for ohmyc_core::assistant::types::FrameError
+impl core::marker::Freeze for ohmyc_core::assistant::types::FrameError
+impl core::marker::Move for ohmyc_core::assistant::types::FrameError
+impl core::marker::Send for ohmyc_core::assistant::types::FrameError
+impl core::marker::Sync for ohmyc_core::assistant::types::FrameError
+impl core::marker::Unpin for ohmyc_core::assistant::types::FrameError
+impl core::marker::UnsafeUnpin for ohmyc_core::assistant::types::FrameError
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::assistant::types::FrameError
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::assistant::types::FrameError
+pub enum ohmyc_core::assistant::HostEvent
+pub ohmyc_core::assistant::HostEvent::ApprovalRequested
+pub ohmyc_core::assistant::HostEvent::ApprovalRequested::event_id: alloc::string::String
+pub ohmyc_core::assistant::HostEvent::ApprovalRequested::key: ohmyc_core::assistant::types::SessionKey
+pub ohmyc_core::assistant::HostEvent::ApprovalRequested::occurred_at_ms: i64
+pub ohmyc_core::assistant::HostEvent::ApprovalRequested::request_id: alloc::string::String
+pub ohmyc_core::assistant::HostEvent::ApprovalRequested::source_id: alloc::string::String
+pub ohmyc_core::assistant::HostEvent::ApprovalRequested::subagent_session_id: core::option::Option<alloc::string::String>
+pub ohmyc_core::assistant::HostEvent::ApprovalRequested::summary: alloc::string::String
+pub ohmyc_core::assistant::HostEvent::ApprovalResolved
+pub ohmyc_core::assistant::HostEvent::ApprovalResolved::event_id: alloc::string::String
+pub ohmyc_core::assistant::HostEvent::ApprovalResolved::key: ohmyc_core::assistant::types::SessionKey
+pub ohmyc_core::assistant::HostEvent::ApprovalResolved::occurred_at_ms: i64
+pub ohmyc_core::assistant::HostEvent::ApprovalResolved::outcome: ohmyc_core::assistant::types::ApprovalOutcome
+pub ohmyc_core::assistant::HostEvent::ApprovalResolved::request_id: alloc::string::String
+pub ohmyc_core::assistant::HostEvent::ApprovalResolved::source_id: alloc::string::String
+pub ohmyc_core::assistant::HostEvent::ClientBound
+pub ohmyc_core::assistant::HostEvent::ClientBound::cwd: core::option::Option<alloc::string::String>
+pub ohmyc_core::assistant::HostEvent::ClientBound::event_id: alloc::string::String
+pub ohmyc_core::assistant::HostEvent::ClientBound::key: ohmyc_core::assistant::types::SessionKey
+pub ohmyc_core::assistant::HostEvent::ClientBound::locator: ohmyc_core::assistant::types::SessionLocator
+pub ohmyc_core::assistant::HostEvent::ClientBound::occurred_at_ms: i64
+pub ohmyc_core::assistant::HostEvent::ClientBound::title: core::option::Option<alloc::string::String>
+pub ohmyc_core::assistant::HostEvent::MetadataUpdated
+pub ohmyc_core::assistant::HostEvent::MetadataUpdated::cwd: core::option::Option<alloc::string::String>
+pub ohmyc_core::assistant::HostEvent::MetadataUpdated::event_id: alloc::string::String
+pub ohmyc_core::assistant::HostEvent::MetadataUpdated::key: ohmyc_core::assistant::types::SessionKey
+pub ohmyc_core::assistant::HostEvent::MetadataUpdated::occurred_at_ms: i64
+pub ohmyc_core::assistant::HostEvent::MetadataUpdated::project: core::option::Option<alloc::string::String>
+pub ohmyc_core::assistant::HostEvent::MetadataUpdated::title: core::option::Option<alloc::string::String>
+pub ohmyc_core::assistant::HostEvent::SessionReported
+pub ohmyc_core::assistant::HostEvent::SessionReported::cwd: core::option::Option<alloc::string::String>
+pub ohmyc_core::assistant::HostEvent::SessionReported::event_id: alloc::string::String
+pub ohmyc_core::assistant::HostEvent::SessionReported::key: ohmyc_core::assistant::types::SessionKey
+pub ohmyc_core::assistant::HostEvent::SessionReported::occurred_at_ms: i64
+pub ohmyc_core::assistant::HostEvent::SessionReported::open: bool
+pub ohmyc_core::assistant::HostEvent::SessionReported::title: core::option::Option<alloc::string::String>
+pub ohmyc_core::assistant::HostEvent::SyncPendingApprovals
+pub ohmyc_core::assistant::HostEvent::SyncPendingApprovals::active_requests: alloc::vec::Vec<ohmyc_core::assistant::types::PendingApprovalSnapshot>
+pub ohmyc_core::assistant::HostEvent::SyncPendingApprovals::agent: ohmyc_core::assistant::mapping::AssistantAgentId
+pub ohmyc_core::assistant::HostEvent::SyncPendingApprovals::snapshot_started_at_ms: i64
+pub ohmyc_core::assistant::HostEvent::SyncPendingApprovals::source_id: alloc::string::String
+pub ohmyc_core::assistant::HostEvent::TurnFinished
+pub ohmyc_core::assistant::HostEvent::TurnFinished::cwd: core::option::Option<alloc::string::String>
+pub ohmyc_core::assistant::HostEvent::TurnFinished::event_id: alloc::string::String
+pub ohmyc_core::assistant::HostEvent::TurnFinished::key: ohmyc_core::assistant::types::SessionKey
+pub ohmyc_core::assistant::HostEvent::TurnFinished::occurred_at_ms: i64
+pub ohmyc_core::assistant::HostEvent::TurnFinished::outcome: ohmyc_core::assistant::types::TurnOutcome
+pub ohmyc_core::assistant::HostEvent::TurnFinished::project: core::option::Option<alloc::string::String>
+pub ohmyc_core::assistant::HostEvent::TurnFinished::reply_preview: core::option::Option<alloc::string::String>
+pub ohmyc_core::assistant::HostEvent::TurnFinished::title: core::option::Option<alloc::string::String>
+pub ohmyc_core::assistant::HostEvent::TurnFinished::turn_order: ohmyc_core::assistant::types::TurnOrder
+pub ohmyc_core::assistant::HostEvent::TurnStarted
+pub ohmyc_core::assistant::HostEvent::TurnStarted::cwd: core::option::Option<alloc::string::String>
+pub ohmyc_core::assistant::HostEvent::TurnStarted::event_id: alloc::string::String
+pub ohmyc_core::assistant::HostEvent::TurnStarted::key: ohmyc_core::assistant::types::SessionKey
+pub ohmyc_core::assistant::HostEvent::TurnStarted::occurred_at_ms: i64
+pub ohmyc_core::assistant::HostEvent::TurnStarted::project: core::option::Option<alloc::string::String>
+pub ohmyc_core::assistant::HostEvent::TurnStarted::title: core::option::Option<alloc::string::String>
+pub ohmyc_core::assistant::HostEvent::TurnStarted::turn_order: ohmyc_core::assistant::types::TurnOrder
+impl core::clone::Clone for ohmyc_core::assistant::types::HostEvent
+pub fn ohmyc_core::assistant::types::HostEvent::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::assistant::types::HostEvent
+impl core::cmp::PartialEq for ohmyc_core::assistant::types::HostEvent
+pub fn ohmyc_core::assistant::types::HostEvent::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::assistant::types::HostEvent
+pub fn ohmyc_core::assistant::types::HostEvent::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::assistant::types::HostEvent
+impl serde_core::ser::Serialize for ohmyc_core::assistant::types::HostEvent
+pub fn ohmyc_core::assistant::types::HostEvent::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::assistant::types::HostEvent
+pub fn ohmyc_core::assistant::types::HostEvent::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::assistant::types::HostEvent
+impl core::marker::Freeze for ohmyc_core::assistant::types::HostEvent
+impl core::marker::Move for ohmyc_core::assistant::types::HostEvent
+impl core::marker::Send for ohmyc_core::assistant::types::HostEvent
+impl core::marker::Sync for ohmyc_core::assistant::types::HostEvent
+impl core::marker::Unpin for ohmyc_core::assistant::types::HostEvent
+impl core::marker::UnsafeUnpin for ohmyc_core::assistant::types::HostEvent
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::assistant::types::HostEvent
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::assistant::types::HostEvent
+pub enum ohmyc_core::assistant::JumpOutcome
+pub ohmyc_core::assistant::JumpOutcome::Confirmed
+pub ohmyc_core::assistant::JumpOutcome::Failed
+pub ohmyc_core::assistant::JumpOutcome::Failed::reason: alloc::string::String
+pub ohmyc_core::assistant::JumpOutcome::Unavailable
+pub ohmyc_core::assistant::JumpOutcome::Unavailable::reason: alloc::string::String
+pub ohmyc_core::assistant::JumpOutcome::Unconfirmed
+pub ohmyc_core::assistant::JumpOutcome::Unconfirmed::reason: alloc::string::String
+impl core::clone::Clone for ohmyc_core::assistant::types::JumpOutcome
+pub fn ohmyc_core::assistant::types::JumpOutcome::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::assistant::types::JumpOutcome
+impl core::cmp::PartialEq for ohmyc_core::assistant::types::JumpOutcome
+pub fn ohmyc_core::assistant::types::JumpOutcome::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::assistant::types::JumpOutcome
+pub fn ohmyc_core::assistant::types::JumpOutcome::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::assistant::types::JumpOutcome
+impl serde_core::ser::Serialize for ohmyc_core::assistant::types::JumpOutcome
+pub fn ohmyc_core::assistant::types::JumpOutcome::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl core::marker::Forget for ohmyc_core::assistant::types::JumpOutcome
+impl core::marker::Freeze for ohmyc_core::assistant::types::JumpOutcome
+impl core::marker::Move for ohmyc_core::assistant::types::JumpOutcome
+impl core::marker::Send for ohmyc_core::assistant::types::JumpOutcome
+impl core::marker::Sync for ohmyc_core::assistant::types::JumpOutcome
+impl core::marker::Unpin for ohmyc_core::assistant::types::JumpOutcome
+impl core::marker::UnsafeUnpin for ohmyc_core::assistant::types::JumpOutcome
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::assistant::types::JumpOutcome
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::assistant::types::JumpOutcome
+pub enum ohmyc_core::assistant::SessionLocator
+pub ohmyc_core::assistant::SessionLocator::Attached
+pub ohmyc_core::assistant::SessionLocator::CodexThread
+pub ohmyc_core::assistant::SessionLocator::CodexThread::thread_id: alloc::string::String
+pub ohmyc_core::assistant::SessionLocator::GhosttyTerminal
+pub ohmyc_core::assistant::SessionLocator::GhosttyTerminal::client_pid: i32
+pub ohmyc_core::assistant::SessionLocator::GhosttyTerminal::host_pid: i32
+pub ohmyc_core::assistant::SessionLocator::GhosttyTerminal::terminal_id: alloc::string::String
+pub ohmyc_core::assistant::SessionLocator::GhosttyTerminal::tty: alloc::string::String
+pub ohmyc_core::assistant::SessionLocator::GhosttyTerminal::window_id: alloc::string::String
+pub ohmyc_core::assistant::SessionLocator::None
+pub ohmyc_core::assistant::SessionLocator::TmuxPane
+pub ohmyc_core::assistant::SessionLocator::TmuxPane::bound_at_ms: i64
+pub ohmyc_core::assistant::SessionLocator::TmuxPane::client_pid: i32
+pub ohmyc_core::assistant::SessionLocator::TmuxPane::client_tty: core::option::Option<alloc::string::String>
+pub ohmyc_core::assistant::SessionLocator::TmuxPane::host_bundle_id: core::option::Option<alloc::string::String>
+pub ohmyc_core::assistant::SessionLocator::TmuxPane::host_pid: core::option::Option<i32>
+pub ohmyc_core::assistant::SessionLocator::TmuxPane::host_terminal_id: core::option::Option<alloc::string::String>
+pub ohmyc_core::assistant::SessionLocator::TmuxPane::host_window_id: core::option::Option<alloc::string::String>
+pub ohmyc_core::assistant::SessionLocator::TmuxPane::pane_id: alloc::string::String
+pub ohmyc_core::assistant::SessionLocator::TmuxPane::socket_path: core::option::Option<alloc::string::String>
+impl ohmyc_core::assistant::types::SessionLocator
+pub fn ohmyc_core::assistant::types::SessionLocator::same_tmux_binding(&self, &Self) -> bool
+impl core::clone::Clone for ohmyc_core::assistant::types::SessionLocator
+pub fn ohmyc_core::assistant::types::SessionLocator::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::assistant::types::SessionLocator
+impl core::cmp::PartialEq for ohmyc_core::assistant::types::SessionLocator
+pub fn ohmyc_core::assistant::types::SessionLocator::eq(&self, &Self) -> bool
+impl core::default::Default for ohmyc_core::assistant::types::SessionLocator
+pub fn ohmyc_core::assistant::types::SessionLocator::default() -> Self
+impl core::fmt::Debug for ohmyc_core::assistant::types::SessionLocator
+pub fn ohmyc_core::assistant::types::SessionLocator::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::assistant::types::SessionLocator
+impl serde_core::ser::Serialize for ohmyc_core::assistant::types::SessionLocator
+pub fn ohmyc_core::assistant::types::SessionLocator::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::assistant::types::SessionLocator
+pub fn ohmyc_core::assistant::types::SessionLocator::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::assistant::types::SessionLocator
+impl core::marker::Freeze for ohmyc_core::assistant::types::SessionLocator
+impl core::marker::Move for ohmyc_core::assistant::types::SessionLocator
+impl core::marker::Send for ohmyc_core::assistant::types::SessionLocator
+impl core::marker::Sync for ohmyc_core::assistant::types::SessionLocator
+impl core::marker::Unpin for ohmyc_core::assistant::types::SessionLocator
+impl core::marker::UnsafeUnpin for ohmyc_core::assistant::types::SessionLocator
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::assistant::types::SessionLocator
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::assistant::types::SessionLocator
+pub struct ohmyc_core::assistant::AgentSpec
+pub ohmyc_core::assistant::AgentSpec::display_name: &'static str
+pub ohmyc_core::assistant::AgentSpec::id: ohmyc_core::assistant::mapping::AssistantAgentId
+pub ohmyc_core::assistant::AgentSpec::live: bool
+pub ohmyc_core::assistant::AgentSpec::quota: core::option::Option<ohmyc_core::quota::types::QuotaProvider>
+pub ohmyc_core::assistant::AgentSpec::timeline_agent_name: core::option::Option<&'static str>
+impl core::clone::Clone for ohmyc_core::assistant::mapping::AgentSpec
+pub fn ohmyc_core::assistant::mapping::AgentSpec::clone(&self) -> Self
+impl core::fmt::Debug for ohmyc_core::assistant::mapping::AgentSpec
+pub fn ohmyc_core::assistant::mapping::AgentSpec::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for ohmyc_core::assistant::mapping::AgentSpec
+impl core::marker::Forget for ohmyc_core::assistant::mapping::AgentSpec
+impl core::marker::Freeze for ohmyc_core::assistant::mapping::AgentSpec
+impl core::marker::Move for ohmyc_core::assistant::mapping::AgentSpec
+impl core::marker::Send for ohmyc_core::assistant::mapping::AgentSpec
+impl core::marker::Sync for ohmyc_core::assistant::mapping::AgentSpec
+impl core::marker::Unpin for ohmyc_core::assistant::mapping::AgentSpec
+impl core::marker::UnsafeUnpin for ohmyc_core::assistant::mapping::AgentSpec
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::assistant::mapping::AgentSpec
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::assistant::mapping::AgentSpec
+pub struct ohmyc_core::assistant::AssistantAgent
+pub ohmyc_core::assistant::AssistantAgent::agent: ohmyc_core::assistant::mapping::AssistantAgentId
+pub ohmyc_core::assistant::AssistantAgent::display_name: alloc::string::String
+pub ohmyc_core::assistant::AssistantAgent::live: bool
+pub ohmyc_core::assistant::AssistantAgent::pending_sessions: u32
+pub ohmyc_core::assistant::AssistantAgent::quota_provider: core::option::Option<ohmyc_core::quota::types::QuotaProvider>
+pub ohmyc_core::assistant::AssistantAgent::sessions: alloc::vec::Vec<ohmyc_core::assistant::types::AssistantSession>
+impl core::clone::Clone for ohmyc_core::assistant::types::AssistantAgent
+pub fn ohmyc_core::assistant::types::AssistantAgent::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::assistant::types::AssistantAgent
+impl core::cmp::PartialEq for ohmyc_core::assistant::types::AssistantAgent
+pub fn ohmyc_core::assistant::types::AssistantAgent::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::assistant::types::AssistantAgent
+pub fn ohmyc_core::assistant::types::AssistantAgent::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::assistant::types::AssistantAgent
+impl serde_core::ser::Serialize for ohmyc_core::assistant::types::AssistantAgent
+pub fn ohmyc_core::assistant::types::AssistantAgent::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl core::marker::Forget for ohmyc_core::assistant::types::AssistantAgent
+impl core::marker::Freeze for ohmyc_core::assistant::types::AssistantAgent
+impl core::marker::Move for ohmyc_core::assistant::types::AssistantAgent
+impl core::marker::Send for ohmyc_core::assistant::types::AssistantAgent
+impl core::marker::Sync for ohmyc_core::assistant::types::AssistantAgent
+impl core::marker::Unpin for ohmyc_core::assistant::types::AssistantAgent
+impl core::marker::UnsafeUnpin for ohmyc_core::assistant::types::AssistantAgent
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::assistant::types::AssistantAgent
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::assistant::types::AssistantAgent
+pub struct ohmyc_core::assistant::AssistantSession
+pub ohmyc_core::assistant::AssistantSession::agent: ohmyc_core::assistant::mapping::AssistantAgentId
+pub ohmyc_core::assistant::AssistantSession::can_jump: bool
+pub ohmyc_core::assistant::AssistantSession::last_activity_at_ms: i64
+pub ohmyc_core::assistant::AssistantSession::pending_approvals: u32
+pub ohmyc_core::assistant::AssistantSession::project: alloc::string::String
+pub ohmyc_core::assistant::AssistantSession::reply_preview: core::option::Option<alloc::string::String>
+pub ohmyc_core::assistant::AssistantSession::session_id: alloc::string::String
+pub ohmyc_core::assistant::AssistantSession::status: ohmyc_core::assistant::types::AssistantStatus
+pub ohmyc_core::assistant::AssistantSession::title: alloc::string::String
+pub ohmyc_core::assistant::AssistantSession::unread_turn_id: core::option::Option<alloc::string::String>
+impl core::clone::Clone for ohmyc_core::assistant::types::AssistantSession
+pub fn ohmyc_core::assistant::types::AssistantSession::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::assistant::types::AssistantSession
+impl core::cmp::PartialEq for ohmyc_core::assistant::types::AssistantSession
+pub fn ohmyc_core::assistant::types::AssistantSession::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::assistant::types::AssistantSession
+pub fn ohmyc_core::assistant::types::AssistantSession::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::assistant::types::AssistantSession
+impl serde_core::ser::Serialize for ohmyc_core::assistant::types::AssistantSession
+pub fn ohmyc_core::assistant::types::AssistantSession::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl core::marker::Forget for ohmyc_core::assistant::types::AssistantSession
+impl core::marker::Freeze for ohmyc_core::assistant::types::AssistantSession
+impl core::marker::Move for ohmyc_core::assistant::types::AssistantSession
+impl core::marker::Send for ohmyc_core::assistant::types::AssistantSession
+impl core::marker::Sync for ohmyc_core::assistant::types::AssistantSession
+impl core::marker::Unpin for ohmyc_core::assistant::types::AssistantSession
+impl core::marker::UnsafeUnpin for ohmyc_core::assistant::types::AssistantSession
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::assistant::types::AssistantSession
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::assistant::types::AssistantSession
+pub struct ohmyc_core::assistant::AssistantSnapshot
+pub ohmyc_core::assistant::AssistantSnapshot::agents: alloc::vec::Vec<ohmyc_core::assistant::types::AssistantAgent>
+impl core::clone::Clone for ohmyc_core::assistant::types::AssistantSnapshot
+pub fn ohmyc_core::assistant::types::AssistantSnapshot::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::assistant::types::AssistantSnapshot
+impl core::cmp::PartialEq for ohmyc_core::assistant::types::AssistantSnapshot
+pub fn ohmyc_core::assistant::types::AssistantSnapshot::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::assistant::types::AssistantSnapshot
+pub fn ohmyc_core::assistant::types::AssistantSnapshot::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::assistant::types::AssistantSnapshot
+impl serde_core::ser::Serialize for ohmyc_core::assistant::types::AssistantSnapshot
+pub fn ohmyc_core::assistant::types::AssistantSnapshot::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl core::marker::Forget for ohmyc_core::assistant::types::AssistantSnapshot
+impl core::marker::Freeze for ohmyc_core::assistant::types::AssistantSnapshot
+impl core::marker::Move for ohmyc_core::assistant::types::AssistantSnapshot
+impl core::marker::Send for ohmyc_core::assistant::types::AssistantSnapshot
+impl core::marker::Sync for ohmyc_core::assistant::types::AssistantSnapshot
+impl core::marker::Unpin for ohmyc_core::assistant::types::AssistantSnapshot
+impl core::marker::UnsafeUnpin for ohmyc_core::assistant::types::AssistantSnapshot
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::assistant::types::AssistantSnapshot
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::assistant::types::AssistantSnapshot
+pub struct ohmyc_core::assistant::AssistantStore
+impl ohmyc_core::assistant::store::AssistantStore
+pub fn ohmyc_core::assistant::store::AssistantStore::apply(&mut self, ohmyc_core::assistant::types::HostEvent) -> bool
+pub fn ohmyc_core::assistant::store::AssistantStore::apply_from_client(&mut self, u64, ohmyc_core::assistant::types::HostEvent) -> bool
+pub fn ohmyc_core::assistant::store::AssistantStore::clear_t3_threads(&mut self)
+pub fn ohmyc_core::assistant::store::AssistantStore::disconnect_client(&mut self, u64) -> bool
+pub fn ohmyc_core::assistant::store::AssistantStore::expire_reports(&mut self, i64) -> bool
+pub fn ohmyc_core::assistant::store::AssistantStore::expire_source(&mut self, ohmyc_core::assistant::mapping::AssistantAgentId, &str) -> bool
+pub fn ohmyc_core::assistant::store::AssistantStore::locator(&self, &ohmyc_core::assistant::types::SessionKey) -> core::option::Option<ohmyc_core::assistant::types::SessionLocator>
+pub fn ohmyc_core::assistant::store::AssistantStore::mark_viewed(&mut self, &ohmyc_core::assistant::types::SessionKey, &str, i64) -> bool
+pub fn ohmyc_core::assistant::store::AssistantStore::new() -> Self
+pub fn ohmyc_core::assistant::store::AssistantStore::restore_viewed(&mut self, alloc::vec::Vec<ohmyc_core::assistant::store::ViewedReceipt>)
+pub fn ohmyc_core::assistant::store::AssistantStore::seed(&mut self, alloc::vec::Vec<ohmyc_core::assistant::store::SeedRow>)
+pub fn ohmyc_core::assistant::store::AssistantStore::set_client_busy(&mut self, u64, bool) -> bool
+pub fn ohmyc_core::assistant::store::AssistantStore::set_client_fallback_title(&mut self, u64, alloc::string::String) -> bool
+pub fn ohmyc_core::assistant::store::AssistantStore::snapshot(&self) -> ohmyc_core::assistant::types::AssistantSnapshot
+pub fn ohmyc_core::assistant::store::AssistantStore::sync_antigravity(&mut self, bool, i64) -> bool
+pub fn ohmyc_core::assistant::store::AssistantStore::viewed_receipts(&self) -> alloc::vec::Vec<ohmyc_core::assistant::store::ViewedReceipt>
+impl core::default::Default for ohmyc_core::assistant::store::AssistantStore
+pub fn ohmyc_core::assistant::store::AssistantStore::default() -> Self
+impl core::fmt::Debug for ohmyc_core::assistant::store::AssistantStore
+pub fn ohmyc_core::assistant::store::AssistantStore::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for ohmyc_core::assistant::store::AssistantStore
+impl core::marker::Freeze for ohmyc_core::assistant::store::AssistantStore
+impl core::marker::Move for ohmyc_core::assistant::store::AssistantStore
+impl core::marker::Send for ohmyc_core::assistant::store::AssistantStore
+impl core::marker::Sync for ohmyc_core::assistant::store::AssistantStore
+impl core::marker::Unpin for ohmyc_core::assistant::store::AssistantStore
+impl core::marker::UnsafeUnpin for ohmyc_core::assistant::store::AssistantStore
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::assistant::store::AssistantStore
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::assistant::store::AssistantStore
+pub struct ohmyc_core::assistant::SeedRow
+pub ohmyc_core::assistant::SeedRow::ended_at_ms: i64
+pub ohmyc_core::assistant::SeedRow::key: ohmyc_core::assistant::types::SessionKey
+pub ohmyc_core::assistant::SeedRow::project: alloc::string::String
+pub ohmyc_core::assistant::SeedRow::title: alloc::string::String
+impl core::clone::Clone for ohmyc_core::assistant::store::SeedRow
+pub fn ohmyc_core::assistant::store::SeedRow::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::assistant::store::SeedRow
+impl core::cmp::PartialEq for ohmyc_core::assistant::store::SeedRow
+pub fn ohmyc_core::assistant::store::SeedRow::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::assistant::store::SeedRow
+pub fn ohmyc_core::assistant::store::SeedRow::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::assistant::store::SeedRow
+impl core::marker::Forget for ohmyc_core::assistant::store::SeedRow
+impl core::marker::Freeze for ohmyc_core::assistant::store::SeedRow
+impl core::marker::Move for ohmyc_core::assistant::store::SeedRow
+impl core::marker::Send for ohmyc_core::assistant::store::SeedRow
+impl core::marker::Sync for ohmyc_core::assistant::store::SeedRow
+impl core::marker::Unpin for ohmyc_core::assistant::store::SeedRow
+impl core::marker::UnsafeUnpin for ohmyc_core::assistant::store::SeedRow
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::assistant::store::SeedRow
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::assistant::store::SeedRow
+pub struct ohmyc_core::assistant::SessionKey
+pub ohmyc_core::assistant::SessionKey::agent: ohmyc_core::assistant::mapping::AssistantAgentId
+pub ohmyc_core::assistant::SessionKey::session_id: alloc::string::String
+impl core::clone::Clone for ohmyc_core::assistant::types::SessionKey
+pub fn ohmyc_core::assistant::types::SessionKey::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::assistant::types::SessionKey
+impl core::cmp::Ord for ohmyc_core::assistant::types::SessionKey
+pub fn ohmyc_core::assistant::types::SessionKey::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for ohmyc_core::assistant::types::SessionKey
+pub fn ohmyc_core::assistant::types::SessionKey::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for ohmyc_core::assistant::types::SessionKey
+pub fn ohmyc_core::assistant::types::SessionKey::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::fmt::Debug for ohmyc_core::assistant::types::SessionKey
+pub fn ohmyc_core::assistant::types::SessionKey::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for ohmyc_core::assistant::types::SessionKey
+pub fn ohmyc_core::assistant::types::SessionKey::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::StructuralPartialEq for ohmyc_core::assistant::types::SessionKey
+impl serde_core::ser::Serialize for ohmyc_core::assistant::types::SessionKey
+pub fn ohmyc_core::assistant::types::SessionKey::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::assistant::types::SessionKey
+pub fn ohmyc_core::assistant::types::SessionKey::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::assistant::types::SessionKey
+impl core::marker::Freeze for ohmyc_core::assistant::types::SessionKey
+impl core::marker::Move for ohmyc_core::assistant::types::SessionKey
+impl core::marker::Send for ohmyc_core::assistant::types::SessionKey
+impl core::marker::Sync for ohmyc_core::assistant::types::SessionKey
+impl core::marker::Unpin for ohmyc_core::assistant::types::SessionKey
+impl core::marker::UnsafeUnpin for ohmyc_core::assistant::types::SessionKey
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::assistant::types::SessionKey
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::assistant::types::SessionKey
+pub struct ohmyc_core::assistant::TurnOrder
+pub ohmyc_core::assistant::TurnOrder::host_started_at_ms: i64
+pub ohmyc_core::assistant::TurnOrder::turn_id: alloc::string::String
+impl core::clone::Clone for ohmyc_core::assistant::types::TurnOrder
+pub fn ohmyc_core::assistant::types::TurnOrder::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::assistant::types::TurnOrder
+impl core::cmp::Ord for ohmyc_core::assistant::types::TurnOrder
+pub fn ohmyc_core::assistant::types::TurnOrder::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for ohmyc_core::assistant::types::TurnOrder
+pub fn ohmyc_core::assistant::types::TurnOrder::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for ohmyc_core::assistant::types::TurnOrder
+pub fn ohmyc_core::assistant::types::TurnOrder::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::fmt::Debug for ohmyc_core::assistant::types::TurnOrder
+pub fn ohmyc_core::assistant::types::TurnOrder::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::assistant::types::TurnOrder
+impl serde_core::ser::Serialize for ohmyc_core::assistant::types::TurnOrder
+pub fn ohmyc_core::assistant::types::TurnOrder::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::assistant::types::TurnOrder
+pub fn ohmyc_core::assistant::types::TurnOrder::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::assistant::types::TurnOrder
+impl core::marker::Freeze for ohmyc_core::assistant::types::TurnOrder
+impl core::marker::Move for ohmyc_core::assistant::types::TurnOrder
+impl core::marker::Send for ohmyc_core::assistant::types::TurnOrder
+impl core::marker::Sync for ohmyc_core::assistant::types::TurnOrder
+impl core::marker::Unpin for ohmyc_core::assistant::types::TurnOrder
+impl core::marker::UnsafeUnpin for ohmyc_core::assistant::types::TurnOrder
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::assistant::types::TurnOrder
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::assistant::types::TurnOrder
+pub struct ohmyc_core::assistant::ViewedReceipt
+pub ohmyc_core::assistant::ViewedReceipt::key: ohmyc_core::assistant::types::SessionKey
+pub ohmyc_core::assistant::ViewedReceipt::order: ohmyc_core::assistant::types::TurnOrder
+pub ohmyc_core::assistant::ViewedReceipt::viewed_at_ms: i64
+impl core::clone::Clone for ohmyc_core::assistant::store::ViewedReceipt
+pub fn ohmyc_core::assistant::store::ViewedReceipt::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::assistant::store::ViewedReceipt
+impl core::cmp::PartialEq for ohmyc_core::assistant::store::ViewedReceipt
+pub fn ohmyc_core::assistant::store::ViewedReceipt::eq(&self, &Self) -> bool
+impl core::fmt::Debug for ohmyc_core::assistant::store::ViewedReceipt
+pub fn ohmyc_core::assistant::store::ViewedReceipt::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for ohmyc_core::assistant::store::ViewedReceipt
+impl serde_core::ser::Serialize for ohmyc_core::assistant::store::ViewedReceipt
+pub fn ohmyc_core::assistant::store::ViewedReceipt::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::assistant::store::ViewedReceipt
+pub fn ohmyc_core::assistant::store::ViewedReceipt::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::assistant::store::ViewedReceipt
+impl core::marker::Freeze for ohmyc_core::assistant::store::ViewedReceipt
+impl core::marker::Move for ohmyc_core::assistant::store::ViewedReceipt
+impl core::marker::Send for ohmyc_core::assistant::store::ViewedReceipt
+impl core::marker::Sync for ohmyc_core::assistant::store::ViewedReceipt
+impl core::marker::Unpin for ohmyc_core::assistant::store::ViewedReceipt
+impl core::marker::UnsafeUnpin for ohmyc_core::assistant::store::ViewedReceipt
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::assistant::store::ViewedReceipt
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::assistant::store::ViewedReceipt
+pub const ohmyc_core::assistant::AGENT_SPECS: [ohmyc_core::assistant::mapping::AgentSpec; 10]
+pub const ohmyc_core::assistant::WIRE_VERSION: u64
+pub fn ohmyc_core::assistant::is_codex_thread_id(&str) -> bool
+pub fn ohmyc_core::assistant::parse_frame(&str) -> core::result::Result<ohmyc_core::assistant::types::HostEvent, ohmyc_core::assistant::types::FrameError>
 pub mod ohmyc_core::claude_home
 pub fn ohmyc_core::claude_home::join<P: core::convert::AsRef<std::path::Path>>(P) -> core::result::Result<std::path::PathBuf, ohmyc_core::error::ApiError>
 pub fn ohmyc_core::claude_home::plugins_dir() -> core::result::Result<std::path::PathBuf, ohmyc_core::error::ApiError>
@@ -87,16 +1195,31 @@ pub mod ohmyc_core::components::frontmatter
 pub fn ohmyc_core::components::frontmatter::parse(&str) -> core::result::Result<(serde_json::value::Value, alloc::string::String), ohmyc_core::error::ApiError>
 pub fn ohmyc_core::components::frontmatter::stringify(&serde_json::value::Value, &str) -> core::result::Result<alloc::string::String, ohmyc_core::error::ApiError>
 pub mod ohmyc_core::components::skills
+pub struct ohmyc_core::components::skills::InstallLock
+pub ohmyc_core::components::skills::InstallLock::file: std::path::PathBuf
+pub ohmyc_core::components::skills::InstallLock::skills_dir: std::path::PathBuf
+impl core::marker::Forget for ohmyc_core::components::skills::InstallLock
+impl core::marker::Freeze for ohmyc_core::components::skills::InstallLock
+impl core::marker::Move for ohmyc_core::components::skills::InstallLock
+impl core::marker::Send for ohmyc_core::components::skills::InstallLock
+impl core::marker::Sync for ohmyc_core::components::skills::InstallLock
+impl core::marker::Unpin for ohmyc_core::components::skills::InstallLock
+impl core::marker::UnsafeUnpin for ohmyc_core::components::skills::InstallLock
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::components::skills::InstallLock
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::components::skills::InstallLock
 pub struct ohmyc_core::components::skills::Skill
 pub ohmyc_core::components::skills::Skill::badges: alloc::vec::Vec<serde_json::value::Value>
 pub ohmyc_core::components::skills::Skill::content: alloc::string::String
 pub ohmyc_core::components::skills::Skill::dir_name: alloc::string::String
 pub ohmyc_core::components::skills::Skill::frontmatter: serde_json::value::Value
 pub ohmyc_core::components::skills::Skill::id: alloc::string::String
+pub ohmyc_core::components::skills::Skill::install_source: core::option::Option<alloc::string::String>
+pub ohmyc_core::components::skills::Skill::linked: core::option::Option<bool>
 pub ohmyc_core::components::skills::Skill::locator_id: alloc::string::String
 pub ohmyc_core::components::skills::Skill::origins: alloc::vec::Vec<ohmyc_core::components::Origin>
 pub ohmyc_core::components::skills::Skill::plugin_id: core::option::Option<alloc::string::String>
 pub ohmyc_core::components::skills::Skill::raw: alloc::string::String
+pub ohmyc_core::components::skills::Skill::real_dir: core::option::Option<alloc::string::String>
 pub ohmyc_core::components::skills::Skill::scope: ohmyc_core::components::Scope
 pub ohmyc_core::components::skills::Skill::source: ohmyc_core::components::ComponentSource
 pub ohmyc_core::components::skills::Skill::source_kind: ohmyc_core::components::SourceKind
@@ -117,6 +1240,7 @@ impl core::marker::Unpin for ohmyc_core::components::skills::Skill
 impl core::marker::UnsafeUnpin for ohmyc_core::components::skills::Skill
 impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::components::skills::Skill
 impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::components::skills::Skill
+pub fn ohmyc_core::components::skills::apply_install_sources(&mut [ohmyc_core::components::skills::Skill], &[ohmyc_core::components::skills::InstallLock])
 pub fn ohmyc_core::components::skills::create(&std::path::Path, &serde_json::value::Value, &str) -> core::result::Result<ohmyc_core::components::skills::Skill, ohmyc_core::error::ApiError>
 pub fn ohmyc_core::components::skills::delete(&std::path::Path, &str) -> core::result::Result<bool, ohmyc_core::error::ApiError>
 pub fn ohmyc_core::components::skills::get(&std::path::Path, &str) -> core::result::Result<core::option::Option<ohmyc_core::components::skills::Skill>, ohmyc_core::error::ApiError>
@@ -1389,6 +2513,35 @@ impl core::marker::UnsafeUnpin for ohmyc_core::quota::types::UsageWindow
 impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::quota::types::UsageWindow
 impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::quota::types::UsageWindow
 pub mod ohmyc_core::settings
+pub enum ohmyc_core::settings::KeyDisplay
+pub ohmyc_core::settings::KeyDisplay::Caption
+pub ohmyc_core::settings::KeyDisplay::Hhkb
+pub ohmyc_core::settings::KeyDisplay::Keycaps
+pub ohmyc_core::settings::KeyDisplay::Off
+impl core::clone::Clone for ohmyc_core::settings::KeyDisplay
+pub fn ohmyc_core::settings::KeyDisplay::clone(&self) -> Self
+impl core::cmp::Eq for ohmyc_core::settings::KeyDisplay
+impl core::cmp::PartialEq for ohmyc_core::settings::KeyDisplay
+pub fn ohmyc_core::settings::KeyDisplay::eq(&self, &Self) -> bool
+impl core::default::Default for ohmyc_core::settings::KeyDisplay
+pub fn ohmyc_core::settings::KeyDisplay::default() -> Self
+impl core::fmt::Debug for ohmyc_core::settings::KeyDisplay
+pub fn ohmyc_core::settings::KeyDisplay::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for ohmyc_core::settings::KeyDisplay
+impl core::marker::StructuralPartialEq for ohmyc_core::settings::KeyDisplay
+impl serde_core::ser::Serialize for ohmyc_core::settings::KeyDisplay
+pub fn ohmyc_core::settings::KeyDisplay::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::settings::KeyDisplay
+pub fn ohmyc_core::settings::KeyDisplay::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::settings::KeyDisplay
+impl core::marker::Freeze for ohmyc_core::settings::KeyDisplay
+impl core::marker::Move for ohmyc_core::settings::KeyDisplay
+impl core::marker::Send for ohmyc_core::settings::KeyDisplay
+impl core::marker::Sync for ohmyc_core::settings::KeyDisplay
+impl core::marker::Unpin for ohmyc_core::settings::KeyDisplay
+impl core::marker::UnsafeUnpin for ohmyc_core::settings::KeyDisplay
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::settings::KeyDisplay
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::settings::KeyDisplay
 pub enum ohmyc_core::settings::SettingSource
 pub ohmyc_core::settings::SettingSource::Default
 pub ohmyc_core::settings::SettingSource::Env
@@ -1414,6 +2567,7 @@ impl core::marker::UnsafeUnpin for ohmyc_core::settings::SettingSource
 impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::settings::SettingSource
 impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::settings::SettingSource
 pub struct ohmyc_core::settings::AppSettingsFile
+pub ohmyc_core::settings::AppSettingsFile::assistant: core::option::Option<ohmyc_core::settings::AssistantSettings>
 pub ohmyc_core::settings::AppSettingsFile::menubar: core::option::Option<ohmyc_core::settings::MenubarSettings>
 pub ohmyc_core::settings::AppSettingsFile::quota: core::option::Option<ohmyc_core::settings::QuotaSettings>
 pub ohmyc_core::settings::AppSettingsFile::theme: core::option::Option<ohmyc_core::settings::ThemeSettings>
@@ -1437,6 +2591,28 @@ impl core::marker::Unpin for ohmyc_core::settings::AppSettingsFile
 impl core::marker::UnsafeUnpin for ohmyc_core::settings::AppSettingsFile
 impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::settings::AppSettingsFile
 impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::settings::AppSettingsFile
+pub struct ohmyc_core::settings::AssistantSettings
+pub ohmyc_core::settings::AssistantSettings::enabled: core::option::Option<bool>
+pub ohmyc_core::settings::AssistantSettings::key_display: core::option::Option<ohmyc_core::settings::KeyDisplay>
+impl core::clone::Clone for ohmyc_core::settings::AssistantSettings
+pub fn ohmyc_core::settings::AssistantSettings::clone(&self) -> Self
+impl core::default::Default for ohmyc_core::settings::AssistantSettings
+pub fn ohmyc_core::settings::AssistantSettings::default() -> Self
+impl core::fmt::Debug for ohmyc_core::settings::AssistantSettings
+pub fn ohmyc_core::settings::AssistantSettings::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl serde_core::ser::Serialize for ohmyc_core::settings::AssistantSettings
+pub fn ohmyc_core::settings::AssistantSettings::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl<'de> serde_core::de::Deserialize<'de> for ohmyc_core::settings::AssistantSettings
+pub fn ohmyc_core::settings::AssistantSettings::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Forget for ohmyc_core::settings::AssistantSettings
+impl core::marker::Freeze for ohmyc_core::settings::AssistantSettings
+impl core::marker::Move for ohmyc_core::settings::AssistantSettings
+impl core::marker::Send for ohmyc_core::settings::AssistantSettings
+impl core::marker::Sync for ohmyc_core::settings::AssistantSettings
+impl core::marker::Unpin for ohmyc_core::settings::AssistantSettings
+impl core::marker::UnsafeUnpin for ohmyc_core::settings::AssistantSettings
+impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::settings::AssistantSettings
+impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::settings::AssistantSettings
 pub struct ohmyc_core::settings::MenubarSettings
 pub ohmyc_core::settings::MenubarSettings::icon_visible: core::option::Option<bool>
 pub ohmyc_core::settings::MenubarSettings::view: core::option::Option<alloc::string::String>
@@ -1523,6 +2699,8 @@ impl<T> core::marker::UnsafeUnpin for ohmyc_core::settings::ResolvedSetting<T> w
 impl<T> core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::settings::ResolvedSetting<T> where T: core::panic::unwind_safe::RefUnwindSafe
 impl<T> core::panic::unwind_safe::UnwindSafe for ohmyc_core::settings::ResolvedSetting<T> where T: core::panic::unwind_safe::UnwindSafe
 pub struct ohmyc_core::settings::ResolvedSettings
+pub ohmyc_core::settings::ResolvedSettings::assistant_enabled: ohmyc_core::settings::ResolvedSetting<bool>
+pub ohmyc_core::settings::ResolvedSettings::assistant_key_display: ohmyc_core::settings::KeyDisplay
 pub ohmyc_core::settings::ResolvedSettings::menubar_icon_visible: ohmyc_core::settings::ResolvedSetting<bool>
 pub ohmyc_core::settings::ResolvedSettings::menubar_view: ohmyc_core::settings::ResolvedSetting<alloc::string::String>
 pub ohmyc_core::settings::ResolvedSettings::providers: alloc::collections::btree::map::BTreeMap<ohmyc_core::quota::types::QuotaProvider, ohmyc_core::settings::ResolvedSetting<bool>>
@@ -1994,6 +3172,7 @@ impl core::marker::UnsafeUnpin for ohmyc_core::timeline::SessionTool
 impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::timeline::SessionTool
 impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::timeline::SessionTool
 pub struct ohmyc_core::timeline::SkillUsage
+pub ohmyc_core::timeline::SkillUsage::last_used_at: i64
 pub ohmyc_core::timeline::SkillUsage::name: alloc::string::String
 pub ohmyc_core::timeline::SkillUsage::uses: i64
 pub ohmyc_core::timeline::SkillUsage::weekly: alloc::vec::Vec<ohmyc_core::timeline::SkillUsagePoint>
