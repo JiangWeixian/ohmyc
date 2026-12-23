@@ -144,9 +144,12 @@ export const GalleryApply: Story = {
     expect(getComputedStyle(preview, '::after').backgroundImage).toContain('radial-gradient')
     await waitFor(() => expect(Number(getComputedStyle(preview, '::before').opacity)).toBeGreaterThan(0.9))
 
-    fireEvent.keyDown(canvas.getByLabelText(/Available layouts/), { key: 'ArrowRight' })
+    const carousel = canvas.getByLabelText(/Available layouts/)
+    fireEvent.keyDown(carousel, { key: 'ArrowRight' })
     await canvas.findByText('Bricks & Quota')
-    fireEvent.keyDown(canvas.getByLabelText(/Available layouts/), { key: 'ArrowRight' })
+    // The previous scroll can finish after the next navigation has started.
+    fireEvent(carousel, new Event('scrollend'))
+    fireEvent.keyDown(carousel, { key: 'ArrowRight' })
     await canvas.findByText('Quota Focus')
     const region = canvas.getByRole('region', { name: 'Quota providers, scrollable' })
     region.style.maxHeight = '40px'
