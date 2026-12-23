@@ -1,4 +1,8 @@
-import { render, screen } from '@testing-library/react'
+import {
+  cleanup,
+  render,
+  screen,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
   describe,
@@ -91,25 +95,22 @@ describe('UpdateDialog', () => {
     expect(properties.onInstall).not.toHaveBeenCalled()
   })
 
-  it('accepts stable and canary channels but ignores invalid DOM values', async () => {
+  it('switches between stable and canary channels with the shared select', async () => {
     const user = userEvent.setup()
     const properties = renderDialog({ status: 'upToDate', channel: 'stable', currentVersion: '0.2.0', checkedAt: 'now' })
-    const select = screen.getByLabelText('Update channel')
+    const select = screen.getByRole('combobox', { name: 'Update channel' })
 
     expect(screen.getByText('No newer Stable release.')).toBeInTheDocument()
-    await user.selectOptions(select, 'canary')
+    await user.click(select)
+    await user.click(screen.getByRole('option', { name: 'Canary' }))
     expect(properties.onSetChannel).toHaveBeenLastCalledWith('canary')
-    await user.selectOptions(select, 'stable')
-    expect(properties.onSetChannel).toHaveBeenLastCalledWith('stable')
 
-    const invalidOption = document.createElement('option')
-    invalidOption.value = 'nightly'
-    invalidOption.textContent = 'Nightly'
-    select.append(invalidOption)
-    await user.selectOptions(select, 'nightly')
-    expect(properties.onSetChannel).toHaveBeenCalledTimes(2)
-    expect(properties.onSetChannel).not.toHaveBeenCalledWith('nightly')
-    expect(properties.onInstall).not.toHaveBeenCalled()
+    cleanup()
+    const stableProperties = renderDialog({ status: 'upToDate', channel: 'canary', currentVersion: '0.2.0', checkedAt: 'now' })
+    await user.click(screen.getByRole('combobox', { name: 'Update channel' }))
+    await user.click(screen.getByRole('option', { name: 'Stable' }))
+    expect(stableProperties.onSetChannel).toHaveBeenLastCalledWith('stable')
+    expect(stableProperties.onInstall).not.toHaveBeenCalled()
   })
 
   it('disables installation controls during installation', () => {
