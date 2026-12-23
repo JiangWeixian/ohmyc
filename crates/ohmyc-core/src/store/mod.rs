@@ -14,8 +14,7 @@ pub use provenance::ComponentKind;
 
 const ENV_HOME: &str = "OHMYC_HOME";
 
-/// Resolve `$OHMYC_HOME` (default `~/.config/ohmyc/`). Mirrors
-/// `packages/cli/src/server/services/config-locator.ts::writeBaseDir`.
+/// Resolve `$OHMYC_HOME` (default `~/.config/ohmyc/`).
 pub fn base_dir() -> Result<PathBuf, ApiError> {
     if let Ok(home) = std::env::var(ENV_HOME) {
         if !home.is_empty() {

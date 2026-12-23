@@ -15,7 +15,7 @@ OhMyC shows you what your AI coding tools have been up to. Claude Code, Codex,
 and OpenCode each keep their own records; OhMyC puts them in one window: what
 ran, when, how many tokens it cost, which projects you actually spent time in.
 It also lists the agents, skills, commands, and plugins sitting on your machine.
-Nothing leaves your computer.
+Your session history stays on your computer.
 
 <p align="center">
   <a href="https://github.com/JiangWeixian/ohmyc/releases/latest">
@@ -69,8 +69,8 @@ Full details, requirements, and configuration:
 
 ### 3. Click Check again
 
-Back in OhMyC. The screen switches over, and from here on your sessions land in
-Monitor and Timeline on their own.
+Return to OhMyC and click **Check again**. Once setup finishes, the app opens
+Timeline. New sessions appear in Timeline and Monitor automatically.
 
 Nothing showing up? See
 [when something looks wrong](#when-something-looks-wrong) below.
@@ -79,20 +79,26 @@ Nothing showing up? See
 
 | Screen | What it is for |
 | --- | --- |
-| **Monitor** | Recent activity at a glance. You land here. |
-| **Timeline** | Days and projects, down to single sessions and turns. |
+| **Timeline** | The default view. Browse days and projects down to individual sessions and turns. |
+| **Monitor** | Recent activity at a glance. |
+| **Quota** | Check usage limits and reset times for connected providers. |
 | **Explorer** | The agents, skills, commands, and plugins on this machine. |
-| **Menu bar** (Mac) | Heatmap and chart without opening the window. |
+| **Settings** | Configure quota polling, the menu bar layout, and the assistant panel. |
+| **Menu bar** (Mac) | Check activity and quota without opening the main window. |
 
 Press **⌘K** to switch theme (Monitor, Phosphor Mono, Amber CRT, Retro Wave,
 Cyberpunk) and pick calm or expressive intensity. To move around: `g m`
-Monitor, `g t` Timeline, `g a` Agents, `g s` Skills, `g c` Commands.
+Monitor, `g t` Timeline, `g q` Quota, `g a` Agents, `g s` Skills, `g c` Commands,
+and `g p` Plugins.
 
 ## Your data
 
-Everything OhMyC collects sits in `~/.config/ohmyc/` on your own machine. No
-account, no upload, no sync. Delete that folder and it is gone. If you keep
-your files somewhere else, set `OHMYC_HOME` to point there.
+OhMyC stores your timeline in `~/.config/ohmyc/timeline.db` by default.
+Set `OHMYC_HOME` to use another data directory. Your coding tools keep their
+own transcripts separately.
+
+Quota checks contact the configured providers. The desktop app checks GitHub
+Releases for updates.
 
 <details>
 <summary>Where Explorer goes looking</summary>

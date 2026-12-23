@@ -5,11 +5,7 @@ import path from 'node:path'
 
 import pino from 'pino'
 
-// Build the real pino logger lazily. This matters because the pino-roll
-// transport runs `mkdir: true` on `$OHMYC_HOME/logs` and we must not create
-// that directory before `migrateLegacyHome()` has had a chance to rename
-// `~/.cui` into place — otherwise the migration sees the target dir and
-// silently skips, orphaning the legacy data.
+// Delay filesystem writes until a command logs its first message.
 let cached: pino.Logger | undefined
 
 function build(): pino.Logger {
@@ -60,17 +56,8 @@ function get(): pino.Logger {
   return (cached ??= build())
 }
 
-// Plain object (not Proxy) so that vi.spyOn(logger, 'info') works in tests.
-// Each method is an own property that defers logger construction until the
-// first call — which is always after `migrateLegacyHome()` has run.
 export const logger = {
   info: ((...args: Parameters<pino.Logger['info']>) => get().info(...args)) as pino.Logger['info'],
   error: ((...args: Parameters<pino.Logger['error']>) => get().error(...args)) as pino.Logger['error'],
   warn: ((...args: Parameters<pino.Logger['warn']>) => get().warn(...args)) as pino.Logger['warn'],
-  debug: ((...args: Parameters<pino.Logger['debug']>) => get().debug(...args)) as pino.Logger['debug'],
-  fatal: ((...args: Parameters<pino.Logger['fatal']>) => get().fatal(...args)) as pino.Logger['fatal'],
-  trace: ((...args: Parameters<pino.Logger['trace']>) => get().trace(...args)) as pino.Logger['trace'],
-  child: ((...args: Parameters<pino.Logger['child']>) => get().child(...args)) as pino.Logger['child'],
 }
-
-export default logger

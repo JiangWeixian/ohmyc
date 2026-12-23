@@ -1,4 +1,4 @@
-// Dashboard CLI subcommands for the OhMyC timeline plugin — install, uninstall, sync, ingest, doctor.
+// Dashboard CLI subcommands for the OhMyC timeline plugin — install, uninstall, sync, doctor.
 import { execSync } from 'node:child_process'
 import {
   existsSync,
@@ -180,7 +180,7 @@ export async function runUninstall(): Promise<void> {
     delete registry.plugins['ohmyc-timeline']
     writeInstalledPlugins(registry)
   }
-  logger.info('Plugin removed. Database preserved — run `cu dashboard --install` to re-register.')
+  logger.info('Plugin removed. Database preserved — run `ohmyc dashboard --install` to re-register.')
 }
 
 // ------------------------------------------------------------------

@@ -13,8 +13,7 @@
 
 OhMyC 让你看见自己的 AI 编程工具都干了些什么。Claude Code、Codex、OpenCode 各记
 各的，OhMyC 把它们放进同一个窗口：跑了什么、什么时候跑的、花了多少 token、时间
-都花在哪些项目上，顺带列出本机装的 agents、skills、commands、plugins。数据不出
-你的电脑。
+都花在哪些项目上，顺带列出本机装的 agents、skills、commands、plugins。会话记录保存在本机。
 
 <p align="center">
   <a href="https://github.com/JiangWeixian/ohmyc/releases/latest">
@@ -65,8 +64,8 @@ codex plugin marketplace add JiangWeixian/ohmyc-plugins
 
 ### 3. 点 Check again
 
-回到 OhMyC 点一下，界面就切过去了。之后你的会话会自己进 Monitor 和 Timeline，
-不用再管。
+回到 OhMyC，点 **Check again**。设置完成后会打开 Timeline，之后的新会话会自动
+出现在 Timeline 和 Monitor 里。
 
 还是什么都没有？看下面的[看着不对劲的时候](#看着不对劲的时候)。
 
@@ -74,19 +73,23 @@ codex plugin marketplace add JiangWeixian/ohmyc-plugins
 
 | 界面 | 用来干嘛 |
 | --- | --- |
-| **Monitor** | 一眼看最近在忙什么，打开就是这页 |
-| **Timeline** | 按天、按项目往下翻到单个会话和回合 |
+| **Timeline** | 默认打开这一页。按天、按项目查看单个会话和回合 |
+| **Monitor** | 一眼看最近在忙什么 |
+| **Quota** | 查看各服务商的额度使用情况和重置时间 |
 | **Explorer** | 本机的 agents、skills、commands、plugins |
-| **菜单栏**（Mac） | 不开窗口也能看热力图和图表 |
+| **Settings** | 设置额度查询、菜单栏布局和助手面板 |
+| **菜单栏**（Mac） | 不打开主窗口也能查看活动和额度 |
 
 按 **⌘K** 换主题（Monitor、Phosphor Mono、Amber CRT、Retro Wave、Cyberpunk），
 以及 calm / expressive 两档强度。跳转快捷键：`g m` Monitor、`g t` Timeline、
-`g a` Agents、`g s` Skills、`g c` Commands。
+`g q` Quota、`g a` Agents、`g s` Skills、`g c` Commands、`g p` Plugins。
 
 ## 你的数据
 
-OhMyC 收集的东西都放在本机的 `~/.config/ohmyc/`。不需要账号，不上传，不同步。
-删掉那个目录就什么都不剩。文件想放别处，设个 `OHMYC_HOME` 指过去。
+OhMyC 默认把时间线存到 `~/.config/ohmyc/timeline.db`。可以通过 `OHMYC_HOME`
+指定其他数据目录。各编程工具会另外保存自己的原始会话记录。
+
+查询额度时，OhMyC 会访问已配置的服务商。桌面应用会通过 GitHub Releases 检查更新。
 
 <details>
 <summary>Explorer 会去翻哪些目录</summary>
