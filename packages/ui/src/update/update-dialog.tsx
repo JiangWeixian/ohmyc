@@ -1,6 +1,13 @@
 import { snapshotRelease } from './update-state'
 import { MarkdownRenderer } from '@/components/markdown-renderer'
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import {
   NativeDialog,
   NativeDialogContent,
   NativeDialogDescription,
@@ -83,7 +90,7 @@ export function UpdateDialog({
 
   return (
     <NativeDialog open={open} onOpenChange={onOpenChange}>
-      <NativeDialogContent className="w-[calc(100vw-32px)] max-w-[560px] border-[var(--border-default)] bg-[var(--surface-overlay)] text-[var(--text-primary)]">
+      <NativeDialogContent className="max-h-[calc(100dvh-32px)] w-[calc(100vw-32px)] max-w-[560px] overflow-y-auto border-[var(--border-default)] bg-[var(--surface-overlay)] text-[var(--text-primary)]">
         <NativeDialogHeader>
           <NativeDialogTitle>Updates</NativeDialogTitle>
           <NativeDialogDescription className="text-[var(--text-secondary)]">
@@ -94,21 +101,26 @@ export function UpdateDialog({
         {snapshot && (
           <label className="flex items-center justify-between gap-4 text-sm text-[var(--text-secondary)]">
             Update channel
-            <select
-              aria-label="Update channel"
+            <Select
               value={snapshot.channel}
               disabled={busy}
-              onChange={(event) => {
-                const channel = event.target.value
+              onValueChange={(channel) => {
                 if (isUpdateChannel(channel)) {
                   onSetChannel(channel)
                 }
               }}
-              className="rounded-[var(--radius-md)] border border-[var(--border-default)] bg-[var(--surface-base)] px-3 py-1.5 text-[var(--text-primary)] outline-none focus:ring-2 focus:ring-[var(--border-default)] disabled:opacity-50"
             >
-              <option value="stable">Stable</option>
-              <option value="canary">Canary</option>
-            </select>
+              <SelectTrigger
+                aria-label="Update channel"
+                className="w-[110px] border-[var(--border-default)] bg-[var(--surface-base)] text-[var(--text-primary)]"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="border-[var(--border-default)] bg-[var(--surface-overlay)] text-[var(--text-primary)]">
+                <SelectItem value="stable">Stable</SelectItem>
+                <SelectItem value="canary">Canary</SelectItem>
+              </SelectContent>
+            </Select>
           </label>
         )}
 
@@ -139,7 +151,7 @@ export function UpdateDialog({
           )}
         </div>
 
-        <NativeDialogFooter>
+        <NativeDialogFooter className="[&_button]:w-full sm:[&_button]:w-auto">
           <button
             type="button"
             onClick={() => onOpenChange(false)}
