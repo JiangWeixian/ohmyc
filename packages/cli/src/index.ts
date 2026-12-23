@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 // CLI entry point — install/uninstall/sync/doctor for the timeline plugin.
-// Session ingest is provided by the bundled @ohmyc/timeline-plugin assets
-// installed by `ohmyc dashboard --install`.
+// The timeline plugin handles session ingest.
 import { cac } from 'cac'
 
 import {
@@ -19,7 +18,7 @@ cli
   .option('--install', 'Install the timeline plugin and run initial backfill')
   .option('--uninstall', 'Remove the timeline plugin (preserves database)')
   .option('--sync', 'Scan all transcripts and import missing sessions')
-  .option('--doctor', 'Diagnose plugin, hooks, and database health')
+  .option('--doctor', 'Check plugin registration, jq availability, and database health')
   .action(async (options) => {
     try {
       if (options.install) {

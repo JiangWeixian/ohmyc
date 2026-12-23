@@ -451,13 +451,13 @@ function displayProject(project: string): string {
  * Returns a summary of whether the session was new or an update.
  *
  * @param db - Database handle conforming to {@link SqliteDatabase}.
- * @param sessionId - Unique session identifier.
+ * @param _sessionId - Retained for compatibility. The writer uses data.sessionId.
  * @param data - Pre-parsed session data to write.
  * @returns Summary of the write operation.
  */
 export function upsertSessionData(
   db: SqliteDatabase,
-  sessionId: string,
+  _sessionId: string,
   data: ParsedSessionData,
 ): IngestResult {
   return createWriter(db).writeSession(data)

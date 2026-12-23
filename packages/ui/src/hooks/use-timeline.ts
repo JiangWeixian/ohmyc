@@ -121,14 +121,3 @@ export function useTimelineEvents(params: { project?: string; year?: number }) {
     queryFn: async () => (await request('timeline.events', args)) ?? { days: [] },
   })
 }
-
-/** Independent session counts and tokens with legacy fallback over the calendar range. */
-export function useTimelineRangeSummary(from: string, to: string) {
-  return useQuery({
-    queryKey: ['timeline', 'summary', from, to],
-    refetchInterval: 30_000,
-    queryFn: () => request('timeline.summary', {
-      from: isoDateToUtcMs(from), to: isoDateToUtcMs(to),
-    }),
-  })
-}

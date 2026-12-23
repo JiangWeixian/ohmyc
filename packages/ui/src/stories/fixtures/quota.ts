@@ -6,7 +6,6 @@
 import type { UsageSnapshot } from '@/hooks/use-quota'
 
 const MIN = 60_000
-const HOUR = 60 * MIN
 
 function isoFromNow(offsetMs: number): string {
   return new Date(Date.now() + offsetMs).toISOString()

@@ -1,10 +1,5 @@
-//! Read installed plugins and known marketplaces from
-//! `<claude_home>/plugins/`. Read-only; mirrors the TS
-//! `PluginService` in `packages/cli/src/server/services/plugin-service.ts`.
-//!
-//! Slice-6 scope cut: enabled-state merge uses a single settings path
-//! (`<claude_home>/settings.json`). Multi-path merge (user + project +
-//! project-local) can be added when project-scoped settings context lands.
+//! Read installed Claude Code and Codex plugins and known marketplaces.
+//! Claude Code enabled states come from the supplied settings file.
 
 mod claude;
 mod codex;
