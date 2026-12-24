@@ -15,7 +15,12 @@ const queryClient = new QueryClient({
 
 function Panel() {
   const { data } = useAppSettings()
-  return <AssistantPanel keyDisplay={data?.assistantEnabled.value ? data.assistantKeyDisplay : 'off'} />
+  return (
+    <AssistantPanel
+      keyDisplay={data?.assistantEnabled.value ? data.assistantKeyDisplay : 'off'}
+      globalKeys={data?.assistantGlobalKeys}
+    />
+  )
 }
 
 export function Assistant() {

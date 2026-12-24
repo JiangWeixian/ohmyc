@@ -3,6 +3,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
 } from '@testing-library/react'
 import {
   afterEach,
@@ -15,11 +16,39 @@ import {
 import { KeyDisplay } from '@/components/assistant/key-display'
 import { keyLifetime, listenForKeys } from '@/components/assistant/key-input'
 
+const subscribe = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/tauri-event-bridge', () => ({ subscribe }))
+
 const rect = { left: 0, top: 100, width: 212, height: 112 }
 
 describe('Mini key display', () => {
   afterEach(() => {
     vi.useRealTimers()
+  })
+
+  it('only subscribes when opted in and replaces external key feedback without a history', async () => {
+    const stop = vi.fn()
+    subscribe.mockResolvedValue(stop)
+    const display = (globalKeys: boolean) => <KeyDisplay globalKeys={globalKeys} mode="hhkb" rect={rect} above={false} />
+    const { container, rerender } = render(display(false))
+    expect(subscribe).not.toHaveBeenCalled()
+    rerender(display(true))
+    await waitFor(() => expect(subscribe).toHaveBeenCalledWith('assistant:global-key', expect.any(Function), 'assistant'))
+    const send = subscribe.mock.calls[0]![1]
+    act(() => send([0, false, false, false, false]))
+    expect(container.textContent).toBe('A')
+    expect(container.querySelector('[data-code="KeyA"]')).toHaveAttribute('data-down', 'true')
+    act(() => send([60, false, false, true, false]))
+    expect(container.textContent).toBe('⇧')
+    expect(container.querySelector('[data-code="ShiftRight"]')).toHaveAttribute('data-down', 'true')
+    act(() => send([35, false, false, true, true]))
+    expect(container.textContent).toBe('⇧ ⌘ P')
+    act(() => send([999, false, false, false, false]))
+    expect(container).toBeEmptyDOMElement()
+    rerender(display(false))
+    expect(stop).toHaveBeenCalledOnce()
+    act(() => send([0, false, false, false, false]))
+    expect(container).toBeEmptyDOMElement()
   })
 
   it('uses 60 blank US keycaps and highlights the HHKB arrow layer', () => {

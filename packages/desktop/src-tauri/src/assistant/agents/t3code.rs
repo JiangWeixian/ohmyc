@@ -22,8 +22,17 @@ fn database() -> Option<Connection> {
     Some(db)
 }
 
-pub(in crate::assistant) async fn read() -> Option<Vec<HostEvent>> {
-    tokio::task::spawn_blocking(|| snapshot(&database()?).ok())
+// A successful empty query means T3 is available but idle. The watcher
+// supplies Default after the database has been unavailable beyond its grace period.
+#[derive(Default, PartialEq)]
+pub(in crate::assistant) enum Threads {
+    #[default]
+    Unavailable,
+    Connected(Vec<HostEvent>),
+}
+
+pub(in crate::assistant) async fn read() -> Option<Threads> {
+    tokio::task::spawn_blocking(|| snapshot(&database()?).ok().map(Threads::Connected))
         .await
         .ok()
         .flatten()
@@ -181,6 +190,25 @@ mod tests {
     const ID: &str = "003a4d31-465d-40dc-bdb8-014172ccccca";
 
     #[test]
+    #[ignore = "requires an active local T3 Code database"]
+    fn live_snapshot_read_only() {
+        let db = database().expect("local T3 Code database");
+        let mut store = AssistantStore::new();
+        store.replace_t3_threads(Some(&snapshot(&db).unwrap()));
+        let panel = store.snapshot();
+        let t3 = panel
+            .agents
+            .iter()
+            .find(|a| a.agent == AssistantAgentId::T3Code)
+            .unwrap();
+        assert!(t3.live);
+        assert!(t3
+            .sessions
+            .iter()
+            .any(|s| s.status == AssistantStatus::Working && s.can_jump));
+    }
+
+    #[test]
     #[ignore = "opens the active T3CODE_THREAD_ID in the local T3 Code desktop app"]
     fn live_thread_jump() {
         let key = SessionKey {
@@ -259,10 +287,7 @@ mod tests {
         assert_eq!(visit(&db, ID).as_deref(), Some(""));
         let mut store = AssistantStore::new();
         let rows = |store: &mut AssistantStore| {
-            store.clear_t3_threads();
-            for event in snapshot(&db).unwrap() {
-                store.apply(event);
-            }
+            store.replace_t3_threads(Some(&snapshot(&db).unwrap()));
             store
                 .snapshot()
                 .agents
@@ -301,6 +326,16 @@ mod tests {
         assert!(snapshot(&db).unwrap().is_empty());
         assert!(rows(&mut store).is_empty());
         assert!(store.locator(&key).is_none());
+        let connected = |store: &AssistantStore| {
+            store
+                .snapshot()
+                .agents
+                .iter()
+                .any(|a| a.agent == AssistantAgentId::T3Code && a.live)
+        };
+        assert!(connected(&store));
+        store.replace_t3_threads(None);
+        assert!(!connected(&store));
         assert!(visit(&db, ID).is_none());
     }
 }

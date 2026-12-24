@@ -70,6 +70,7 @@ pub struct ResolvedSettings {
     /// Desktop assistant panel. Off also stops its socket and watchers.
     pub assistant_enabled: ResolvedSetting<bool>,
     pub assistant_key_display: KeyDisplay,
+    pub assistant_global_keys: bool,
 }
 
 impl ResolvedSettings {
@@ -148,6 +149,8 @@ pub struct AssistantSettings {
     pub enabled: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub key_display: Option<KeyDisplay>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub global_keys: Option<bool>,
 }
 
 #[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
@@ -236,6 +239,11 @@ fn merge(file: &mut AppSettingsFile, patch: &SettingsPatch) {
         }
         if pa.key_display.is_some() {
             assistant.key_display = pa.key_display;
+        }
+        if pa.enabled == Some(false) || assistant.key_display.unwrap_or_default() == KeyDisplay::Off {
+            assistant.global_keys = None;
+        } else if let Some(global) = pa.global_keys {
+            assistant.global_keys = Some(global);
         }
     }
 }
@@ -411,6 +419,7 @@ pub fn resolve_with(file: &AppSettingsFile, env: &dyn Fn(&str) -> Option<String>
         theme_intensity,
         assistant_enabled,
         assistant_key_display: file.assistant.as_ref().and_then(|a| a.key_display).unwrap_or_default(),
+        assistant_global_keys: file.assistant.as_ref().and_then(|a| a.global_keys).unwrap_or(false),
     }
 }
 
@@ -454,6 +463,26 @@ mod tests {
             SettingSource::Default
         ));
         assert!(matches!(r.theme_id.source, SettingSource::Default));
+    }
+
+    #[test]
+    fn global_keys_require_opt_in_and_reset_when_disabled() {
+        let mut file = AppSettingsFile::default();
+        let mut patch = |value| {
+            merge(
+                &mut file,
+                &serde_json::from_value(serde_json::json!({"assistant": value})).unwrap(),
+            );
+            resolve_with(&file, &no_env).assistant_global_keys
+        };
+        assert!(!patch(serde_json::json!({"enabled":true, "keyDisplay":"hhkb"})));
+        assert!(patch(serde_json::json!({"globalKeys":true})));
+        assert!(patch(serde_json::json!({"keyDisplay":"caption"})));
+        assert!(!patch(serde_json::json!({"keyDisplay":"off"})));
+        assert!(!patch(serde_json::json!({"keyDisplay":"hhkb"})));
+        assert!(patch(serde_json::json!({"globalKeys":true})));
+        assert!(!patch(serde_json::json!({"enabled":false})));
+        assert!(!patch(serde_json::json!({"enabled":true})));
     }
 
     #[test]

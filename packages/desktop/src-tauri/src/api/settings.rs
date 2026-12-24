@@ -13,19 +13,36 @@ pub const SETTINGS_CHANGED_EVENT: &str = "settings:changed";
 
 #[tauri::command]
 pub fn settings_get() -> Result<ResolvedSettings, ApiError> {
-    Ok(settings::resolve())
+    let settings = settings::resolve();
+    #[cfg(target_os = "macos")]
+    if settings.assistant_global_keys && !objc2_core_graphics::CGPreflightListenEventAccess() {
+        // Access may have been revoked while the app was closed. Only a
+        // fresh user action may request permission again.
+        return Ok(ResolvedSettings {
+            assistant_global_keys: false,
+            ..settings
+        });
+    }
+    Ok(settings)
 }
 
 #[tauri::command]
 pub fn settings_set(app: AppHandle, patch: SettingsPatch) -> Result<ResolvedSettings, ApiError> {
     validate_patch(&patch)?;
+    #[cfg(target_os = "macos")]
+    if patch.assistant.as_ref().and_then(|a| a.global_keys) == Some(true)
+        && !objc2_core_graphics::CGPreflightListenEventAccess()
+        && !objc2_core_graphics::CGRequestListenEventAccess()
+    {
+        return Err(ApiError::Validation("Input Monitoring permission required".into()));
+    }
     settings::write_patch(&patch)?;
     // Side effects only after the write lands: a failed write must leave
     // native state (and other windows) untouched.
     if let Some(visible) = patch.menubar.as_ref().and_then(|m| m.icon_visible) {
         apply_menubar_visibility(&app, visible);
     }
-    let resolved = settings::resolve();
+    let resolved = settings_get()?;
     if patch.assistant.as_ref().is_some_and(|a| a.enabled.is_some()) {
         // The resolved value, not the patch: an env override wins over the file.
         crate::assistant::apply_enabled(&app, resolved.assistant_enabled.value);

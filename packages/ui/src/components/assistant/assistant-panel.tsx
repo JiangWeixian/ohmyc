@@ -37,7 +37,7 @@ function startDrag() {
   request('assistant.start_drag', {}).catch(() => {})
 }
 
-export function AssistantPanel({ keyDisplay = 'off' }: { keyDisplay?: KeyMode }) {
+export function AssistantPanel({ keyDisplay = 'off', globalKeys = false }: { keyDisplay?: KeyMode; globalKeys?: boolean }) {
   const qc = useQueryClient()
   const { data } = useAssistant()
   const { data: quota } = useQuota()
@@ -301,7 +301,8 @@ export function AssistantPanel({ keyDisplay = 'off' }: { keyDisplay?: KeyMode })
       {panel}
       {keyDisplay !== 'off' && layout.keys && (
         <KeyDisplay
-          key={keyDisplay}
+          key={`${keyDisplay}-${globalKeys}`}
+          globalKeys={globalKeys}
           mode={keyDisplay}
           rect={{
             ...layout.keys,
