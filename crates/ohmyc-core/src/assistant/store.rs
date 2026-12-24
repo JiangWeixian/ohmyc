@@ -203,6 +203,7 @@ pub struct AssistantStore {
     pane_bound_at_ms: HashMap<(Option<String>, String), (i64, u64)>,
     clients: HashMap<u64, ClientBinding>,
     antigravity_running: bool,
+    t3_connected: bool,
     /// Sessions a hook-based host reported open. Unlike `clients`, nothing
     /// disconnects to end these; `expire_reports` does.
     reported: HashMap<SessionKey, i64>,
@@ -275,7 +276,17 @@ impl AssistantStore {
 
     /// T3 supplies complete snapshots. Drop obsolete rows but preserve viewed receipts.
     pub fn clear_t3_threads(&mut self) {
+        self.t3_connected = false;
         self.sessions.retain(|key, _| key.agent != AssistantAgentId::T3Code);
+    }
+
+    /// An empty snapshot is a connected source. None means discovery failed.
+    pub fn replace_t3_threads(&mut self, events: Option<&[HostEvent]>) {
+        self.clear_t3_threads();
+        self.t3_connected = events.is_some();
+        for event in events.unwrap_or_default() {
+            self.apply(event.clone());
+        }
     }
 
     /// A closed connection can only retract its own binding.
@@ -895,7 +906,7 @@ impl AssistantStore {
                     agent: spec.id,
                     display_name: spec.display_name.to_string(),
                     quota_provider: spec.quota,
-                    live: spec.live,
+                    live: spec.live || (spec.id == AssistantAgentId::T3Code && self.t3_connected),
                     pending_sessions,
                     sessions,
                 }

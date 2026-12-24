@@ -28,29 +28,30 @@ use super::geometry::{Frame, WorkArea, WEBVIEW_HEIGHT, WEBVIEW_WIDTH};
 static ACCEPTS_KEY: AtomicBool = AtomicBool::new(false);
 
 thread_local! {
-    // AppKit delivers both monitors on the main thread.
-    static PANEL_MOUSE: RefCell<Option<PanelMouse>> = const { RefCell::new(None) };
+    // AppKit delivers event monitors on the main thread.
+    static PANEL_INPUT: RefCell<Option<PanelInput>> = const { RefCell::new(None) };
 }
 
-struct MouseMonitor(Retained<AnyObject>);
+struct EventMonitor(Retained<AnyObject>);
 
-impl Drop for MouseMonitor {
+impl Drop for EventMonitor {
     fn drop(&mut self) {
         // SAFETY: Each token returned by NSEvent is removed exactly once.
         unsafe { NSEvent::removeMonitor(&self.0) };
     }
 }
 
-struct PanelMouse {
+struct PanelInput {
     panel: Retained<NSPanel>,
     close_observer: Retained<ProtocolObject<dyn NSObjectProtocol>>,
-    tracking: Option<(Frame, [MouseMonitor; 2])>,
+    tracking: Option<(Frame, [EventMonitor; 2])>,
+    keys: Option<EventMonitor>,
 }
 
-impl PanelMouse {
+impl PanelInput {
     fn new(panel: &NSPanel) -> Self {
         let close = RcBlock::new(|_: NonNull<NSNotification>| {
-            drop(PANEL_MOUSE.take());
+            drop(PANEL_INPUT.take());
         });
         // SAFETY: Observe only this panel's close, synchronously on the posting thread.
         let close_observer = unsafe {
@@ -65,10 +66,11 @@ impl PanelMouse {
             panel: panel.retain(),
             close_observer,
             tracking: None,
+            keys: None,
         }
     }
 
-    fn monitors() -> Option<[MouseMonitor; 2]> {
+    fn monitors() -> Option<[EventMonitor; 2]> {
         // Local while interactive, global while events pass to another app.
         // A drag keeps its original target until the button comes up.
         let mask =
@@ -79,8 +81,8 @@ impl PanelMouse {
         });
         let global = RcBlock::new(|_: NonNull<NSEvent>| sync_mouse());
         // SAFETY: The local monitor always returns the original event.
-        let local = MouseMonitor(unsafe { NSEvent::addLocalMonitorForEventsMatchingMask_handler(mask, &local) }?);
-        let global = MouseMonitor(NSEvent::addGlobalMonitorForEventsMatchingMask_handler(mask, &global)?);
+        let local = EventMonitor(unsafe { NSEvent::addLocalMonitorForEventsMatchingMask_handler(mask, &local) }?);
+        let global = EventMonitor(NSEvent::addGlobalMonitorForEventsMatchingMask_handler(mask, &global)?);
         Some([local, global])
     }
 
@@ -96,7 +98,7 @@ impl PanelMouse {
     }
 }
 
-impl Drop for PanelMouse {
+impl Drop for PanelInput {
     fn drop(&mut self) {
         // SAFETY: This is the observer registered in new for this panel.
         unsafe { NSNotificationCenter::defaultCenter().removeObserver(self.close_observer.as_ref()) };
@@ -104,8 +106,79 @@ impl Drop for PanelMouse {
     }
 }
 
+#[link(name = "Carbon", kind = "framework")]
+unsafe extern "C" {
+    fn IsSecureEventInputEnabled() -> u8;
+}
+
+fn wants_global_keys(settings: &ohmyc_core::settings::ResolvedSettings) -> bool {
+    settings.assistant_enabled.value
+        && settings.assistant_key_display != ohmyc_core::settings::KeyDisplay::Off
+        && settings.assistant_global_keys
+}
+
+/// AppKit sends the global monitor only events delivered to other apps.
+/// The token belongs to this panel and is dropped on disable or close.
+pub(in crate::assistant) fn set_global_keys(window: &WebviewWindow, settings: &ohmyc_core::settings::ResolvedSettings) {
+    use objc2_app_kit::NSEventModifierFlags as Flags;
+    use tauri::Emitter;
+
+    let enabled = wants_global_keys(settings) && objc2_core_graphics::CGPreflightListenEventAccess();
+    let target = window.clone();
+    with_ns_window(window, move |_| {
+        PANEL_INPUT.with_borrow_mut(|state| {
+            let Some(panel) = state else { return };
+            if !enabled {
+                panel.keys = None;
+                return;
+            }
+            if panel.keys.is_some() {
+                return;
+            }
+            let display = RcBlock::new(move |event: NonNull<NSEvent>| {
+                // SAFETY: Carbon's secure input query has no arguments or preconditions.
+                if unsafe { IsSecureEventInputEnabled() } != 0 || !target.is_visible().unwrap_or(false) {
+                    return;
+                }
+                // SAFETY: AppKit owns the event during this synchronous callback.
+                let event = unsafe { event.as_ref() };
+                let flags = event.modifierFlags();
+                if event.r#type() == objc2_app_kit::NSEventType::FlagsChanged {
+                    // Ignore releases so they don't replace a shortcut with
+                    // just the last modifier that was lifted.
+                    let pressed = match event.keyCode() {
+                        54 | 55 => Flags::Command,
+                        56 | 60 => Flags::Shift,
+                        58 | 61 => Flags::Option,
+                        59 | 62 => Flags::Control,
+                        _ => return,
+                    };
+                    if !flags.contains(pressed) {
+                        return;
+                    }
+                }
+                // Only physical positions for Mini. Never request characters,
+                // input field contents, or the clipboard from another app.
+                let position = (
+                    event.keyCode(),
+                    flags.contains(Flags::Control),
+                    flags.contains(Flags::Option),
+                    flags.contains(Flags::Shift),
+                    flags.contains(Flags::Command),
+                );
+                let _ = target.emit_to(ASSISTANT_WINDOW_LABEL, "assistant:global-key", position);
+            });
+            panel.keys = NSEvent::addGlobalMonitorForEventsMatchingMask_handler(
+                NSEventMask::KeyDown | NSEventMask::FlagsChanged,
+                &display,
+            )
+            .map(EventMonitor);
+        });
+    });
+}
+
 fn sync_mouse() {
-    PANEL_MOUSE.with_borrow(|state| {
+    PANEL_INPUT.with_borrow(|state| {
         let Some(mouse) = state else { return };
         let Some((frame, _)) = &mouse.tracking else { return };
         if NSEvent::pressedMouseButtons() != 0 {
@@ -166,7 +239,7 @@ unsafe fn convert_to_panel(ns_window: *mut c_void) {
     let class: *const AnyClass = assistant_panel_class();
     objc2::ffi::object_setClass(ns_window.cast::<AnyObject>(), class);
     let panel = &*ns_window.cast::<NSPanel>();
-    PANEL_MOUSE.set(Some(PanelMouse::new(panel)));
+    PANEL_INPUT.set(Some(PanelInput::new(panel)));
     panel.setAcceptsMouseMovedEvents(true);
     panel.setStyleMask(panel.styleMask() | NSWindowStyleMask::NonactivatingPanel);
     panel.setAnimationBehavior(NSWindowAnimationBehavior::None);
@@ -192,7 +265,7 @@ unsafe fn set_frame_and_key(webview: &PlatformWebview, frame: Frame) {
     let ns_window = webview.ns_window();
     let panel = &*ns_window.cast::<NSPanel>();
     if let Some(mtm) = MainThreadMarker::new() {
-        PANEL_MOUSE.with_borrow_mut(|state| {
+        PANEL_INPUT.with_borrow_mut(|state| {
             if let Some(mouse) = state.as_mut().filter(|mouse| std::ptr::eq(&*mouse.panel, panel)) {
                 mouse.prepare_resize(frame);
             }
@@ -349,6 +422,22 @@ pub(in crate::assistant) fn restore_focus(window: &WebviewWindow, expanded: impl
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn global_keys_need_both_the_panel_and_an_explicit_opt_in() {
+        use ohmyc_core::settings::{resolve_with, AppSettingsFile, KeyDisplay};
+        let mut s = resolve_with(&AppSettingsFile::default(), &|_| None);
+        s.assistant_enabled.value = true;
+        s.assistant_key_display = KeyDisplay::Hhkb;
+        assert!(!wants_global_keys(&s));
+        s.assistant_global_keys = true;
+        assert!(wants_global_keys(&s));
+        s.assistant_enabled.value = false;
+        assert!(!wants_global_keys(&s));
+        s.assistant_enabled.value = true;
+        s.assistant_key_display = KeyDisplay::Off;
+        assert!(!wants_global_keys(&s));
+    }
 
     #[test]
     fn resizing_an_expanded_list_does_not_reclaim_keyboard_focus() {

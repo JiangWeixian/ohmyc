@@ -2,6 +2,7 @@ import './key-display.css'
 
 import { useEffect, useState } from 'react'
 
+import { type GlobalKey, globalStroke } from './global-key'
 import { Hhkb } from './hhkb'
 import {
   keyChannel,
@@ -15,7 +16,7 @@ import { useAppSettings } from '@/hooks/use-app-settings'
 import type { AssistantLayout } from '@ohmyc/shared'
 
 // The main window and menubar each have a separate webview. Only Mini
-// consumes their transient events. No desktop input monitoring permission.
+// consumes these app-local events. Global feedback has its own opt-in channel.
 export function KeySource() {
   const { data } = useAppSettings()
   const enabled = /Mac/.test(navigator.userAgent) && data?.assistantEnabled.value && (data.assistantKeyDisplay ?? 'off') !== 'off'
@@ -37,6 +38,7 @@ interface Props {
   mode: Exclude<KeyMode, 'off'>
   rect: NonNullable<AssistantLayout['keys']>
   above: boolean
+  globalKeys?: boolean
 }
 
 function append(last: Stroke | null, next: Stroke): Stroke {
@@ -59,35 +61,56 @@ function append(last: Stroke | null, next: Stroke): Stroke {
 
 const slots = ['first', 'second', 'third', 'fourth', 'fifth']
 
-export function KeyDisplay({ mode, rect, above }: Props) {
+export function KeyDisplay({ mode, rect, above, globalKeys = false }: Props) {
   const [stroke, setStroke] = useState<Stroke | null>(null)
   useEffect(() => {
     let release: ReturnType<typeof setTimeout>
     let idle: ReturnType<typeof setTimeout>
-    function show(next: Stroke | null) {
+    function show(next: Stroke | null, replace = false) {
       clearTimeout(release)
       clearTimeout(idle)
       if (!next) {
         setStroke(null)
         return
       }
-      setStroke(last => append(last, next))
+      setStroke(last => replace ? next : append(last, next))
       release = setTimeout(() => setStroke(last => last && { ...last, codes: [] }), 180)
       idle = setTimeout(() => setStroke(null), keyLifetime)
     }
 
+    let disposed = false
+    let unlisten: (() => void) | undefined
+    if (globalKeys) {
+      void import('@/lib/tauri-event-bridge').then(async ({ subscribe }) => {
+        if (disposed) {
+          return
+        }
+        const off = await subscribe<GlobalKey>('assistant:global-key', (key) => {
+          if (!disposed) {
+            show(globalStroke(key), true)
+          }
+        }, 'assistant')
+        if (disposed) {
+          off()
+        } else {
+          unlisten = off
+        }
+      }).catch(() => { /* App-local feedback still works outside Tauri. */ })
+    }
     const stop = listenForKeys(show)
     const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(keyChannel)
     const receive = (event: MessageEvent<Stroke | null>) => show(event.data)
     channel?.addEventListener('message', receive)
     return () => {
+      disposed = true
+      unlisten?.()
       stop()
       channel?.removeEventListener('message', receive)
       channel?.close()
       clearTimeout(release)
       clearTimeout(idle)
     }
-  }, [])
+  }, [globalKeys])
 
   if (!stroke) {
     return null

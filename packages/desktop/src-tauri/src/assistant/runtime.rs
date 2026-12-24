@@ -61,6 +61,7 @@ impl Running {
                     .quota_provider
                     .is_some_and(|provider| settings.quota_enabled.value && settings.provider_enabled(provider))
         });
+        snapshot.agents.sort_by_key(|agent| !agent.live);
         snapshot
     }
 
@@ -147,6 +148,9 @@ pub fn refresh_settings(app: &AppHandle, resolved: &ResolvedSettings) {
         return;
     };
     *running.settings.lock().unwrap() = resolved.clone();
+    if let Some(window) = running.window() {
+        panel::set_global_keys(&window, resolved);
+    }
     running.emit_changed();
 }
 
@@ -192,7 +196,7 @@ fn start(app: &AppHandle) -> Option<Arc<Running>> {
             move |store, sessions, now| presence.update(store, sessions, now),
         );
     }
-    let mut previous = Vec::new();
+    let mut previous = t3code::Threads::default();
     watch(
         &running,
         Duration::from_secs(5),
@@ -201,10 +205,10 @@ fn start(app: &AppHandle) -> Option<Arc<Running>> {
             if previous == events {
                 return false;
             }
-            store.clear_t3_threads();
-            for event in &events {
-                store.apply(event.clone());
-            }
+            store.replace_t3_threads(match &events {
+                t3code::Threads::Connected(rows) => Some(rows),
+                t3code::Threads::Unavailable => None,
+            });
             previous = events;
             true
         },
@@ -292,6 +296,7 @@ fn watch<T, F>(
 
 fn open_window(running: &Arc<Running>, frame: Frame) -> tauri::Result<()> {
     let window = panel::open_window(&running.app, frame)?;
+    panel::set_global_keys(&window, &running.settings.lock().unwrap());
     let on_move = running.clone();
     let moved_window = window.clone();
     window.on_window_event(move |event| {

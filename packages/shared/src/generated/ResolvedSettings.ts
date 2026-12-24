@@ -8,4 +8,4 @@ export type ResolvedSettings = { quotaEnabled: ResolvedSetting<boolean>, quotaPo
 /**
  * Desktop assistant panel. Off also stops its socket and watchers.
  */
-assistantEnabled: ResolvedSetting<boolean>, assistantKeyDisplay: KeyDisplay, };
+assistantEnabled: ResolvedSetting<boolean>, assistantKeyDisplay: KeyDisplay, assistantGlobalKeys: boolean, };

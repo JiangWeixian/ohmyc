@@ -70,6 +70,39 @@ describe('AssistantPanelSwitch', () => {
     }
   })
 
+  it('keeps global keys opt-in and clears consent when feedback is disabled', async () => {
+    setUserAgent('Macintosh')
+    renderWithProviders(<AssistantPanelSwitch />)
+    fireEvent.click(await screen.findByRole('switch', { name: 'Show the assistant panel' }))
+    expect(screen.queryByRole('switch', { name: 'Global key display' })).toBeNull()
+    fireEvent.click(await screen.findByRole('button', { name: 'HHKB' }))
+    const toggle = await screen.findByRole('switch', { name: 'Global key display' })
+    expect(toggle).toHaveAttribute('aria-checked', 'false')
+    fireEvent.click(toggle)
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'true'))
+    fireEvent.click(screen.getByRole('button', { name: 'Off' }))
+    await waitFor(() => expect(toggle).not.toBeInTheDocument())
+    fireEvent.click(screen.getByRole('button', { name: 'Caption' }))
+    expect(await screen.findByRole('switch', { name: 'Global key display' })).toHaveAttribute('aria-checked', 'false')
+  })
+
+  it('explains denied permission without switching away from local keys', async () => {
+    setUserAgent('Macintosh')
+    const settings = defaultResolvedSettings()
+    settings.assistantEnabled = { value: true, source: 'settings', envVar: null }
+    settings.assistantKeyDisplay = 'hhkb'
+    setMockHandler('settings.get', async () => settings)
+    setMockHandler('settings.set', async () => {
+      throw Object.assign(new Error('Permission denied'), { code: 'Validation', detail: 'Input Monitoring permission required' })
+    })
+    renderWithProviders(<AssistantPanelSwitch />)
+    const toggle = await screen.findByRole('switch', { name: 'Global key display' })
+    fireEvent.click(toggle)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Input Monitoring')
+    expect(toggle).toHaveAttribute('aria-checked', 'false')
+    expect(screen.getByRole('button', { name: 'HHKB' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
   it('is locked when an environment variable decides the value', async () => {
     setUserAgent('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)')
     const settings = defaultResolvedSettings()

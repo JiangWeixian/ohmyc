@@ -129,6 +129,7 @@ pub fn ohmyc_core::assistant::store::AssistantStore::expire_source(&mut self, oh
 pub fn ohmyc_core::assistant::store::AssistantStore::locator(&self, &ohmyc_core::assistant::types::SessionKey) -> core::option::Option<ohmyc_core::assistant::types::SessionLocator>
 pub fn ohmyc_core::assistant::store::AssistantStore::mark_viewed(&mut self, &ohmyc_core::assistant::types::SessionKey, &str, i64) -> bool
 pub fn ohmyc_core::assistant::store::AssistantStore::new() -> Self
+pub fn ohmyc_core::assistant::store::AssistantStore::replace_t3_threads(&mut self, core::option::Option<&[ohmyc_core::assistant::types::HostEvent]>)
 pub fn ohmyc_core::assistant::store::AssistantStore::restore_viewed(&mut self, alloc::vec::Vec<ohmyc_core::assistant::store::ViewedReceipt>)
 pub fn ohmyc_core::assistant::store::AssistantStore::seed(&mut self, alloc::vec::Vec<ohmyc_core::assistant::store::SeedRow>)
 pub fn ohmyc_core::assistant::store::AssistantStore::set_client_busy(&mut self, u64, bool) -> bool
@@ -978,6 +979,7 @@ pub fn ohmyc_core::assistant::store::AssistantStore::expire_source(&mut self, oh
 pub fn ohmyc_core::assistant::store::AssistantStore::locator(&self, &ohmyc_core::assistant::types::SessionKey) -> core::option::Option<ohmyc_core::assistant::types::SessionLocator>
 pub fn ohmyc_core::assistant::store::AssistantStore::mark_viewed(&mut self, &ohmyc_core::assistant::types::SessionKey, &str, i64) -> bool
 pub fn ohmyc_core::assistant::store::AssistantStore::new() -> Self
+pub fn ohmyc_core::assistant::store::AssistantStore::replace_t3_threads(&mut self, core::option::Option<&[ohmyc_core::assistant::types::HostEvent]>)
 pub fn ohmyc_core::assistant::store::AssistantStore::restore_viewed(&mut self, alloc::vec::Vec<ohmyc_core::assistant::store::ViewedReceipt>)
 pub fn ohmyc_core::assistant::store::AssistantStore::seed(&mut self, alloc::vec::Vec<ohmyc_core::assistant::store::SeedRow>)
 pub fn ohmyc_core::assistant::store::AssistantStore::set_client_busy(&mut self, u64, bool) -> bool
@@ -2593,6 +2595,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::settings::AppSettin
 impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::settings::AppSettingsFile
 pub struct ohmyc_core::settings::AssistantSettings
 pub ohmyc_core::settings::AssistantSettings::enabled: core::option::Option<bool>
+pub ohmyc_core::settings::AssistantSettings::global_keys: core::option::Option<bool>
 pub ohmyc_core::settings::AssistantSettings::key_display: core::option::Option<ohmyc_core::settings::KeyDisplay>
 impl core::clone::Clone for ohmyc_core::settings::AssistantSettings
 pub fn ohmyc_core::settings::AssistantSettings::clone(&self) -> Self
@@ -2700,6 +2703,7 @@ impl<T> core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::settings::Resolv
 impl<T> core::panic::unwind_safe::UnwindSafe for ohmyc_core::settings::ResolvedSetting<T> where T: core::panic::unwind_safe::UnwindSafe
 pub struct ohmyc_core::settings::ResolvedSettings
 pub ohmyc_core::settings::ResolvedSettings::assistant_enabled: ohmyc_core::settings::ResolvedSetting<bool>
+pub ohmyc_core::settings::ResolvedSettings::assistant_global_keys: bool
 pub ohmyc_core::settings::ResolvedSettings::assistant_key_display: ohmyc_core::settings::KeyDisplay
 pub ohmyc_core::settings::ResolvedSettings::menubar_icon_visible: ohmyc_core::settings::ResolvedSetting<bool>
 pub ohmyc_core::settings::ResolvedSettings::menubar_view: ohmyc_core::settings::ResolvedSetting<alloc::string::String>

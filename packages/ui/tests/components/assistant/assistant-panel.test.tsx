@@ -115,6 +115,25 @@ describe('AssistantPanel', () => {
     expect(calls.viewed).toEqual([])
   })
 
+  it('keeps idle T3 Code discoverable without inventing a quota or a session', async () => {
+    const snapshot = assistantSnapshot()
+    snapshot.agents = [{
+      ...snapshot.agents[0]!,
+      agent: 't3code',
+      displayName: 'T3 Code',
+      quotaProvider: null,
+      sessions: [],
+      pendingSessions: 0,
+      live: true,
+    }]
+    install({ outcome: 'confirmed' }, snapshot)
+    renderWithProviders(<AssistantPanel />)
+    fireEvent.click(await control(/Agent quotas/))
+    fireEvent.click(await control(/T3 Code, 0 sessions/))
+    expect(await screen.findByText(/T3 Code is connected/)).toBeVisible()
+    expect(await control(/Working sessions, 0/)).toBeVisible()
+  })
+
   it('opens a T3 Code reply by thread without attributing a provider quota or assuming a visit', async () => {
     const snapshot = assistantSnapshot()
     const agent = snapshot.agents[0]!

@@ -29,6 +29,7 @@ tempfile = { workspace = true }
 tokio = { version = "1", features = ["time"] }
 
 [target."cfg(target_os = \"macos\")".dependencies]
+objc2-core-graphics = { version = "0.3", default-features = false, features = ["CGEvent"] }
 objc2-application-services = { version = "0.3", default-features = false, features = ["HIServices", "AXUIElement", "AXError", "libc"] }
 objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFArray", "CFString", "CFURL", "CFNumber"] }
 rusqlite = { version = "0.32", features = ["bundled"] }

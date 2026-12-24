@@ -29,6 +29,7 @@ export function defaultResolvedSettings(): ResolvedSettings {
     themeId: { value: 'phosphor', source: 'default', envVar: null },
     themeIntensity: { value: 'expressive', source: 'default', envVar: null },
     assistantKeyDisplay: 'off',
+    assistantGlobalKeys: false,
     assistantEnabled: { value: false, source: 'default', envVar: null },
   }
 }
@@ -67,6 +68,12 @@ export function mergeSettingsPatch(base: ResolvedSettings, patch: SettingsPatch)
   }
   if (patch.assistant?.enabled !== undefined) {
     next.assistantEnabled = { value: patch.assistant.enabled, source: 'settings', envVar: null }
+  }
+  if (patch.assistant?.globalKeys !== undefined) {
+    next.assistantGlobalKeys = patch.assistant.globalKeys
+  }
+  if (!next.assistantEnabled.value || next.assistantKeyDisplay === 'off') {
+    next.assistantGlobalKeys = false
   }
   return next
 }

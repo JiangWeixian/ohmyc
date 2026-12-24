@@ -97,7 +97,7 @@ export function SignalQueue({ agent, notice, nowMs, onOpen, onMarkViewed, onDrag
       {sessions.length === 0
         ? (
             <p className="flex flex-1 items-center justify-center px-6 text-center text-[12px] text-[var(--text-tertiary)]">
-              No open sessions.
+              {agent.agent === 't3code' ? 'T3 Code is connected. Active threads and unread replies appear here.' : 'No open sessions.'}
             </p>
           )
         : (

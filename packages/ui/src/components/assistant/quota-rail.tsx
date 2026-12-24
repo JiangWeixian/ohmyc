@@ -75,7 +75,7 @@ export function QuotaRail({ agents, quota, active, onSelect, onDragStart, button
               ref={element => buttonRef(agent.agent, element)}
               type="button"
               aria-pressed={selected}
-              aria-label={`${agent.displayName}, ${quotaText}${pendingText}`}
+              aria-label={agent.agent === 't3code' ? `T3 Code, ${agent.sessions.length} ${agent.sessions.length === 1 ? 'session' : 'sessions'}${pendingText}` : `${agent.displayName}, ${quotaText}${pendingText}`}
               onClick={() => onSelect(agent.agent)}
               className={cn(
                 'relative flex h-14 w-[52px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg transition-[background-color] duration-150',
@@ -90,7 +90,7 @@ export function QuotaRail({ agents, quota, active, onSelect, onDragStart, button
                   : <span className="text-[11px] font-[510]">{agent.agent === 't3code' ? 'T3' : agent.displayName.slice(0, 1)}</span>}
               </span>
               <span className="font-mono-theme text-[10px] tabular-nums leading-none text-[var(--text-tertiary)]">
-                {percent == null ? '—' : `${Math.round(percent)}%`}
+                {agent.agent === 't3code' ? agent.sessions.length : (percent == null ? '—' : `${Math.round(percent)}%`)}
               </span>
               {pending > 0 && (
                 <span

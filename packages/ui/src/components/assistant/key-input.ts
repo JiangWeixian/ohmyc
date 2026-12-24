@@ -1,5 +1,5 @@
 // Only events dispatched to an OhMyC document. Never inspect a field's value
-// or the clipboard. Live keystrokes don't go through settings, IPC or Timeline.
+// or the clipboard. App-local feedback uses only a transient BroadcastChannel.
 import type { ResolvedSettings } from '@ohmyc/shared'
 
 export type KeyMode = ResolvedSettings['assistantKeyDisplay']

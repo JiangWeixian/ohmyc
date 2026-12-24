@@ -6,7 +6,11 @@ import { useState } from 'react'
 import { EnvNote } from './quota-section'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
-import { useAppSettings, useUpdateSettings } from '@/hooks/use-app-settings'
+import {
+  type SettingsPatch,
+  useAppSettings,
+  useUpdateSettings,
+} from '@/hooks/use-app-settings'
 
 const modes = [['off', 'Off'], ['keycaps', 'Keycaps'], ['caption', 'Caption'], ['hhkb', 'HHKB']] as const
 
@@ -20,7 +24,24 @@ export function AssistantPanelSwitch() {
   const setting = settings?.assistantEnabled
   const mode = settings?.assistantKeyDisplay ?? 'off'
   const [saving, setSaving] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const [error, setError] = useState('')
+  const globalKeys = settings?.assistantGlobalKeys ?? false
+
+  async function save(assistant: NonNullable<SettingsPatch['assistant']>) {
+    setSaving(true)
+    setError('')
+    try {
+      await update({ assistant })
+    } catch (error_) {
+      const denied = error_ && typeof error_ === 'object' && 'detail' in error_
+        && error_.detail === 'Input Monitoring permission required'
+      setError(denied
+        ? 'Allow OhMyC in System Settings → Privacy & Security → Input Monitoring. Reopen OhMyC if prompted, then enable Global again.'
+        : 'Couldn’t save assistant settings. Try again.')
+    } finally {
+      setSaving(false)
+    }
+  }
 
   if (!setting || !isMacOS()) {
     return null
@@ -37,10 +58,8 @@ export function AssistantPanelSwitch() {
         </div>
         <Switch
           checked={setting.value}
-          disabled={setting.source === 'env'}
-          onCheckedChange={(next) => {
-            update({ assistant: { enabled: next } }).catch(() => {})
-          }}
+          disabled={saving || setting.source === 'env'}
+          onCheckedChange={enabled => save({ enabled })}
           aria-label="Show the assistant panel"
         />
       </div>
@@ -57,18 +76,9 @@ export function AssistantPanelSwitch() {
                   aria-pressed={mode === keyDisplay}
                   disabled={saving}
                   className="rounded-md px-3 py-1 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] aria-pressed:bg-[var(--border-standard)] aria-pressed:text-[var(--text-primary)]"
-                  onClick={async () => {
-                    if (mode === keyDisplay) {
-                      return
-                    }
-                    setSaving(true)
-                    setFailed(false)
-                    try {
-                      await update({ assistant: { keyDisplay } })
-                    } catch {
-                      setFailed(true)
-                    } finally {
-                      setSaving(false)
+                  onClick={() => {
+                    if (mode !== keyDisplay) {
+                      void save({ keyDisplay })
                     }
                   }}
                 >
@@ -78,23 +88,41 @@ export function AssistantPanelSwitch() {
             </div>
           </div>
           <p className="mt-1 text-xs text-[var(--text-tertiary)]">
-            Show what you type in OhMyC windows below Mini. Keystrokes are never saved.
+            {globalKeys ? 'Show keys from all apps below Mini.' : 'Show keys from OhMyC windows below Mini.'} Keystrokes are never saved.
           </p>
-          {failed && <p role="alert" className="mt-2 text-xs">Couldn’t save key display. Try again.</p>}
           {mode !== 'off' && (
-            <Input
-              className="mt-3"
-              autoComplete="off"
-              spellCheck={false}
-              aria-label="Try key display"
-              placeholder="Type here to try it"
-              onBlur={(event) => {
-                event.currentTarget.value = ''
-              }}
-            />
+            <>
+              <div className="mt-3 flex items-center gap-4">
+                <div className="flex-1">
+                  <div className="text-sm font-[510]">Global</div>
+                  <p id="global-keys-hint" className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                    Show the current key and shortcuts from other apps using the US layout. Requires Input Monitoring.
+                    Anyone watching your screen can see keys unless macOS Secure Input is active.
+                  </p>
+                </div>
+                <Switch
+                  aria-label="Global key display"
+                  aria-describedby="global-keys-hint"
+                  checked={globalKeys}
+                  disabled={saving}
+                  onCheckedChange={enabled => save({ globalKeys: enabled })}
+                />
+              </div>
+              <Input
+                className="mt-3"
+                autoComplete="off"
+                spellCheck={false}
+                aria-label="Try key display"
+                placeholder="Type here to try it"
+                onBlur={(event) => {
+                  event.currentTarget.value = ''
+                }}
+              />
+            </>
           )}
         </div>
       )}
+      {error && <p role="alert" className="mt-2 text-xs">{error}</p>}
     </div>
   )
 }
