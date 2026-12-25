@@ -66,16 +66,27 @@ export function KeyDisplay({ mode, rect, above, globalKeys = false }: Props) {
   useEffect(() => {
     let release: ReturnType<typeof setTimeout>
     let idle: ReturnType<typeof setTimeout>
+    let committed: Stroke | null = null
     function show(next: Stroke | null, replace = false) {
       clearTimeout(release)
       clearTimeout(idle)
       if (!next) {
+        committed = null
         setStroke(null)
         return
       }
-      setStroke(last => replace ? next : append(last, next))
+      // Even Backspace and Space belong to the IME until it commits text.
+      // Preview only the current key without editing the committed caption.
+      const visible = replace || next.composing ? next : append(committed, next)
+      if (!next.composing) {
+        committed = replace ? null : visible
+      }
+      // A candidate can commit in the same frame as the selection key.
+      setStroke(last => last?.composing && visible.text && visible.codes.length === 0
+        ? { ...visible, codes: last.codes }
+        : visible)
       release = setTimeout(() => setStroke(last => last && { ...last, codes: [] }), 180)
-      idle = setTimeout(() => setStroke(null), keyLifetime)
+      idle = setTimeout(() => show(null), keyLifetime)
     }
 
     let disposed = false

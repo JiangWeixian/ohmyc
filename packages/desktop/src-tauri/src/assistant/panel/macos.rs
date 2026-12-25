@@ -1,5 +1,7 @@
 //! AppKit glue: turns the Tauri window into a non-activating floating panel.
 
+mod keys;
+
 use std::cell::RefCell;
 use std::ffi::c_void;
 use std::ptr::NonNull;
@@ -45,7 +47,7 @@ struct PanelInput {
     panel: Retained<NSPanel>,
     close_observer: Retained<ProtocolObject<dyn NSObjectProtocol>>,
     tracking: Option<(Frame, [EventMonitor; 2])>,
-    keys: Option<EventMonitor>,
+    keys: Option<keys::KeyMonitor>,
 }
 
 impl PanelInput {
@@ -116,73 +118,27 @@ impl Drop for PanelInput {
     }
 }
 
-#[link(name = "Carbon", kind = "framework")]
-unsafe extern "C" {
-    fn IsSecureEventInputEnabled() -> u8;
-}
-
 fn wants_global_keys(settings: &ohmyc_core::settings::ResolvedSettings) -> bool {
     settings.assistant_enabled.value
         && settings.assistant_key_display != ohmyc_core::settings::KeyDisplay::Off
         && settings.assistant_global_keys
 }
 
-/// AppKit sends the global monitor only events delivered to other apps.
-/// The token belongs to this panel and is dropped on disable or close.
+/// The monitor belongs to this panel and is dropped on disable or close.
 pub(in crate::assistant) fn set_global_keys(window: &WebviewWindow, settings: &ohmyc_core::settings::ResolvedSettings) {
-    use objc2_app_kit::NSEventModifierFlags as Flags;
-    use tauri::Emitter;
-
     let enabled = wants_global_keys(settings) && objc2_core_graphics::CGPreflightListenEventAccess();
     let target = window.clone();
-    with_ns_window(window, move |_| {
+    with_ns_window(window, move |ns_window| {
         PANEL_INPUT.with_borrow_mut(|state| {
             let Some(panel) = state else { return };
+            if Retained::as_ptr(&panel.panel).cast::<c_void>() != ns_window.cast_const() {
+                return;
+            }
             if !enabled {
                 panel.keys = None;
-                return;
+            } else if panel.keys.is_none() {
+                panel.keys = keys::KeyMonitor::install(target);
             }
-            if panel.keys.is_some() {
-                return;
-            }
-            let display = RcBlock::new(move |event: NonNull<NSEvent>| {
-                // SAFETY: Carbon's secure input query has no arguments or preconditions.
-                if unsafe { IsSecureEventInputEnabled() } != 0 || !target.is_visible().unwrap_or(false) {
-                    return;
-                }
-                // SAFETY: AppKit owns the event during this synchronous callback.
-                let event = unsafe { event.as_ref() };
-                let flags = event.modifierFlags();
-                if event.r#type() == objc2_app_kit::NSEventType::FlagsChanged {
-                    // Ignore releases so they don't replace a shortcut with
-                    // just the last modifier that was lifted.
-                    let pressed = match event.keyCode() {
-                        54 | 55 => Flags::Command,
-                        56 | 60 => Flags::Shift,
-                        58 | 61 => Flags::Option,
-                        59 | 62 => Flags::Control,
-                        _ => return,
-                    };
-                    if !flags.contains(pressed) {
-                        return;
-                    }
-                }
-                // Only physical positions for Mini. Never request characters,
-                // input field contents, or the clipboard from another app.
-                let position = (
-                    event.keyCode(),
-                    flags.contains(Flags::Control),
-                    flags.contains(Flags::Option),
-                    flags.contains(Flags::Shift),
-                    flags.contains(Flags::Command),
-                );
-                let _ = target.emit_to(ASSISTANT_WINDOW_LABEL, "assistant:global-key", position);
-            });
-            panel.keys = NSEvent::addGlobalMonitorForEventsMatchingMask_handler(
-                NSEventMask::KeyDown | NSEventMask::FlagsChanged,
-                &display,
-            )
-            .map(EventMonitor);
         });
     });
 }
