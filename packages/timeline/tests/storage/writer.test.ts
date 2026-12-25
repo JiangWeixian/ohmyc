@@ -76,6 +76,15 @@ describe('createWriter', () => {
     expect((row as any).turns).toBe(5)
   })
 
+  it('skips a delayed shorter parse before changing the session or its related rows', () => {
+    writer.writeSession(mockSession)
+    const stale = { ...mockSession, turns: 1, fileSize: 512, tools: [], skills: [] }
+    expect(createWriter(db).writeSession(stale)).toMatchObject({ sessionsInserted: 0, sessionsUpdated: 0 })
+    expect(db.prepare('SELECT turns, last_offset FROM sessions').get()).toMatchObject({ turns: 3, last_offset: 1024 })
+    expect(db.prepare('SELECT * FROM session_tools').all()).toHaveLength(2)
+    expect(db.prepare('SELECT * FROM session_skills').all()).toHaveLength(2)
+  })
+
   it('writes tools and skills', () => {
     writer.writeSession(mockSession)
 

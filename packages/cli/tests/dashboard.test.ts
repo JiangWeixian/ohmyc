@@ -51,7 +51,11 @@ describe('dashboard plugin registry helpers', () => {
   })
 
   afterEach(() => {
-    process.env.AGENT_HOME = originalAgentHome
+    if (originalAgentHome === undefined) {
+      delete process.env.AGENT_HOME
+    } else {
+      process.env.AGENT_HOME = originalAgentHome
+    }
     rmSync(tmpDir, { recursive: true, force: true })
     vi.restoreAllMocks()
   })
@@ -59,6 +63,24 @@ describe('dashboard plugin registry helpers', () => {
   it('reads an empty installed plugin registry when the file is absent', () => {
     expect(getInstalledPluginsPath()).toBe(path.join(tmpDir, '.claude', 'plugins', 'installed_plugins.json'))
     expect(readInstalledPlugins()).toEqual({ version: 1, plugins: {} })
+  })
+
+  it.each(['{"plugins":', '{}', '{"plugins":[]}', '{"plugins":null}'])('leaves unreadable registry %s untouched', async (raw) => {
+    const file = getInstalledPluginsPath()
+    mkdirSync(path.dirname(file), { recursive: true })
+    writeFileSync(file, raw)
+    await expect(runInstall()).rejects.toThrow('Invalid plugin registry')
+    expect(readFileSync(file, 'utf8')).toBe(raw)
+  })
+
+  it('preserves other installations and metadata when the registry has a BOM', async () => {
+    const file = getInstalledPluginsPath()
+    mkdirSync(path.dirname(file), { recursive: true })
+    const registry = { version: 2, plugins: { other: [{ scope: 'user' }] }, extra: true }
+    writeFileSync(file, `\uFEFF${JSON.stringify(registry)}`)
+    await runInstall()
+    expect(readInstalledPlugins()).toMatchObject(registry)
+    expect(readInstalledPlugins().plugins['ohmyc-timeline']).toHaveLength(1)
   })
 
   it('writes the installed plugin registry under AGENT_HOME', () => {
