@@ -49,9 +49,19 @@ struct PanelInput {
 }
 
 impl PanelInput {
-    fn new(panel: &NSPanel) -> Self {
-        let close = RcBlock::new(|_: NonNull<NSNotification>| {
+    fn new(panel: &NSPanel, original_class: &'static AnyClass) -> Self {
+        let close = RcBlock::new(move |notification: NonNull<NSNotification>| {
+            // SAFETY: Only this live window can post the observed notification.
+            let window = unsafe { notification.as_ref().object() };
             drop(PANEL_INPUT.take());
+            // WebKit installed KVO on the original window before conversion.
+            // Restore its exact dynamic class before Wry removes the webview
+            // and unregisters its contentLayoutRect observer.
+            if let Some(window) = window {
+                // SAFETY: All panel-specific state is gone and the notification
+                // retains the same window whose class we changed on this thread.
+                unsafe { objc2::ffi::object_setClass(Retained::as_ptr(&window).cast_mut(), original_class) };
+            }
         });
         // SAFETY: Observe only this panel's close, synchronously on the posting thread.
         let close_observer = unsafe {
@@ -237,9 +247,10 @@ fn assistant_panel_class() -> &'static AnyClass {
 unsafe fn convert_to_panel(ns_window: *mut c_void) {
     ACCEPTS_KEY.store(false, Ordering::SeqCst);
     let class: *const AnyClass = assistant_panel_class();
+    let original_class = (&*ns_window.cast::<AnyObject>()).class();
     objc2::ffi::object_setClass(ns_window.cast::<AnyObject>(), class);
     let panel = &*ns_window.cast::<NSPanel>();
-    PANEL_INPUT.set(Some(PanelInput::new(panel)));
+    PANEL_INPUT.set(Some(PanelInput::new(panel, original_class)));
     panel.setAcceptsMouseMovedEvents(true);
     panel.setStyleMask(panel.styleMask() | NSWindowStyleMask::NonactivatingPanel);
     panel.setAnimationBehavior(NSWindowAnimationBehavior::None);
@@ -372,7 +383,7 @@ fn with_ns_window(window: &WebviewWindow, f: impl FnOnce(*mut c_void) + Send + '
     });
 }
 
-pub(in crate::assistant) fn open_window(app: &AppHandle, frame: Frame) -> tauri::Result<WebviewWindow> {
+pub fn open_window(app: &AppHandle, frame: Frame) -> tauri::Result<WebviewWindow> {
     let window = WebviewWindowBuilder::new(app, ASSISTANT_WINDOW_LABEL, WebviewUrl::App("index.html".into()))
         .title("OhMyC Assistant")
         .inner_size(frame.width, frame.height)

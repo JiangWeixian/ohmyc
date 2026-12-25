@@ -53,3 +53,7 @@ objc2-app-kit = { version = "0.3", default-features = false, features = ["NSAppl
 [[test]]
 name = "tray_hit_area"
 harness = false
+
+[[test]]
+name = "panel_close"
+harness = false
