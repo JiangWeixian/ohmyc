@@ -14,6 +14,9 @@ if [[ ! -f "$jar" ]]; then
   mv "$work/tla2tools.jar" "$jar"
 fi
 echo "$digest  $jar" | shasum -a 256 -c -
-cp verification/assistant/AssistantSnapshots.{tla,cfg} "$work/"
-java -XX:+UseParallelGC -cp "$jar" tlc2.TLC -workers 1 -metadir "$work/states" \
-  -config "$work/AssistantSnapshots.cfg" "$work/AssistantSnapshots.tla"
+for model in AssistantSnapshots AssistantReceipts; do
+  echo "Checking $model"
+  cp "verification/assistant/$model".{tla,cfg} "$work/"
+  java -XX:+UseParallelGC -cp "$jar" tlc2.TLC -workers 1 -metadir "$work/$model-states" \
+    -config "$work/$model.cfg" "$work/$model.tla"
+done
