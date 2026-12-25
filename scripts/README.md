@@ -1,6 +1,8 @@
 # Assistant panel checks
 
-Start with the behavior you want to change.
+Run `scripts/check-assistant-model.sh` for snapshot ordering. It checks the [bounded TLA+ model](../verification/assistant/AssistantSnapshots.tla) with Java 11+ and downloads checksum-pinned TLA+ tools v1.7.4 on first use. The [verification guide](../.agents/skills/verify-assistant-snapshots/SKILL.md) maps the model to the Rust and React code.
+
+Run `bash .agents/skills/verify-global-keys/check.sh` for Global key display consent. The [consent guide](../.agents/skills/verify-global-keys/SKILL.md) describes the patch search and its limits.
 
 - Both lists use `packages/ui/src/components/assistant/session-actions.ts` for the M shortcut. Check the agent, session ID and clicked turn in `assistant-panel.test.tsx`.
 - The five Tauri commands live in `packages/desktop/src-tauri/src/api/assistant.rs`. Under `src/assistant/`, follow `runtime.rs` to `jump/mod.rs` for dispatch and confirmation. An automatic read receipt needs a confirmed jump and the clicked turn ID.
