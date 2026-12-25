@@ -36,6 +36,7 @@ fn main() {
             ohmyc_desktop_lib::api::commands::commands_get,
             ohmyc_desktop_lib::api::settings::settings_get,
             ohmyc_desktop_lib::api::settings::settings_set,
+            ohmyc_desktop_lib::api::settings::settings_open_input_monitoring,
             ohmyc_desktop_lib::api::configs::configs_mcp,
             ohmyc_desktop_lib::api::configs::configs_hooks,
             ohmyc_desktop_lib::api::configs::configs_lsp,

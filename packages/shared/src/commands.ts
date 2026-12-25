@@ -67,6 +67,7 @@ export interface CommandMap {
   'configs.lsp': { args: Record<string, never>; result: LspResponse }
   'settings.get': { args: Record<string, never>; result: ResolvedSettings }
   'settings.set': { args: { patch: SettingsPatch }; result: ResolvedSettings }
+  'settings.open_input_monitoring': { args: Record<string, never>; result: void }
   'setup.status': { args: Record<string, never>; result: SetupStatus }
   'timeline.heatmap': {
     args: { from: number; to: number; metric: TimelineMetric; project?: string }
