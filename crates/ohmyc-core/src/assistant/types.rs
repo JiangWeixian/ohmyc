@@ -328,6 +328,9 @@ pub struct AssistantAgent {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AssistantSnapshot {
+    /// Process-wide capture order assigned by the desktop runtime. Zero for unversioned snapshots.
+    #[cfg_attr(feature = "ts", ts(type = "number"))]
+    pub revision: u64,
     pub agents: Vec<AssistantAgent>,
 }
 

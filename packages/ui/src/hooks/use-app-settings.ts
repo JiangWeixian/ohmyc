@@ -28,6 +28,7 @@ export function useAppSettings() {
   const qc = useQueryClient()
 
   useEffect(() => {
+    const filter = { queryKey: SETTINGS_QUERY_KEY, exact: true }
     let unlisten: (() => void) | null = null
     let cancelled = false
 
@@ -35,16 +36,23 @@ export function useAppSettings() {
       try {
         const { subscribe } = await import('../lib/tauri-event-bridge')
         const off = await subscribe<ResolvedSettings>('settings:changed', (payload) => {
+          if (cancelled) {
+            return
+          }
+          void qc.cancelQueries(filter)
           if (payload && typeof payload === 'object') {
             qc.setQueryData(SETTINGS_QUERY_KEY, payload)
           } else {
-            void qc.invalidateQueries({ queryKey: SETTINGS_QUERY_KEY })
+            void qc.invalidateQueries(filter)
           }
         })
         if (cancelled) {
           off()
         } else {
           unlisten = off
+          // A settings change may have landed before listen() completed.
+          void qc.cancelQueries(filter)
+          void qc.invalidateQueries(filter)
         }
       } catch {
         // Not running inside Tauri — nothing to subscribe to.
@@ -85,6 +93,7 @@ export function useUpdateSettings() {
   const qc = useQueryClient()
   return async (patch: SettingsPatch) => {
     const resolved = await request('settings.set', { patch })
+    void qc.cancelQueries({ queryKey: SETTINGS_QUERY_KEY, exact: true })
     qc.setQueryData(SETTINGS_QUERY_KEY, resolved)
     return resolved
   }

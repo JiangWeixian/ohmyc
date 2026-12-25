@@ -517,6 +517,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for ohmyc_core::assistant::types::A
 impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::assistant::types::AssistantSession
 pub struct ohmyc_core::assistant::types::AssistantSnapshot
 pub ohmyc_core::assistant::types::AssistantSnapshot::agents: alloc::vec::Vec<ohmyc_core::assistant::types::AssistantAgent>
+pub ohmyc_core::assistant::types::AssistantSnapshot::revision: u64
 impl core::clone::Clone for ohmyc_core::assistant::types::AssistantSnapshot
 pub fn ohmyc_core::assistant::types::AssistantSnapshot::clone(&self) -> Self
 impl core::cmp::Eq for ohmyc_core::assistant::types::AssistantSnapshot

@@ -19,6 +19,7 @@ function session(partial: Partial<AssistantSession> & Pick<AssistantSession, 'se
 
 export function assistantSnapshot(): AssistantSnapshot {
   return {
+    revision: 1,
     agents: [
       {
         agent: 'codex',
