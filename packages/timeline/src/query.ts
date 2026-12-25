@@ -409,8 +409,10 @@ export function getStatus(db: SqliteDatabase): { sessionCount: number; lastSyncA
     .prepare('SELECT COUNT(*) AS cnt FROM sessions')
     .get() as { cnt: number }
 
+  // Older backfills only wrote last_full_backfill_at.
   const syncRow = db
-    .prepare("SELECT value FROM meta WHERE key = 'last_sync_at'")
+    .prepare(`SELECT value FROM meta WHERE key IN ('last_sync_at', 'last_full_backfill_at')
+      ORDER BY CAST(value AS INTEGER) DESC LIMIT 1`)
     .get() as { value: string } | undefined
 
   return {

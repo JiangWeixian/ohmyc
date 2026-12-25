@@ -101,10 +101,15 @@ pub fn status(conn: &Connection) -> Result<TimelineStatus, ApiError> {
         .map_err(|e| ApiError::Internal(format!("status count: {e}")))?;
 
     let last_sync_at: Option<i64> = conn
-        .query_row("SELECT value FROM meta WHERE key = 'last_sync_at'", [], |row| {
-            let v: String = row.get(0)?;
-            Ok(v.parse::<i64>().ok())
-        })
+        .query_row(
+            "SELECT value FROM meta WHERE key IN ('last_sync_at', 'last_full_backfill_at')
+             ORDER BY CAST(value AS INTEGER) DESC LIMIT 1",
+            [],
+            |row| {
+                let v: String = row.get(0)?;
+                Ok(v.parse::<i64>().ok())
+            },
+        )
         .optional()
         .map_err(|e| ApiError::Internal(format!("status meta: {e}")))?
         .flatten();
@@ -175,6 +180,17 @@ mod tests {
         let s = status(&conn).unwrap();
         assert_eq!(s.session_count, 2);
         assert_eq!(s.last_sync_at, Some(1_700_000_000_000));
+    }
+
+    #[test]
+    fn status_uses_latest_sync_across_old_and_new_clients() {
+        let conn = empty_db();
+        set_meta(&conn, "last_full_backfill_at", "1700000000000");
+        assert_eq!(status(&conn).unwrap().last_sync_at, Some(1_700_000_000_000));
+        set_meta(&conn, "last_sync_at", "1700000000001");
+        assert_eq!(status(&conn).unwrap().last_sync_at, Some(1_700_000_000_001));
+        set_meta(&conn, "last_full_backfill_at", "1700000000002");
+        assert_eq!(status(&conn).unwrap().last_sync_at, Some(1_700_000_000_002));
     }
 
     #[test]
