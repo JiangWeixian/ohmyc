@@ -71,6 +71,20 @@ struct Inner {
     client_grace: Duration,
 }
 
+impl Inner {
+    fn register(&self, id: u64, stream: &UnixStream) -> bool {
+        let Ok(clone) = stream.try_clone() else { return false };
+        // stop() drains under this lock. It either sees this stream or we
+        // observe shutdown and leave the accepted stream to be dropped.
+        let mut streams = self.streams.lock().unwrap();
+        if self.stopped.load(Ordering::SeqCst) {
+            return false;
+        }
+        streams.insert(id, clone);
+        true
+    }
+}
+
 /// Owns the listener. `stop` closes every connection and removes the socket.
 pub struct IngestHandle {
     inner: Arc<Inner>,
@@ -120,8 +134,8 @@ pub fn spawn(
             }
             let Ok(stream) = stream else { continue };
             let id = next_client_id();
-            if let Ok(clone) = stream.try_clone() {
-                accept_inner.streams.lock().unwrap().insert(id, clone);
+            if !accept_inner.register(id, &stream) {
+                continue;
             }
             let connection_inner = accept_inner.clone();
             thread::spawn(move || {
@@ -463,6 +477,20 @@ mod tests {
         }
         wait_until("all frames", || recorder.events.lock().unwrap().len() == 64);
         wait_until("handles released", || handle.inner.streams.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn stop_between_accept_and_registration_rejects_the_idle_peer() {
+        let dir = tempfile::tempdir().unwrap();
+        let (handle, _, _) = start(dir.path(), SOURCE_GRACE);
+        let (accepted, mut peer) = UnixStream::pair().unwrap();
+        assert!(!handle.inner.stopped.load(Ordering::SeqCst));
+        handle.stop();
+        assert!(!handle.inner.register(next_client_id(), &accepted));
+        peer.set_nonblocking(true).unwrap();
+        drop(accepted);
+        assert_eq!(peer.read(&mut [0]).unwrap(), 0);
+        assert!(handle.inner.streams.lock().unwrap().is_empty());
     }
 
     #[test]

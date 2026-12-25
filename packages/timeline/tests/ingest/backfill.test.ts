@@ -1,7 +1,9 @@
 import {
+  appendFileSync,
   mkdirSync,
   mkdtempSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs'
 import os from 'node:os'
@@ -92,7 +94,7 @@ describe('backfillAll', () => {
       'Existing',
       'first_message',
       path.join(projectsDir, 'session-001.jsonl'),
-      0,
+      statSync(path.join(projectsDir, 'session-001.jsonl')).size,
       Date.now(),
     )
 
@@ -101,6 +103,21 @@ describe('backfillAll', () => {
     expect(result.indexed).toBe(1)
     expect(result.skipped).toBe(1)
     expect(result.errors).toBe(0)
+  })
+
+  it('repairs a stale session when the same transcript has grown', () => {
+    const dir = path.join(tmpDir, 'projects')
+    mkdirSync(dir)
+    const file = path.join(dir, 'abc.jsonl')
+    const line = '{"type":"user","message":{"role":"user","content":"你好"}}\n'
+    const sync = () => backfillAll(db, { claudeProjectsDir: dir })
+    writeFileSync(file, line)
+    expect(sync().indexed).toBe(1)
+    appendFileSync(file, line)
+    expect(sync().indexed).toBe(1)
+    expect(db.prepare('SELECT turns, last_offset FROM sessions').get())
+      .toMatchObject({ turns: 2, last_offset: Buffer.byteLength(line) * 2 })
+    expect(sync().skipped).toBe(1)
   })
 
   it('records last_full_backfill_at in meta', () => {

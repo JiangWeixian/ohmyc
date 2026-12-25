@@ -15,7 +15,10 @@ pub fn apply_enabled(_app: &AppHandle, _enabled: bool) {}
 pub fn refresh_settings(_app: &AppHandle, _resolved: &ResolvedSettings) {}
 
 pub fn snapshot(_app: &AppHandle) -> AssistantSnapshot {
-    AssistantSnapshot { agents: Vec::new() }
+    AssistantSnapshot {
+        revision: 0,
+        agents: Vec::new(),
+    }
 }
 
 pub fn set_layout(_app: &AppHandle, _surface: AssistantSurface, _rows: u32) -> AssistantLayout {

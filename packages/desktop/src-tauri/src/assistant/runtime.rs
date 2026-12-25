@@ -2,6 +2,7 @@
 //! and the window. Nothing here exists while the setting is off.
 
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -32,6 +33,7 @@ struct View {
 }
 
 struct Running {
+    stopped: AtomicBool,
     app: AppHandle,
     store: Mutex<AssistantStore>,
     view: Mutex<View>,
@@ -50,7 +52,12 @@ impl Running {
             // Hook reports have no disconnect; they age out here, on every
             // read (the panel also refetches on a timer).
             store.expire_reports(chrono::Utc::now().timestamp_millis());
-            store.snapshot()
+            // Reads and pushes share one sequence across panel restarts. Assign
+            // before releasing the store, since delivery can race another capture.
+            static NEXT_REVISION: AtomicU64 = AtomicU64::new(1);
+            let mut snapshot = store.snapshot();
+            snapshot.revision = NEXT_REVISION.fetch_add(1, Ordering::Relaxed);
+            snapshot
         };
         let settings = self.settings.lock().unwrap();
         // Show a host with a visible conversation even if quota display is disabled.
@@ -66,9 +73,12 @@ impl Running {
     }
 
     fn emit_changed(&self) {
-        let _ = self
-            .app
-            .emit_to(ASSISTANT_WINDOW_LABEL, ASSISTANT_CHANGED_EVENT, self.snapshot());
+        let snapshot = self.snapshot();
+        if !self.stopped.load(Ordering::Acquire) {
+            let _ = self
+                .app
+                .emit_to(ASSISTANT_WINDOW_LABEL, ASSISTANT_CHANGED_EVENT, snapshot);
+        }
     }
 
     fn persist(&self) {
@@ -165,6 +175,7 @@ fn start(app: &AppHandle) -> Option<Arc<Running>> {
     let anchor = persisted.anchor.unwrap_or_else(|| default_anchor(work));
     let frame = frame_for(anchor, AssistantSurface::Mini, 0, work);
     let running = Arc::new(Running {
+        stopped: AtomicBool::new(false),
         app: app.clone(),
         store: Mutex::new(store),
         view: Mutex::new(View {
@@ -224,6 +235,7 @@ fn start(app: &AppHandle) -> Option<Arc<Running>> {
 }
 
 fn stop(running: &Arc<Running>) {
+    running.stopped.store(true, Ordering::Release);
     for task in running.watchers.lock().unwrap().drain(..) {
         task.abort();
     }
@@ -322,7 +334,13 @@ fn open_window(running: &Arc<Running>, frame: Frame) -> tauri::Result<()> {
 }
 
 pub fn snapshot(app: &AppHandle) -> AssistantSnapshot {
-    running(app).map_or(AssistantSnapshot { agents: Vec::new() }, |running| running.snapshot())
+    app.state::<AssistantRuntime>().0.lock().unwrap().as_ref().map_or_else(
+        || AssistantSnapshot {
+            revision: 0,
+            agents: Vec::new(),
+        },
+        |running| running.snapshot(),
+    )
 }
 
 /// Request a resize around Mini and return the requested layout.

@@ -2,8 +2,14 @@
 import { execSync } from 'node:child_process'
 import {
   existsSync,
+  lstatSync,
   mkdirSync,
+  mkdtempSync,
   readFileSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -55,21 +61,47 @@ export function getInstalledPluginsPath(): string {
   return path.join(getPluginsDir(), 'installed_plugins.json')
 }
 
-/** Reads the plugin registry, returning a default empty record on missing or invalid JSON. */
-export function readInstalledPlugins(): { version?: number; plugins: Record<string, PluginInstall[]> } {
+interface PluginRegistry {
+  version?: number
+  plugins: Record<string, PluginInstall[]>
+}
+
+export function readInstalledPlugins(): PluginRegistry {
+  const file = getInstalledPluginsPath()
+  let raw: string
   try {
-    const raw = readFileSync(getInstalledPluginsPath(), 'utf8')
-    return JSON.parse(raw)
-  } catch {
-    return { version: 1, plugins: {} }
+    raw = readFileSync(file, 'utf8')
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      return { version: 1, plugins: {} }
+    }
+    throw error
+  }
+
+  try {
+    const data = JSON.parse(raw.replace(/^\uFEFF/, ''))
+    if (!data?.plugins || typeof data.plugins !== 'object' || Array.isArray(data.plugins)) {
+      throw new Error('Expected a plugins object')
+    }
+    return data
+  } catch (error) {
+    throw new Error(`Invalid plugin registry at ${file}. Repair it before retrying.`, { cause: error })
   }
 }
 
-/** Persists the plugin registry back to disk, creating the directory if necessary. */
-export function writeInstalledPlugins(data: { version?: number; plugins: Record<string, PluginInstall[]> }): void {
-  const pluginsDir = getPluginsDir()
-  mkdirSync(pluginsDir, { recursive: true })
-  writeFileSync(getInstalledPluginsPath(), JSON.stringify(data, null, 2), 'utf8')
+export function writeInstalledPlugins(data: PluginRegistry): void {
+  mkdirSync(getPluginsDir(), { recursive: true })
+  const file = getInstalledPluginsPath()
+  const target = lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink() ? realpathSync(file) : file
+  const mode = statSync(target, { throwIfNoEntry: false })?.mode ?? 0o600
+  const dir = mkdtempSync(path.join(path.dirname(target), '.ohmyc-'))
+  try {
+    const staged = path.join(dir, 'registry.json')
+    writeFileSync(staged, JSON.stringify(data, null, 2), { mode })
+    renameSync(staged, target)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 }
 
 /** Checks whether `jq` is available on PATH (used for some plugin operations). */
@@ -187,7 +219,7 @@ export async function runUninstall(): Promise<void> {
 // runSync
 // ------------------------------------------------------------------
 
-/** Scans all transcript files and imports any missing sessions into the timeline database. */
+/** Scans all transcript files and imports new or extended sessions into the timeline database. */
 export async function runSync(): Promise<void> {
   const db = openDatabase()
   try {

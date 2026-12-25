@@ -36,6 +36,10 @@ interface Calls {
   viewed: CommandMap['assistant.mark_viewed']['args'][]
 }
 
+function nextSnapshot(snapshot: AssistantSnapshot): AssistantSnapshot {
+  return { ...structuredClone(snapshot), revision: snapshot.revision + 1 }
+}
+
 function install(outcome: JumpOutcome, snapshot: AssistantSnapshot = assistantSnapshot(), mirrored = false): Calls {
   const calls: Calls = { layouts: [], drags: 0, opened: [], viewed: [] }
   setMockHandler('assistant.snapshot', async () => snapshot)
@@ -199,7 +203,7 @@ describe('AssistantPanel', () => {
     fireEvent.keyDown(document.body, { key: 'Escape' })
     expect(screen.queryByRole('region', { name: 'Unread replies' })).toBeNull()
     expect(await control(/Unread replies, 4/)).toHaveTextContent('4')
-    const next = structuredClone(snapshot)
+    const next = nextSnapshot(snapshot)
     next.agents[0]!.sessions[0]!.unreadTurnId = 'new-turn'
     queryClient.setQueryData(ASSISTANT_QUERY_KEY, next)
     await control(/Show 4 unread/)
@@ -224,7 +228,7 @@ describe('AssistantPanel', () => {
     expect(calls.viewed).toEqual([])
     expect(calls.opened).toEqual([])
 
-    const next = structuredClone(snapshot)
+    const next = nextSnapshot(snapshot)
     next.agents[0]!.sessions[0]!.unreadTurnId = 'next-turn'
     queryClient.setQueryData(ASSISTANT_QUERY_KEY, next)
     expect(await control(/Codex.*Tighten/)).toBeVisible()
@@ -319,7 +323,7 @@ describe('AssistantPanel', () => {
     install({ outcome: 'confirmed' }, snapshot)
     setMockHandler('assistant.snapshot', async () => snapshot)
     setMockHandler('assistant.mark_viewed', async ({ agent, sessionId, turnId }) => {
-      snapshot = structuredClone(snapshot)
+      snapshot = nextSnapshot(snapshot)
       const row = snapshot.agents[0]!.sessions.find(s => s.agent === agent && s.sessionId === sessionId && s.unreadTurnId === turnId)!
       row.unreadTurnId = null
       return true
@@ -345,7 +349,7 @@ describe('AssistantPanel', () => {
     expect(await control(/Codex.*Tighten/)).toHaveFocus()
     const working = await control(/Working sessions, 1/)
     working.focus()
-    const next = structuredClone(snapshot)
+    const next = nextSnapshot(snapshot)
     next.agents[0]!.sessions[0]!.unreadTurnId = null
     queryClient.setQueryData(ASSISTANT_QUERY_KEY, next)
     await control(/Unread replies, 3/)
@@ -399,7 +403,7 @@ describe('AssistantPanel', () => {
     expect(first).toHaveFocus()
 
     const finishUpdate = delayNextLayout()
-    const next = structuredClone(snapshot)
+    const next = nextSnapshot(snapshot)
     next.agents[0]!.sessions[1]!.unreadTurnId = 'new-turn'
     queryClient.setQueryData(ASSISTANT_QUERY_KEY, next)
     await control(/Unread replies, 5/)
@@ -685,7 +689,7 @@ describe('AssistantPanel', () => {
     const list = await screen.findByRole('listbox')
     expect(within(list).getByRole('option', { selected: true })).toHaveTextContent('Tighten')
 
-    const next = structuredClone(snapshot)
+    const next = nextSnapshot(snapshot)
     next.agents[0]!.sessions.reverse()
     queryClient.setQueryData(ASSISTANT_QUERY_KEY, next)
     await waitFor(() => expect(within(list).getAllByRole('option')[0]).toHaveTextContent('Explain'))
@@ -700,13 +704,13 @@ describe('AssistantPanel', () => {
     fireEvent.click(await agentButton(/^OpenCode/))
     const list = await screen.findByRole('listbox')
     fireEvent.keyDown(list, { key: 'ArrowDown' })
-    const next = structuredClone(snapshot)
+    const next = nextSnapshot(snapshot)
     next.agents[1]!.sessions.splice(1, 1)
     queryClient.setQueryData(ASSISTANT_QUERY_KEY, next)
     await waitFor(() => expect(within(list).getAllByRole('option')).toHaveLength(5))
     expect(within(list).getByRole('option', { selected: true })).toHaveTextContent('Bump tauri')
 
-    queryClient.setQueryData(ASSISTANT_QUERY_KEY, snapshot)
+    queryClient.setQueryData(ASSISTANT_QUERY_KEY, { ...snapshot, revision: next.revision + 1 })
     await waitFor(() => expect(within(list).getAllByRole('option')).toHaveLength(6))
     fireEvent.keyDown(document.activeElement!, { key: 'Enter' })
     await waitFor(() => expect(calls.opened).toEqual([{ agent: 'opencode', sessionId: 'ses_3', expectedTurnId: 'turn-5' }]))
@@ -769,7 +773,7 @@ describe('AssistantPanel', () => {
       const unread = await control(/Unread replies, 1/)
       fireEvent.click(view === 'queue' ? await control(/OhMyC panel/) : unread)
       const target = view === 'queue' ? await screen.findByRole('listbox') : await control(/Codex.*Tighten/)
-      expect(target).toHaveFocus()
+      await waitFor(() => expect(target).toHaveFocus())
 
       await act(async () => {
         fireEvent.keyDown(target, event)

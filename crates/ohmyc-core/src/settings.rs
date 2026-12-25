@@ -183,7 +183,10 @@ pub fn write_patch(patch: &SettingsPatch) -> Result<(), ApiError> {
 
 fn write_patch_at(path: &Path, patch: &SettingsPatch) -> Result<(), ApiError> {
     let mut file = read_file_at(path);
-    merge(&mut file, patch);
+    let panel_override = std::env::var("OHMYC_ASSISTANT_ENABLED")
+        .ok()
+        .and_then(|v| parse_env_bool(&v));
+    merge(&mut file, patch, panel_override);
     file.version = schema_version();
     let raw =
         serde_json::to_string_pretty(&file).map_err(|e| ApiError::Internal(format!("serialize settings.json: {e}")))?;
@@ -196,7 +199,7 @@ fn write_patch_at(path: &Path, patch: &SettingsPatch) -> Result<(), ApiError> {
     Ok(())
 }
 
-fn merge(file: &mut AppSettingsFile, patch: &SettingsPatch) {
+fn merge(file: &mut AppSettingsFile, patch: &SettingsPatch, panel_override: Option<bool>) {
     if let Some(pq) = &patch.quota {
         let quota = file.quota.get_or_insert_with(QuotaSettings::default);
         if pq.enabled.is_some() {
@@ -234,13 +237,20 @@ fn merge(file: &mut AppSettingsFile, patch: &SettingsPatch) {
     }
     if let Some(pa) = &patch.assistant {
         let assistant = file.assistant.get_or_insert_with(AssistantSettings::default);
+        // Do not revive consent stored by older versions while display was disabled.
+        let can_display = |a: &AssistantSettings| {
+            panel_override.or(a.enabled).unwrap_or(false) && a.key_display.unwrap_or_default() != KeyDisplay::Off
+        };
+        if !can_display(assistant) {
+            assistant.global_keys = None;
+        }
         if pa.enabled.is_some() {
             assistant.enabled = pa.enabled;
         }
         if pa.key_display.is_some() {
             assistant.key_display = pa.key_display;
         }
-        if pa.enabled == Some(false) || assistant.key_display.unwrap_or_default() == KeyDisplay::Off {
+        if pa.enabled == Some(false) || !can_display(assistant) {
             assistant.global_keys = None;
         } else if let Some(global) = pa.global_keys {
             assistant.global_keys = Some(global);
@@ -409,6 +419,10 @@ pub fn resolve_with(file: &AppSettingsFile, env: &dyn Fn(&str) -> Option<String>
         file.assistant.as_ref().and_then(|a| a.enabled),
         false,
     );
+    let assistant_key_display = file.assistant.as_ref().and_then(|a| a.key_display).unwrap_or_default();
+    let assistant_global_keys = assistant_enabled.value
+        && assistant_key_display != KeyDisplay::Off
+        && file.assistant.as_ref().and_then(|a| a.global_keys).unwrap_or(false);
     ResolvedSettings {
         quota_enabled,
         quota_poll_secs,
@@ -418,10 +432,13 @@ pub fn resolve_with(file: &AppSettingsFile, env: &dyn Fn(&str) -> Option<String>
         theme_id,
         theme_intensity,
         assistant_enabled,
-        assistant_key_display: file.assistant.as_ref().and_then(|a| a.key_display).unwrap_or_default(),
-        assistant_global_keys: file.assistant.as_ref().and_then(|a| a.global_keys).unwrap_or(false),
+        assistant_key_display,
+        assistant_global_keys,
     }
 }
+
+#[cfg(test)]
+mod verify_global_keys;
 
 #[cfg(test)]
 mod tests {
@@ -472,6 +489,7 @@ mod tests {
             merge(
                 &mut file,
                 &serde_json::from_value(serde_json::json!({"assistant": value})).unwrap(),
+                None,
             );
             resolve_with(&file, &no_env).assistant_global_keys
         };

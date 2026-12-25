@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
+  __emitForTests,
+  __listenerCountForTests,
+  __resetListenersForTests,
+} from '@tauri-apps/api/event'
+import {
+  act,
   renderHook,
   screen,
   waitFor,
@@ -13,15 +19,16 @@ import {
 } from 'vitest'
 
 import { renderWithProviders } from '../../tests/test/render-with-providers'
-import { useAppSettings, useUpdateSettings } from '@/hooks/use-app-settings'
-import { registerMockSettings } from '@/lib/mock-settings'
+import {
+  SETTINGS_QUERY_KEY,
+  useAppSettings,
+  useUpdateSettings,
+} from '@/hooks/use-app-settings'
+import { defaultResolvedSettings, registerMockSettings } from '@/lib/mock-settings'
 import { __setTransportForTests } from '@/lib/transport'
-import { resetMock } from '@/lib/transport/mock'
+import { resetMock, setMockHandler } from '@/lib/transport/mock'
 
-function createWrapper() {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  })
+function createWrapper(client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
   return function wrapper({ children }: { children: React.ReactNode }) {
     return <QueryClientProvider client={client}>{children}</QueryClientProvider>
   }
@@ -49,6 +56,32 @@ describe('useAppSettings', () => {
   })
   afterEach(() => {
     resetMock()
+    __resetListenersForTests()
+  })
+
+  it('reconciles changes missed between the initial read and subscription', async () => {
+    const after = { ...defaultResolvedSettings(), assistantKeyDisplay: 'hhkb' as const }
+    setMockHandler('settings.get', async () =>
+      __listenerCountForTests('settings:changed') ? after : defaultResolvedSettings())
+    const { result } = renderHook(useAppSettings, { wrapper: createWrapper() })
+    await waitFor(() => expect(result.current.data).toEqual(after))
+  })
+
+  it('preserves the new keyboard display when an old settings read completes', async () => {
+    const old = defaultResolvedSettings()
+    let finish!: (settings: typeof old) => void
+    const read = new Promise<typeof old>((resolve) => {
+      finish = resolve
+    })
+    setMockHandler('settings.get', () => read)
+    const client = new QueryClient()
+    const { result } = renderHook(useAppSettings, { wrapper: createWrapper(client) })
+    await waitFor(() => expect(__listenerCountForTests('settings:changed')).toBe(1))
+    const latest = { ...old, assistantKeyDisplay: 'keycaps' }
+    act(() => __emitForTests('settings:changed', latest))
+    await waitFor(() => expect(result.current.data).toEqual(latest))
+    await act(async () => finish(old))
+    expect(client.getQueryData(SETTINGS_QUERY_KEY)).toEqual(latest)
   })
 
   it('returns defaults from settings.get', async () => {

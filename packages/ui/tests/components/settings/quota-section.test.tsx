@@ -39,9 +39,12 @@ describe('QuotaSection', () => {
 
   it('renders Antigravity and sends its opt-in patch when toggled', async () => {
     let patch: SettingsPatch | undefined
+    let state = defaultResolvedSettings()
+    setMockHandler('settings.get', async () => state)
     setMockHandler('settings.set', async (args) => {
       patch = (args as { patch: SettingsPatch }).patch
-      return mergeSettingsPatch(defaultResolvedSettings(), patch)
+      state = mergeSettingsPatch(state, patch)
+      return state
     })
     renderWithProviders(<QuotaSection />)
 

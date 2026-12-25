@@ -47,7 +47,7 @@ export interface Writer {
  * @returns A {@link Writer} instance.
  */
 export function createWriter(db: SqliteDatabase): Writer {
-  const checkExisting = db.prepare('SELECT 1 FROM sessions WHERE session_id = ?')
+  const checkExisting = db.prepare('SELECT transcript_path, last_offset FROM sessions WHERE session_id = ?')
   const upsertSession = db.prepare(`
     INSERT INTO sessions (
       session_id, project, agent_name, started_at, ended_at, duration_ms,
@@ -71,15 +71,21 @@ export function createWriter(db: SqliteDatabase): Writer {
 
   return {
     writeSession(data: ParsedSessionData): IngestResult {
-      const existingRow = checkExisting.get(data.sessionId) as { 1: number } | undefined
-
-      const sessionsInserted = existingRow ? 0 : 1
-      const sessionsUpdated = existingRow ? 1 : 0
-      const ingestedAt = Date.now()
+      let sessionsInserted = 0
+      let sessionsUpdated = 0
 
       // NOTE: Delete-then-reinsert tools/skills rather than diffing — simpler and
       // correct because the row count is small and we own the entire session record.
       const transaction = db.transaction(() => {
+        // The read and all dependent writes share the transaction. A delayed
+        // parse of an append-only transcript must never replace a longer one.
+        const previous = checkExisting.get(data.sessionId) as { transcript_path: string; last_offset: number } | undefined
+        if (previous?.transcript_path === data.transcriptPath && previous.last_offset > data.fileSize) {
+          return
+        }
+        sessionsInserted = previous ? 0 : 1
+        sessionsUpdated = previous ? 1 : 0
+        const ingestedAt = Date.now()
         upsertSession.run(
           data.sessionId,
           data.project,

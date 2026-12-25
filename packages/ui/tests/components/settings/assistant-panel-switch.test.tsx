@@ -44,9 +44,12 @@ describe('AssistantPanelSwitch', () => {
   it('is off by default and writes the opt-in patch on macOS', async () => {
     setUserAgent('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)')
     let patch: SettingsPatch | undefined
+    let state = defaultResolvedSettings()
+    setMockHandler('settings.get', async () => state)
     setMockHandler('settings.set', async (args) => {
       patch = (args as { patch: SettingsPatch }).patch
-      return mergeSettingsPatch(defaultResolvedSettings(), patch)
+      state = mergeSettingsPatch(state, patch)
+      return state
     })
     renderWithProviders(<AssistantPanelSwitch />)
 

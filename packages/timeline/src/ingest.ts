@@ -3,7 +3,7 @@
 // Parses Claude Code JSONL transcript files and upserts
 // session data (turns, tokens, tools, skills) into SQLite.
 // ============================================================
-import { readFileSync, statSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
@@ -46,10 +46,8 @@ export function parseTranscript(
     return parseCodexTranscript(sessionId, transcriptPath)
   }
 
-  const fileStat = statSync(transcriptPath)
-  const fileSize = fileStat.size
-
   const buffer = readFileSync(transcriptPath)
+  const fileSize = buffer.byteLength
   const content = buffer.toString('utf8')
   const lines = content.split('\n')
 
@@ -179,9 +177,10 @@ function parseCodexTranscript(
   sessionId: string,
   transcriptPath: string,
 ): ParsedSessionData {
-  const fileStat = statSync(transcriptPath)
-  const fileSize = fileStat.size
-  const lines = readFileSync(transcriptPath, 'utf8').split('\n')
+  const buffer = readFileSync(transcriptPath)
+  const fileSize = buffer.byteLength
+  const content = buffer.toString('utf8')
+  const lines = content.split('\n')
 
   let firstTimestamp: number | null = null
   let lastTimestamp: number | null = null
@@ -303,7 +302,7 @@ function parseCodexTranscript(
     sessionId,
     project: displayProject(project),
     agentName: 'codex',
-    usageDetails: parseUsageEvents(readFileSync(transcriptPath, 'utf8'), 'codex'),
+    usageDetails: parseUsageEvents(content, 'codex'),
     startedAt,
     endedAt,
     durationMs: endedAt - startedAt,

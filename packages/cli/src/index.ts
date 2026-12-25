@@ -17,7 +17,7 @@ cli
   .command('dashboard', 'Manage Timeline dashboard install and data')
   .option('--install', 'Install the timeline plugin and run initial backfill')
   .option('--uninstall', 'Remove the timeline plugin (preserves database)')
-  .option('--sync', 'Scan all transcripts and import missing sessions')
+  .option('--sync', 'Scan transcripts and import new or extended sessions')
   .option('--doctor', 'Check plugin registration, jq availability, and database health')
   .action(async (options) => {
     try {

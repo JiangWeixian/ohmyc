@@ -1,10 +1,10 @@
 // ============================================================
 // @ohmyc/timeline — Batch Backfill
 // Scans the Claude Code projects directory for all JSONL
-// transcripts and ingests any sessions not yet in the database.
+// transcripts and ingests new and extended transcripts.
 // ============================================================
 
-import { readdirSync } from 'node:fs'
+import { readdirSync, statSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
@@ -22,9 +22,9 @@ export interface BackfillOptions {
 
 /** Result of a batch backfill operation. */
 export interface BackfillResult {
-  /** Number of new sessions successfully indexed. */
+  /** Number of new or extended sessions successfully indexed. */
   indexed: number
-  /** Number of transcripts skipped (already in DB). */
+  /** Number of transcripts skipped (no new data). */
   skipped: number
   /** Number of transcripts that failed to parse. */
   errors: number
@@ -65,7 +65,7 @@ function findJsonlFiles(dir: string): string[] {
 
 /**
  * Recursively finds all `.jsonl` files under the Claude Code projects directory
- * and ingests each one, skipping sessions that already exist in the database.
+ * and imports new sessions or append-only growth of a known transcript.
  * Records the completion timestamp in the `meta` table.
  *
  * @param db - Database handle conforming to {@link SqliteDatabase}.
@@ -80,10 +80,7 @@ export function backfillAll(
 
   const transcriptPaths = findJsonlFiles(projectsDir)
 
-  const existingSessionIds = new Set(
-    (db.prepare('SELECT session_id FROM sessions').all() as { session_id: string }[])
-      .map(row => row.session_id),
-  )
+  const lookup = db.prepare('SELECT transcript_path, last_offset, agent_name FROM sessions WHERE session_id = ?')
 
   let indexed = 0
   let skipped = 0
@@ -93,13 +90,18 @@ export function backfillAll(
   for (const transcriptPath of transcriptPaths) {
     const sessionId = path.basename(transcriptPath, '.jsonl')
 
-    if (existingSessionIds.has(sessionId)) {
-      skipped++
-      options?.onProgress?.(indexed + skipped, total)
-      continue
-    }
-
     try {
+      const previous = lookup.get(sessionId) as {
+        transcript_path: string
+        last_offset: number
+        agent_name: string | null
+      } | undefined
+      if (previous && (previous.transcript_path !== transcriptPath
+        || (previous.agent_name !== null && previous.agent_name !== 'claude')
+        || statSync(transcriptPath).size <= previous.last_offset)) {
+        skipped++
+        continue
+      }
       const result = ingestSession(db, sessionId, transcriptPath)
       if (result.sessionsInserted > 0 || result.sessionsUpdated > 0) {
         indexed++
@@ -108,9 +110,9 @@ export function backfillAll(
       }
     } catch {
       errors++
+    } finally {
+      options?.onProgress?.(indexed + skipped + errors, total)
     }
-
-    options?.onProgress?.(indexed + skipped, total)
   }
 
   // Record when this backfill completed so the UI can show last-sync status

@@ -6,6 +6,17 @@ on:
     branches: [develop, next]
 
 jobs:
+  assistant-model:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Check assistant snapshot ordering with TLC
+        run: scripts/check-assistant-model.sh
+
   rust-check:
     runs-on: ubuntu-latest
     steps:

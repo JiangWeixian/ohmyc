@@ -31,12 +31,14 @@ export function useAssistant() {
       if (cancelled) {
         return
       }
-      // An in-flight read can overwrite a push. Invalidation alone also
-      // reuses the initial read when the cache is still empty.
-      void qc.cancelQueries(filter)
       if (snapshot && Array.isArray(snapshot.agents)) {
         qc.setQueryData(ASSISTANT_QUERY_KEY, snapshot)
       } else {
+        // The first fetch may predate subscription. Restart it without
+        // reverting a push received while the read was in flight.
+        if (!qc.getQueryData(ASSISTANT_QUERY_KEY)) {
+          void qc.cancelQueries(filter)
+        }
         void qc.invalidateQueries(filter)
       }
     }
@@ -79,5 +81,11 @@ export function useAssistant() {
     // Relative times on rows age even when nothing else changes.
     refetchInterval: 30_000,
     queryFn: () => request('assistant.snapshot', {}),
+    // React Query applies this at cache commit for both fetches and setQueryData.
+    structuralSharing: (previous, incoming) => {
+      const current = previous as AssistantSnapshot | undefined
+      const next = incoming as AssistantSnapshot
+      return current && current.revision >= next.revision ? current : next
+    },
   })
 }

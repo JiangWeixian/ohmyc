@@ -912,7 +912,7 @@ impl AssistantStore {
                 }
             })
             .collect();
-        AssistantSnapshot { agents }
+        AssistantSnapshot { revision: 0, agents }
     }
 }
 
