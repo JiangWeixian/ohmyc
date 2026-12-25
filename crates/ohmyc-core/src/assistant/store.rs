@@ -54,6 +54,16 @@ struct TurnState {
     missing_busy_since_ms: Option<i64>,
 }
 
+impl TurnState {
+    // A queued input or a late hook for the same turn cannot acknowledge a reply.
+    fn acknowledged_by(&self, submitted: &TurnOrder) -> bool {
+        matches!(self.phase, TurnPhase::Finished(..))
+            && self.order.turn_id != submitted.turn_id
+            && self.order.host_started_at_ms < submitted.host_started_at_ms
+            && self.occurred_at_ms < submitted.host_started_at_ms
+    }
+}
+
 /// Request ids are local to the source and session.
 type ApprovalId = (String, String); // (source_id, request_id)
 
@@ -86,6 +96,8 @@ struct SessionRecord {
     pending_approvals: BTreeMap<ApprovalId, i64>,
     turn_orders: VecDeque<TurnOrder>,
     latest_turn: Option<TurnState>,
+    // Each Antigravity side question has its own step counter and viewed receipt.
+    side_turns: BTreeMap<SessionKey, TurnState>,
     title: MetadataField,
     project: MetadataField,
     cwd: MetadataField,
@@ -94,7 +106,25 @@ struct SessionRecord {
     seen_events: VecDeque<(Option<String>, String)>,
 }
 
+fn side_key(key: &SessionKey, order: &TurnOrder) -> Option<SessionKey> {
+    if key.agent != AssistantAgentId::Antigravity {
+        return None;
+    }
+    let (id, _) = order.turn_id.strip_prefix("btw:")?.split_once(":step:")?;
+    (id != key.session_id && is_antigravity_session_id(id)).then(|| SessionKey {
+        agent: key.agent,
+        session_id: id.to_owned(),
+    })
+}
+
 impl SessionRecord {
+    fn working(&self) -> bool {
+        self.latest_turn
+            .iter()
+            .chain(self.side_turns.values())
+            .any(|turn| matches!(turn.phase, TurnPhase::Running(_)))
+    }
+
     /// Returns false when this event id was already applied.
     fn remember_event(&mut self, source: Option<&str>, event_id: &str) -> bool {
         if self
@@ -245,22 +275,23 @@ impl AssistantStore {
             if key.agent != AssistantAgentId::Antigravity {
                 continue;
             }
-            let Some(turn) = &mut record.latest_turn else { continue };
-            if !matches!(turn.phase, TurnPhase::Running(None)) {
-                continue;
-            }
-            if running {
-                if self.clients.values().any(|client| client.busy && &client.key == key) {
-                    turn.missing_busy_since_ms = None;
+            for turn in record.latest_turn.iter_mut().chain(record.side_turns.values_mut()) {
+                if !matches!(turn.phase, TurnPhase::Running(None)) {
                     continue;
                 }
-                let since = turn.missing_busy_since_ms.get_or_insert(now_ms);
-                if now_ms.saturating_sub(*since) < BUSY_GRACE_MS {
-                    continue;
+                if running {
+                    if self.clients.values().any(|client| client.busy && &client.key == key) {
+                        turn.missing_busy_since_ms = None;
+                        continue;
+                    }
+                    let since = turn.missing_busy_since_ms.get_or_insert(now_ms);
+                    if now_ms.saturating_sub(*since) < BUSY_GRACE_MS {
+                        continue;
+                    }
                 }
+                turn.phase = TurnPhase::Disconnected;
+                changed = true;
             }
-            turn.phase = TurnPhase::Disconnected;
-            changed = true;
         }
         changed
     }
@@ -376,23 +407,31 @@ impl AssistantStore {
     /// a newer turn that finished meanwhile stays unread. Returns false when
     /// the turn is unknown.
     pub fn mark_viewed(&mut self, key: &SessionKey, turn_id: &str, now_ms: i64) -> bool {
-        let Some(order) = self
-            .sessions
-            .get(key)
-            .and_then(|record| record.turn_orders.iter().find(|order| order.turn_id == turn_id))
-            .cloned()
-        else {
+        let Some(record) = self.sessions.get(key) else {
             return false;
         };
-        if self.viewed.get(key).is_some_and(|receipt| receipt.order >= order) {
-            return true;
+        let (key, order) =
+            if let Some((side, turn)) = record.side_turns.iter().find(|(_, t)| t.order.turn_id == turn_id) {
+                (side, turn.order.clone())
+            } else if let Some(order) = record.turn_orders.iter().find(|order| order.turn_id == turn_id) {
+                (key, order.clone())
+            } else {
+                return false;
+            };
+        self.advance_viewed(key.clone(), order, now_ms);
+        true
+    }
+
+    fn advance_viewed(&mut self, key: SessionKey, order: TurnOrder, viewed_at_ms: i64) -> bool {
+        if self.viewed.get(&key).is_some_and(|receipt| receipt.order >= order) {
+            return false;
         }
         self.viewed.insert(
             key.clone(),
             ViewedReceipt {
-                key: key.clone(),
+                key,
                 order,
-                viewed_at_ms: now_ms,
+                viewed_at_ms,
             },
         );
         true
@@ -429,6 +468,16 @@ impl AssistantStore {
     /// A TUI uses one connection to report which session it has open.
     pub fn apply_from_client(&mut self, connection: u64, event: HostEvent) -> bool {
         match event {
+            HostEvent::PromptSubmitted { key, turn_order } => {
+                if !matches!(key.agent, AssistantAgentId::Claude | AssistantAgentId::Codex) {
+                    return false;
+                }
+                let Some(previous) = self.sessions.get(&key).and_then(|record| record.latest_turn.as_ref()) else {
+                    return false;
+                };
+                previous.acknowledged_by(&turn_order)
+                    && self.advance_viewed(key, previous.order.clone(), turn_order.host_started_at_ms)
+            }
             HostEvent::TurnStarted {
                 event_id,
                 key,
@@ -599,7 +648,12 @@ impl AssistantStore {
         if !record.remember_event(None, event_id) {
             return false;
         }
-        let accept = match &record.latest_turn {
+        let side = side_key(key, &order);
+        let previous = match &side {
+            Some(id) => record.side_turns.get(id),
+            None => record.latest_turn.as_ref(),
+        };
+        let accept = match previous {
             None => true,
             Some(latest) if order > latest.order => true,
             // Same turn: only a finish may replace a running state.
@@ -610,15 +664,38 @@ impl AssistantStore {
             Some(_) => false,
         };
         if accept {
+            // The Antigravity plugin verifies the first invocation against an
+            // explicit user step. A side question only acknowledges its own reply.
+            let receipt = previous
+                .filter(|turn| {
+                    key.agent == AssistantAgentId::Antigravity
+                        && matches!(phase, TurnPhase::Running(_))
+                        && turn.acknowledged_by(&order)
+                })
+                .map(|turn| {
+                    (
+                        side.as_ref().unwrap_or(key).clone(),
+                        turn.order.clone(),
+                        order.host_started_at_ms,
+                    )
+                });
             record.touch(occurred_at_ms);
             record.set_meta(title, project, cwd, (occurred_at_ms, false));
-            record.remember_turn(&order);
-            record.latest_turn = Some(TurnState {
+            let turn = TurnState {
                 order,
                 occurred_at_ms,
                 phase,
                 missing_busy_since_ms: None,
-            });
+            };
+            if let Some(id) = side {
+                record.side_turns.insert(id, turn);
+            } else {
+                record.remember_turn(&turn.order);
+                record.latest_turn = Some(turn);
+            }
+            if let Some((conversation, previous, at)) = receipt {
+                self.advance_viewed(conversation, previous, at);
+            }
         }
         accept
     }
@@ -794,7 +871,7 @@ impl AssistantStore {
 
     fn status<'a>(
         &self,
-        key: &SessionKey,
+        key: &'a SessionKey,
         record: &'a SessionRecord,
         busy: bool,
     ) -> (AssistantStatus, Option<&'a TurnState>) {
@@ -803,25 +880,26 @@ impl AssistantStore {
             // must not clear any earlier turn's unread receipt.
             return (AssistantStatus::NeedsApproval, None);
         }
-        if let Some(
-            turn @ TurnState {
-                phase: TurnPhase::Finished(outcome, _),
-                order,
-                ..
-            },
-        ) = &record.latest_turn
-        {
-            if self.viewed.get(key).is_none_or(|receipt| receipt.order < *order) {
-                let status = match outcome {
-                    TurnOutcome::Replied => AssistantStatus::Replied,
-                    TurnOutcome::Failed => AssistantStatus::Failed,
-                    TurnOutcome::Interrupted => AssistantStatus::Interrupted,
+        let unread = record
+            .latest_turn
+            .iter()
+            .map(|turn| (key, turn))
+            .chain(record.side_turns.iter())
+            .filter(|(id, turn)| self.viewed.get(*id).is_none_or(|receipt| receipt.order < turn.order))
+            .filter_map(|(_, turn)| {
+                let status = match turn.phase {
+                    TurnPhase::Finished(TurnOutcome::Replied, _) => AssistantStatus::Replied,
+                    TurnPhase::Finished(TurnOutcome::Failed, _) => AssistantStatus::Failed,
+                    TurnPhase::Finished(TurnOutcome::Interrupted, _) => AssistantStatus::Interrupted,
+                    _ => return None,
                 };
-                return (status, Some(turn));
-            }
+                Some((status, turn))
+            })
+            .max_by_key(|(_, turn)| (turn.occurred_at_ms, &turn.order));
+        if let Some((status, turn)) = unread {
+            return (status, Some(turn));
         }
-        let status = if busy || matches!(&record.latest_turn, Some(turn) if matches!(turn.phase, TurnPhase::Running(_)))
-        {
+        let status = if busy || record.working() {
             AssistantStatus::Working
         } else {
             AssistantStatus::Recent
@@ -881,6 +959,10 @@ impl AssistantStore {
                             title: record.title.value.clone(),
                             project: project_label(&record.project.value, &record.cwd.value),
                             status,
+                            concurrent_work: (unread.is_some()
+                                && !record.side_turns.is_empty()
+                                && (record.working() || busy.contains(key)))
+                            .then_some(true),
                             last_activity_at_ms: unread.map_or(record.last_activity_at_ms, |turn| turn.occurred_at_ms),
                             unread_turn_id: unread.map(|turn| turn.order.turn_id.clone()),
                             reply_preview: unread.and_then(|turn| match &turn.phase {
@@ -1205,6 +1287,93 @@ mod tests {
 
     fn codex_row(store: &AssistantStore) -> Option<AssistantSession> {
         store.snapshot().agents[0].sessions.first().cloned()
+    }
+
+    #[test]
+    fn submitting_acknowledges_only_a_prior_finished_turn_without_starting_work() {
+        let mut store = AssistantStore::new();
+        store.apply(codex_reported(true, 900));
+        store.apply(codex_turn(1_200, true));
+        let submit = |at, id| HostEvent::PromptSubmitted {
+            key: codex_key(),
+            turn_order: order(at, id),
+        };
+        assert!(!store.apply(submit(1_100, "queued")));
+        assert!(!store.apply(submit(1_500, "t1")));
+        assert_eq!(codex_row(&store).unwrap().status, AssistantStatus::Replied);
+        assert!(store.apply(submit(2_000, "t2")));
+        assert!(!store.apply(submit(2_000, "t2")));
+        assert_eq!(codex_row(&store).unwrap().status, AssistantStatus::Recent);
+        let mut restarted = AssistantStore::new();
+        restarted.restore_viewed(store.viewed_receipts());
+        restarted.apply(codex_turn(1_200, true));
+        assert!(codex_row(&restarted).is_none());
+        let mut next = codex_turn(2_200, true);
+        if let HostEvent::TurnFinished {
+            event_id, turn_order, ..
+        } = &mut next
+        {
+            *event_id = "finish2".into();
+            *turn_order = order(2_000, "t2");
+        }
+        restarted.apply(next);
+        assert!(!restarted.apply(submit(2_000, "t2")));
+        assert!(!restarted.apply(submit(1_501, "late")));
+        assert_eq!(codex_row(&restarted).unwrap().unread_turn_id.as_deref(), Some("t2"));
+    }
+
+    #[test]
+    fn claude_submission_clears_the_matching_reply_only() {
+        let mut store = AssistantStore::new();
+        for session in ["first", "other"] {
+            let mut reply = finished(session, 100, "p1");
+            if let HostEvent::TurnFinished { key, .. } = &mut reply {
+                key.agent = AssistantAgentId::Claude;
+            }
+            store.apply(reply);
+        }
+        let event = crate::assistant::parse_frame(
+            r#"{"v":1,"type":"promptSubmitted","key":{"agent":"claude","sessionId":"first"},"turnOrder":{"hostStartedAtMs":200,"turnId":"p2"}}"#,
+        ).unwrap();
+        assert!(store.apply(event));
+        let snapshot = store.snapshot();
+        let claude = snapshot
+            .agents
+            .iter()
+            .find(|agent| agent.agent == AssistantAgentId::Claude)
+            .unwrap();
+        assert_eq!(claude.sessions.len(), 1);
+        assert_eq!(claude.sessions[0].session_id, "other");
+        assert_eq!(claude.sessions[0].status, AssistantStatus::Replied);
+    }
+
+    #[test]
+    fn antigravity_followups_acknowledge_main_and_side_independently() {
+        let mut store = AssistantStore::new();
+        let parent = SessionKey {
+            agent: AssistantAgentId::Antigravity,
+            ..codex_key()
+        };
+        let side = "00000000-0000-4000-8000-000000000002";
+        let agy = |mut event| {
+            match &mut event {
+                HostEvent::TurnStarted { key, .. } | HostEvent::TurnFinished { key, .. } => *key = parent.clone(),
+                _ => unreachable!(),
+            }
+            event
+        };
+        store.apply(agy(finished("s", 100, "step:1")));
+        store.apply(agy(finished("s", 110, &format!("btw:{side}:step:1"))));
+        store.apply(agy(started("s", 200, "step:3")));
+        assert_eq!(store.viewed_receipts().len(), 1);
+        assert_eq!(store.viewed_receipts()[0].key, parent);
+        let status = |store: &AssistantStore| store.status(&parent, &store.sessions[&parent], false).0;
+        assert_eq!(status(&store), AssistantStatus::Replied);
+        store.apply(agy(finished("s", 200, "step:3")));
+        store.apply(agy(started("s", 300, &format!("btw:{side}:step:4"))));
+        let (_, unread) = store.status(&parent, &store.sessions[&parent], false);
+        assert_eq!(unread.unwrap().order.turn_id, "step:3");
+        assert!(store.viewed_receipts().iter().any(|r| r.key.session_id == side));
     }
 
     #[test]

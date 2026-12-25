@@ -58,13 +58,14 @@ export function AssistantPanel({ keyDisplay = 'off', globalKeys = false }: { key
   const agents = data?.agents ?? []
   const sessions = agents.flatMap(a => a.sessions).toSorted((a, b) => b.lastActivityAtMs - a.lastActivityAtMs)
   const unread = sessions.filter(s => s.unreadTurnId)
-  const working = sessions.filter(s => s.status === 'working')
+  const tasks = sessions.filter(s => s.status === 'working' || s.status === 'needsApproval' || s.unreadTurnId || s.concurrentWork)
+  const working = tasks.some(s => s.status === 'working' || s.concurrentWork)
   const pending = agents.reduce((sum, a) => sum + a.pendingSessions, 0)
   const preferred = agents.find(a => a.agent === lastAgent) ?? agents.find(a => a.agent === unread[0]?.agent) ?? agents[0]
   const agent = view === 'panel' ? preferred : null
-  const cards = view === 'working' ? working : unread
+  const cards = view === 'tasks' ? tasks : unread
   const preview = view === 'home' && unread.some(s => !dismissed.has(turnKey(s)))
-  const surface = view === 'home' ? (preview ? 'stack' : 'mini') : (view === 'working' || view === 'unread' ? 'list' : view)
+  const surface = view === 'home' ? (preview ? 'stack' : 'mini') : (view === 'tasks' || view === 'unread' ? 'list' : view)
   const rows = surface === 'list' ? Math.max(1, cards.length) : (preview ? unread.length : 0)
   const reserveKeys = keyDisplay !== 'off'
   const showRail = hasRail(surface) && hasRail(layout.surface)
@@ -108,7 +109,7 @@ export function AssistantPanel({ keyDisplay = 'off', globalKeys = false }: { key
     setDismissed(new Set(unread.map(s => turnKey(s))))
   }
 
-  function toggle(target: 'panel' | 'rail' | 'unread' | 'working') {
+  function toggle(target: 'panel' | 'rail' | 'tasks' | 'unread') {
     if (view === target || (target === 'rail' && view === 'panel')) {
       dismissPreview()
       show('home')
@@ -157,7 +158,7 @@ export function AssistantPanel({ keyDisplay = 'off', globalKeys = false }: { key
       const outcome = await request('assistant.open_session', {
         agent: session.agent,
         sessionId: session.sessionId,
-        expectedTurnId: session.unreadTurnId ?? undefined,
+        expectedTurnId: view === 'tasks' && session.concurrentWork ? undefined : session.unreadTurnId ?? undefined,
       })
       if (attempt !== jumpRef.current) {
         return
@@ -240,7 +241,8 @@ export function AssistantPanel({ keyDisplay = 'off', globalKeys = false }: { key
       <Mini
         view={view}
         top={miniTop}
-        working={working.length}
+        working={working}
+        tasks={tasks.length}
         unread={unread.length}
         pending={pending}
         onToggle={toggle}
@@ -286,7 +288,7 @@ export function AssistantPanel({ keyDisplay = 'off', globalKeys = false }: { key
           key={view}
           sessions={cards}
           agents={agents}
-          working={view === 'working'}
+          taskQueue={view === 'tasks'}
           preview={preview}
           onExpand={() => show('unread')}
           onEmptyFocus={focusTrigger}

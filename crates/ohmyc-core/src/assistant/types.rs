@@ -142,6 +142,9 @@ pub struct PendingApprovalSnapshot {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum HostEvent {
+    /// Submitting the next prompt acknowledges an earlier reply, even if
+    /// another hook subsequently blocks the model request.
+    PromptSubmitted { key: SessionKey, turn_order: TurnOrder },
     TurnStarted {
         event_id: String,
         key: SessionKey,
@@ -299,6 +302,10 @@ pub struct AssistantSession {
     /// Last path component of the project directory.
     pub project: String,
     pub status: AssistantStatus,
+    /// An unread result shares this row with an active conversation.
+    #[cfg_attr(feature = "ts", ts(optional))]
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub concurrent_work: Option<bool>,
     #[cfg_attr(feature = "ts", ts(type = "number"))]
     pub last_activity_at_ms: i64,
     /// The finished turn the user has not seen. Sent back verbatim when the

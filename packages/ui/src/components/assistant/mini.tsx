@@ -9,20 +9,21 @@ import { useRef } from 'react'
 
 import computer from './ohmyc-mini.png'
 
-export type View = 'home' | 'hoverRail' | 'panel' | 'rail' | 'unread' | 'working'
+export type View = 'home' | 'hoverRail' | 'panel' | 'rail' | 'tasks' | 'unread'
 
 interface MiniProps {
   view: View
   top: number
-  working: number
+  working: boolean
+  tasks: number
   unread: number
   pending: number
-  onToggle: (view: 'panel' | 'rail' | 'unread' | 'working') => void
+  onToggle: (view: 'panel' | 'rail' | 'tasks' | 'unread') => void
   onHover: (over: boolean) => void
   onDragStart: () => void
 }
 
-export function Mini({ view, top, working, unread, pending, onToggle, onHover, onDragStart }: MiniProps) {
+export function Mini({ view, top, working, tasks, unread, pending, onToggle, onHover, onDragStart }: MiniProps) {
   const pressRef = useRef<MouseEvent | null>(null)
   const canOpenRef = useRef(false)
   const quotaCloseRef = useRef<{ x: number; y: number } | null>(null)
@@ -51,7 +52,7 @@ export function Mini({ view, top, working, unread, pending, onToggle, onHover, o
         title={panelOpen ? 'Click to close OhMyC panel · Drag to move' : 'Double-click to open OhMyC panel · Drag to move'}
         aria-label="OhMyC panel"
         aria-expanded={panelOpen}
-        data-working={working > 0}
+        data-working={working}
         className="assistant-computer relative grid size-14 cursor-grab touch-none place-items-center rounded-xl active:cursor-grabbing"
         onMouseDown={(event) => {
           pressRef.current = null
@@ -105,7 +106,7 @@ export function Mini({ view, top, working, unread, pending, onToggle, onHover, o
           <PanelLeft aria-hidden size={17} strokeWidth={1.8} />
           {pending > 0 && <span aria-hidden className="absolute right-0 top-0 size-2 rotate-45 bg-[var(--accent-signal)] ring-2 ring-[var(--bg-panel)]" />}
         </button>
-        <button type="button" aria-label={`Working sessions, ${working}`} title="Working sessions" aria-expanded={view === 'working'} onClick={() => onToggle('working')}>
+        <button type="button" aria-label={`Task queue, ${tasks}`} title="Task queue" aria-expanded={view === 'tasks'} onClick={() => onToggle('tasks')}>
           <AudioLines aria-hidden size={17} />
         </button>
         <button type="button" aria-label={`Unread replies, ${unread}`} title="Unread replies" aria-expanded={view === 'unread'} onClick={() => onToggle('unread')}>

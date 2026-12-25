@@ -90,7 +90,7 @@ describe('AssistantPanel', () => {
     resetMock()
   })
 
-  it('separates unread, working and approval signals, with no implicit reads', async () => {
+  it('includes pending and unread sessions in the task queue without implicit reads', async () => {
     const snapshot = assistantSnapshot()
     const latest = snapshot.agents[1]!.sessions[1]!
     latest.lastActivityAtMs = Date.now()
@@ -112,10 +112,73 @@ describe('AssistantPanel', () => {
     expect(within(list).getAllByRole('button')[0]).toHaveAccessibleName(/Fix the heatmap/)
     await waitFor(() => expect(calls.layouts.at(-1)).toEqual({ surface: 'list', rows: 4 }))
 
-    fireEvent.click(await control(/Working sessions, 1/))
+    fireEvent.click(await control(/Task queue, 6/))
     expect(await screen.findByText('Refactor provider glyph imports')).toBeInTheDocument()
-    expect(screen.queryByText('Tighten the quota poller backoff')).toBeNull()
+    const queue = await screen.findByRole('region', { name: 'Task queue' })
+    expect(within(queue).getByText('Tighten the quota poller backoff')).toBeVisible()
+    expect(within(queue).getByText('Needs approval')).toBeVisible()
+    expect(within(queue).getByText('Failed')).toBeVisible()
+    expect(within(queue).getByText('Interrupted')).toBeVisible()
+    expect(within(queue).queryByText('Old exploration of skill tiers')).toBeNull()
     expect(calls.opened).toEqual([])
+    expect(calls.viewed).toEqual([])
+  })
+
+  it('keeps a completed task in place until viewed and updates the bell from the same snapshot', async () => {
+    let snapshot = assistantSnapshot()
+    snapshot.agents = [snapshot.agents[0]!]
+    const row = snapshot.agents[0]!.sessions[0]!
+    row.status = 'working'
+    row.unreadTurnId = null
+    const calls = install({ outcome: 'confirmed' }, snapshot)
+    const { queryClient } = renderWithProviders(<AssistantPanel />)
+    fireEvent.click(await control(/Task queue, 1/))
+    const task = await control(/Codex.*Tighten/)
+    expect(task).toHaveTextContent('Working')
+
+    snapshot = nextSnapshot(snapshot)
+    Object.assign(snapshot.agents[0]!.sessions[0]!, { status: 'replied', unreadTurnId: 'done', replyPreview: 'Finished the fix' })
+    queryClient.setQueryData(ASSISTANT_QUERY_KEY, snapshot)
+    await control(/Unread replies, 1/)
+    expect(await control(/Codex.*Tighten/)).toBe(task)
+    expect(task).toHaveTextContent('Replied')
+    expect(task).toHaveTextContent('Finished the fix')
+    expect(await control(/OhMyC panel/)).toHaveAttribute('data-working', 'false')
+    expect(calls.viewed).toEqual([])
+
+    snapshot = nextSnapshot(snapshot)
+    Object.assign(snapshot.agents[0]!.sessions[0]!, { status: 'recent', unreadTurnId: null })
+    setMockHandler('assistant.snapshot', async () => snapshot)
+    fireEvent.keyDown(task, { key: 'm' })
+    expect(await screen.findByText('No tasks.')).toBeVisible()
+    expect(calls.viewed).toEqual([{ agent: 'codex', sessionId: row.sessionId, turnId: 'done' }])
+    expect(await control(/Unread replies, 0/)).toBeVisible()
+  })
+
+  it('previews a side reply without losing or acknowledging the work still in progress', async () => {
+    const snapshot = assistantSnapshot()
+    const session = snapshot.agents[0]!.sessions[0]!
+    snapshot.agents = [{
+      agent: 'antigravity',
+      displayName: 'Antigravity',
+      quotaProvider: 'antigravity',
+      live: true,
+      pendingSessions: 0,
+      sessions: [{ ...session, agent: 'antigravity', title: 'Main', concurrentWork: true, unreadTurnId: 'btw-1' }],
+    }]
+    const calls = install({ outcome: 'confirmed' }, snapshot)
+    renderWithProviders(<AssistantPanel />)
+
+    expect(await control(/Unread replies, 1/)).toBeVisible()
+    expect(await screen.findByText('Replied')).toBeVisible()
+    fireEvent.click(await control(/Task queue, 1/))
+    const list = await screen.findByRole('region', { name: 'Task queue' })
+    expect(within(list).getByText('Working')).toBeVisible()
+    expect(within(list).getByRole('button', { name: /Mark Main viewed/ })).toBeVisible()
+    fireEvent.click(within(list).getByRole('button', { name: /Antigravity.*Main/ }))
+    await waitFor(() => expect(calls.opened).toEqual([
+      { agent: 'antigravity', sessionId: session.sessionId, expectedTurnId: undefined },
+    ]))
     expect(calls.viewed).toEqual([])
   })
 
@@ -135,7 +198,7 @@ describe('AssistantPanel', () => {
     fireEvent.click(await control(/Agent quotas/))
     fireEvent.click(await control(/T3 Code, 0 sessions/))
     expect(await screen.findByText(/T3 Code is connected/)).toBeVisible()
-    expect(await control(/Working sessions, 0/)).toBeVisible()
+    expect(await control(/Task queue, 0/)).toBeVisible()
   })
 
   it('opens a T3 Code reply by thread without attributing a provider quota or assuming a visit', async () => {
@@ -189,8 +252,8 @@ describe('AssistantPanel', () => {
     fireEvent.click(await control(/Unread replies, 0/))
     expect(await screen.findByText('No unread replies.')).toBeInTheDocument()
     await waitFor(() => expect(calls.layouts.at(-1)).toEqual({ surface: 'list', rows: 1 }))
-    fireEvent.click(await control(/Working sessions, 0/))
-    expect(screen.getByText('No working sessions.')).toBeInTheDocument()
+    fireEvent.click(await control(/Task queue, 0/))
+    expect(screen.getByText('No tasks.')).toBeInTheDocument()
     fireEvent.click(await control(/OhMyC panel/))
     expect(await screen.findByText('No open sessions.')).toBeInTheDocument()
   })
@@ -235,7 +298,7 @@ describe('AssistantPanel', () => {
   })
 
   it.each([
-    [/Working sessions/, /Working sessions/],
+    [/Task queue/, /Task queue/],
     [/Agent quotas/, /Agent quotas/],
     [/OhMyC panel/, /Agent quotas/],
     [/OhMyC panel/, /OhMyC panel/],
@@ -309,7 +372,7 @@ describe('AssistantPanel', () => {
     fireEvent.click(await control(/Unread replies, 4/))
     fireEvent.click(await control(/Codex.*Tighten/))
     await waitFor(() => expect(open).toHaveBeenCalledOnce())
-    fireEvent.click(await control(/Working sessions, 1/))
+    fireEvent.click(await control(/Task queue, 6/))
     await act(async () => {
       finish({ outcome: 'confirmed' })
     })
@@ -347,7 +410,7 @@ describe('AssistantPanel', () => {
     const { queryClient } = renderWithProviders(<AssistantPanel />)
     fireEvent.click(await control(/Unread replies, 4/))
     expect(await control(/Codex.*Tighten/)).toHaveFocus()
-    const working = await control(/Working sessions, 1/)
+    const working = await control(/Task queue, 6/)
     working.focus()
     const next = nextSnapshot(snapshot)
     next.agents[0]!.sessions[0]!.unreadTurnId = null
@@ -360,18 +423,18 @@ describe('AssistantPanel', () => {
     install({ outcome: 'confirmed' })
     renderWithProviders(<AssistantPanel />)
     await agentButton(/^OpenCode/)
-    const working = await control(/Working sessions, 1/)
+    const working = await control(/Task queue, 6/)
     const panel = screen.getByTestId('assistant-panel')
     const finishList = delayNextLayout()
 
     working.focus()
     fireEvent.click(working)
-    expect(screen.queryByRole('region', { name: 'Working sessions' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Task queue' })).toBeNull()
     expect(working).toHaveFocus()
     expect(panel.style.position).toBe('')
 
     await finishList({ expanded: true, mirrored: true, miniTop: 0, viewport: { left: 202, top: 300, width: 520, height: 100 } })
-    expect(await control(/Refactor provider glyph imports/)).toHaveFocus()
+    expect(await control(/Migrate timeline ingest to events/)).toHaveFocus()
     expect(working).toBeInTheDocument()
     expect(panel).toHaveStyle({ position: 'absolute', left: '202px', top: '300px', width: '520px', height: '100px' })
     expect(panel).toHaveClass('flex-row-reverse')
@@ -389,7 +452,7 @@ describe('AssistantPanel', () => {
     const snapshot = assistantSnapshot()
     install({ outcome: 'confirmed' }, snapshot)
     const { queryClient } = renderWithProviders(<AssistantPanel />)
-    fireEvent.click(await control(/Working sessions, 1/))
+    fireEvent.click(await control(/Task queue, 6/))
     await control(/Refactor provider glyph imports/)
 
     const bell = await control(/Unread replies, 4/)

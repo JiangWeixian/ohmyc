@@ -6,7 +6,11 @@ export type AssistantSession = { agent: AssistantAgentId, sessionId: string, tit
 /**
  * Last path component of the project directory.
  */
-project: string, status: AssistantStatus, lastActivityAtMs: number,
+project: string, status: AssistantStatus,
+/**
+ * An unread result shares this row with an active conversation.
+ */
+concurrentWork?: boolean, lastActivityAtMs: number,
 /**
  * The finished turn the user has not seen. Sent back verbatim when the
  * row is opened or marked viewed, so a newer turn is never cleared.

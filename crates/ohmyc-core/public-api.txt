@@ -309,6 +309,9 @@ pub ohmyc_core::assistant::types::HostEvent::MetadataUpdated::key: ohmyc_core::a
 pub ohmyc_core::assistant::types::HostEvent::MetadataUpdated::occurred_at_ms: i64
 pub ohmyc_core::assistant::types::HostEvent::MetadataUpdated::project: core::option::Option<alloc::string::String>
 pub ohmyc_core::assistant::types::HostEvent::MetadataUpdated::title: core::option::Option<alloc::string::String>
+pub ohmyc_core::assistant::types::HostEvent::PromptSubmitted
+pub ohmyc_core::assistant::types::HostEvent::PromptSubmitted::key: ohmyc_core::assistant::types::SessionKey
+pub ohmyc_core::assistant::types::HostEvent::PromptSubmitted::turn_order: ohmyc_core::assistant::types::TurnOrder
 pub ohmyc_core::assistant::types::HostEvent::SessionReported
 pub ohmyc_core::assistant::types::HostEvent::SessionReported::cwd: core::option::Option<alloc::string::String>
 pub ohmyc_core::assistant::types::HostEvent::SessionReported::event_id: alloc::string::String
@@ -488,6 +491,7 @@ impl core::panic::unwind_safe::UnwindSafe for ohmyc_core::assistant::types::Assi
 pub struct ohmyc_core::assistant::types::AssistantSession
 pub ohmyc_core::assistant::types::AssistantSession::agent: ohmyc_core::assistant::mapping::AssistantAgentId
 pub ohmyc_core::assistant::types::AssistantSession::can_jump: bool
+pub ohmyc_core::assistant::types::AssistantSession::concurrent_work: core::option::Option<bool>
 pub ohmyc_core::assistant::types::AssistantSession::last_activity_at_ms: i64
 pub ohmyc_core::assistant::types::AssistantSession::pending_approvals: u32
 pub ohmyc_core::assistant::types::AssistantSession::project: alloc::string::String
@@ -748,6 +752,9 @@ pub ohmyc_core::assistant::HostEvent::MetadataUpdated::key: ohmyc_core::assistan
 pub ohmyc_core::assistant::HostEvent::MetadataUpdated::occurred_at_ms: i64
 pub ohmyc_core::assistant::HostEvent::MetadataUpdated::project: core::option::Option<alloc::string::String>
 pub ohmyc_core::assistant::HostEvent::MetadataUpdated::title: core::option::Option<alloc::string::String>
+pub ohmyc_core::assistant::HostEvent::PromptSubmitted
+pub ohmyc_core::assistant::HostEvent::PromptSubmitted::key: ohmyc_core::assistant::types::SessionKey
+pub ohmyc_core::assistant::HostEvent::PromptSubmitted::turn_order: ohmyc_core::assistant::types::TurnOrder
 pub ohmyc_core::assistant::HostEvent::SessionReported
 pub ohmyc_core::assistant::HostEvent::SessionReported::cwd: core::option::Option<alloc::string::String>
 pub ohmyc_core::assistant::HostEvent::SessionReported::event_id: alloc::string::String

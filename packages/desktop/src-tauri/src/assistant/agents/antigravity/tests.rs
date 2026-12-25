@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex};
 
 const A: &str = "52e87c55-a3d1-4d18-85f5-01b101021042";
 const B: &str = "669a43b6-4645-4875-8f99-7e0b94043bee";
+const C: &str = "e30d67f4-58b1-4ccf-a2f1-c8013c67df92";
 
 fn rows(store: &AssistantStore) -> Vec<AssistantSession> {
     store
@@ -48,8 +49,7 @@ fn only_desktop_owned_locks_can_bind() {
     assert_eq!(held_ids(&files, Path::new("/base")), HashSet::from([A.to_owned()]));
 }
 
-#[test]
-fn side_questions_resolve_to_one_root_and_history_is_not_loaded() {
+fn side_question_db() -> Connection {
     let db = Connection::open_in_memory().unwrap();
     db.execute_batch(&format!(r#"
         CREATE TABLE conversation_summaries(conversation_id, title, workspace_uris, project_id, status, parent_conversation_id);
@@ -60,13 +60,121 @@ fn side_questions_resolve_to_one_root_and_history_is_not_loaded() {
           ('12345678-1111-2222-3333-444455556666','Old','[]','p','','');
         INSERT INTO conversation_parents VALUES ('{B}','{A}');
     "#)).unwrap();
+    db
+}
+
+#[test]
+fn side_questions_resolve_to_one_root_and_history_is_not_loaded() {
+    let db = side_question_db();
     for ids in [vec![B], vec![A, B]] {
-        let found = sessions(&db, ids.into_iter().map(str::to_owned).collect()).unwrap();
+        let found = sessions(Path::new("/unused"), &db, ids.into_iter().map(str::to_owned).collect()).unwrap();
         assert_eq!(found.len(), 1);
         assert_eq!(found[A].title, "Main");
         assert_eq!(found[A].cwd.as_deref(), Some("/tmp/my project"));
         assert!(found[A].busy);
     }
+}
+
+#[test]
+fn running_side_questions_keep_one_working_parent_until_the_last_one_stops() {
+    let db = side_question_db();
+    db.execute_batch(&format!(
+        r#"
+        UPDATE conversation_summaries SET status='CASCADE_RUN_STATUS_IDLE' WHERE conversation_id='{A}';
+        UPDATE conversation_summaries SET status='CASCADE_RUN_STATUS_RUNNING' WHERE conversation_id='{B}';
+        INSERT INTO conversation_summaries VALUES ('{C}','Second','[]','p','CASCADE_RUN_STATUS_RUNNING','{A}');
+        INSERT INTO conversation_parents VALUES ('{C}','{A}');
+    "#
+    ))
+    .unwrap();
+
+    let mut store = AssistantStore::new();
+    let mut presence = Presence::default();
+    let mut poll = |ids: &[&str], now, expected| {
+        let sessions = sessions(Path::new("/unused"), &db, ids.iter().map(|s| s.to_string()).collect()).unwrap();
+        presence.update(
+            &mut store,
+            Snapshot {
+                running: true,
+                sessions,
+            },
+            now,
+        );
+        let list = rows(&store);
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0].session_id, A);
+        assert_eq!(list[0].title, "Main");
+        assert!(list[0].can_jump);
+        assert_eq!(list[0].status, expected);
+        assert!(list[0].unread_turn_id.is_none());
+    };
+
+    poll(&[B], 1, AssistantStatus::Working);
+    poll(&[A, B, C], 2, AssistantStatus::Working);
+    db.execute(
+        "UPDATE conversation_summaries SET status='CASCADE_RUN_STATUS_IDLE' WHERE conversation_id=?1",
+        [B],
+    )
+    .unwrap();
+    poll(&[A, B, C], 3, AssistantStatus::Working);
+    poll(&[A, B], 4, AssistantStatus::Recent);
+    poll(&[A, C], 5, AssistantStatus::Working);
+    db.execute(
+        "UPDATE conversation_summaries SET status='CASCADE_RUN_STATUS_IDLE' WHERE conversation_id=?1",
+        [C],
+    )
+    .unwrap();
+    poll(&[A, C], 6, AssistantStatus::Recent);
+}
+
+#[test]
+fn side_question_without_a_summary_uses_only_recent_live_steps() {
+    let db = side_question_db();
+    db.execute("DELETE FROM conversation_summaries WHERE conversation_id=?1", [B])
+        .unwrap();
+    db.execute("UPDATE conversation_summaries SET status='CASCADE_RUN_STATUS_IDLE'", [])
+        .unwrap();
+    let temp = tempfile::tempdir().unwrap();
+    let logs = temp.path().join("brain").join(B).join(".system_generated/logs");
+    std::fs::create_dir_all(&logs).unwrap();
+    let file = logs.join("transcript.jsonl");
+    let busy = || sessions(temp.path(), &db, HashSet::from([B.to_owned()])).unwrap()[A].busy;
+
+    assert!(!busy());
+    std::fs::write(
+        &file,
+        r#"{"type":"USER_INPUT","source":"USER_EXPLICIT","status":"DONE"}"#,
+    )
+    .unwrap();
+    assert!(busy());
+    std::fs::write(
+        &file,
+        r#"{"type":"PLANNER_RESPONSE","source":"MODEL","status":"DONE","tool_calls":[{}]}"#,
+    )
+    .unwrap();
+    assert!(busy());
+    std::fs::write(&file, r#"{"type":"GENERIC","source":"MODEL","status":"DONE"}"#).unwrap();
+    assert!(busy());
+    std::fs::File::options()
+        .write(true)
+        .open(&file)
+        .unwrap()
+        .set_modified(std::time::UNIX_EPOCH)
+        .unwrap();
+    assert!(!busy());
+
+    std::fs::write(
+        &file,
+        r#"{"type":"GENERIC","source":"MODEL","status":"RUNNING"}
+{"type":"PLANNER_RESPONSE","source":"MODEL","status":"DONE"}
+"#,
+    )
+    .unwrap();
+    assert!(!busy());
+    std::fs::write(&file, r#"{"type":"GENERIC","source":"MODEL","status":"ERROR"}"#).unwrap();
+    assert!(!busy());
+    std::fs::write(&file, "{partial").unwrap();
+    assert!(!busy());
 }
 
 #[test]
@@ -114,6 +222,45 @@ fn start_turn(store: &mut AssistantStore) -> (SessionKey, TurnOrder) {
         occurred_at_ms: 10,
     });
     (key, order)
+}
+
+#[test]
+fn side_replies_are_viewed_independently_in_completion_order() {
+    let mut store = AssistantStore::new();
+    Presence::default().update(&mut store, open(false), 1);
+    let (key, main) = start_turn(&mut store);
+    let finish = |order: TurnOrder, at| HostEvent::TurnFinished {
+        event_id: format!("stop-{at}"),
+        key: key.clone(),
+        turn_order: order,
+        title: None,
+        cwd: None,
+        project: None,
+        occurred_at_ms: at,
+        outcome: ohmyc_core::assistant::types::TurnOutcome::Replied,
+        reply_preview: None,
+    };
+    let side = |id| TurnOrder {
+        host_started_at_ms: 12,
+        turn_id: format!("btw:{id}:step:0000000000000001"),
+    };
+    let first = side(C);
+    let second = side("12ea9e04-41af-4c5f-b21e-78f75e50cbe8");
+    assert!(store.apply(finish(second.clone(), 30)));
+    assert!(store.apply(finish(first.clone(), 20)));
+    let newest = rows(&store).remove(0);
+    assert_eq!(newest.session_id, B);
+    assert_eq!(newest.unread_turn_id.as_ref(), Some(&second.turn_id));
+    assert_eq!(newest.concurrent_work, Some(true));
+    assert!(store.mark_viewed(&key, &second.turn_id, 31));
+    assert_eq!(rows(&store)[0].unread_turn_id.as_ref(), Some(&first.turn_id));
+    assert!(store.apply(finish(main.clone(), 40)));
+    assert!(store.mark_viewed(&key, &first.turn_id, 41));
+    let last = rows(&store).remove(0);
+    assert_eq!(last.unread_turn_id.as_ref(), Some(&main.turn_id));
+    assert_eq!(last.concurrent_work, None);
+    assert!(store.mark_viewed(&key, &main.turn_id, 42));
+    assert!(rows(&store).iter().all(|s| s.unread_turn_id.is_none()));
 }
 
 #[test]
@@ -220,6 +367,14 @@ fn timeline_socket_roundtrip() {
     );
     let mut presence = Presence::default();
     presence.update(&mut store.lock().unwrap(), open(false), 1);
+    let base = dir.join(".gemini/antigravity");
+    std::fs::create_dir_all(&base).unwrap();
+    let host = Connection::open(base.join("conversation_summaries.db")).unwrap();
+    host.execute_batch(&format!(
+        "CREATE TABLE conversation_parents (conversation_id TEXT PRIMARY KEY, parent_id TEXT);
+         INSERT INTO conversation_parents VALUES ('{C}', '{A}');"
+    ))
+    .unwrap();
     let report = |id: &str, done: bool| {
         let transcript = dir.join(format!(
             ".gemini/antigravity/brain/{id}/.system_generated/logs/transcript.jsonl"
@@ -232,7 +387,7 @@ fn timeline_socket_roundtrip() {
             .unwrap();
         let time = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true);
         let mut payload = json!({"cwd":dir,"workspacePaths":[dir],"conversationId":id.to_uppercase(),
-            "rootConversationId":id,"transcriptPath":transcript,"lastUserInput":"Hello"});
+            "rootConversationId":if id == C { A } else { id },"transcriptPath":transcript,"lastUserInput":"Hello"});
         let step = if done {
             payload["hookEventName"] = json!("Stop");
             payload["terminationReason"] = json!("NO_TOOL_CALL");
@@ -269,8 +424,24 @@ fn timeline_socket_roundtrip() {
     report(B, false);
     assert_eq!(row(A).status, AssistantStatus::Working);
     assert_eq!(row(B).status, AssistantStatus::Working);
-    report(B, true);
+    report(C, false);
+    report(C, true);
+    let side = row(A).unread_turn_id.expect("side reply on the parent");
+    assert!(side.starts_with(&format!("btw:{C}:")));
+    assert_eq!(rows(&store.lock().unwrap()).len(), 2);
+    let parent = SessionKey {
+        agent: AssistantAgentId::Antigravity,
+        session_id: A.into(),
+    };
+    assert!(store.lock().unwrap().mark_viewed(&parent, &side, 2));
     assert_eq!(row(A).status, AssistantStatus::Working);
+    report(A, true);
+    assert_eq!(row(A).status, AssistantStatus::Replied);
+    let main = row(A).unread_turn_id.unwrap();
+    assert_ne!(main, side);
+    assert!(store.lock().unwrap().mark_viewed(&parent, &main, 3));
+    report(B, true);
+    assert_eq!(row(A).status, AssistantStatus::Recent);
     assert_eq!(row(B).status, AssistantStatus::Replied);
     assert!(row(B).can_jump);
     let turn = row(B).unread_turn_id.unwrap();

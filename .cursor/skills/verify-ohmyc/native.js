@@ -88,7 +88,7 @@ async function main() {
 async function assistant() {
   const panel = await find('[data-testid="assistant-panel"]')
   const reopened = await hasReached('closed')
-  await find('button[aria-label="Working sessions, 1"]')
+  await find('button[aria-label="Task queue, 1"]')
   const rail = await find('button[aria-label="Agent quotas"]')
   rail.click()
   const t3 = await find('button[aria-label="T3 Code, 1 session"]')

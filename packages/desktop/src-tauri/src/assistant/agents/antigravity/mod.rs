@@ -4,6 +4,7 @@ mod ax;
 mod tests;
 
 use std::collections::{HashMap, HashSet};
+use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::time::Duration;
@@ -110,21 +111,75 @@ fn metadata(db: &Connection, id: &str) -> rusqlite::Result<Option<Session>> {
     .optional()
 }
 
-fn sessions(db: &Connection, ids: HashSet<String>) -> rusqlite::Result<HashMap<String, Session>> {
-    let mut query = db.prepare("SELECT parent_id FROM conversation_parents WHERE conversation_id = ?1")?;
-    let mut result = HashMap::new();
+// Desktop can keep a side question only in conversation_parents. Its last step
+// can indicate activity, never an outcome. Don't retain prompts or tool arguments.
+fn side_activity(base: &Path, id: &str) -> Option<bool> {
+    const TAIL_BYTES: u64 = 64 * 1024;
+    const MAX_AGE: Duration = Duration::from_secs(120);
+    #[derive(serde::Deserialize)]
+    struct Step {
+        r#type: String,
+        source: String,
+        status: String,
+        tool_calls: Option<Vec<serde::de::IgnoredAny>>,
+    }
+
+    let path = base
+        .join("brain")
+        .join(id)
+        .join(".system_generated/logs/transcript.jsonl");
+    let info = path.symlink_metadata().ok()?;
+    if !info.is_file() || info.modified().ok()?.elapsed().ok()? > MAX_AGE {
+        return None;
+    }
+    let mut file = std::fs::File::open(path).ok()?;
+    file.seek(SeekFrom::Start(info.len().saturating_sub(TAIL_BYTES))).ok()?;
+    let mut tail = Vec::new();
+    file.take(TAIL_BYTES).read_to_end(&mut tail).ok()?;
+    let line = tail
+        .rsplit(|&b| b == b'\n')
+        .find(|line| !line.trim_ascii().is_empty())?;
+    let step: Step = serde_json::from_slice(line).ok()?;
+    Some(
+        match (step.r#type.as_str(), step.source.as_str(), step.status.as_str()) {
+            ("USER_INPUT", "USER_EXPLICIT", "DONE") | ("GENERIC", "MODEL", "RUNNING" | "DONE") => true,
+            ("PLANNER_RESPONSE", "MODEL", "DONE") => step.tool_calls.is_some_and(|calls| !calls.is_empty()),
+            _ => false,
+        },
+    )
+}
+
+fn sessions(base: &Path, db: &Connection, ids: HashSet<String>) -> rusqlite::Result<HashMap<String, Session>> {
+    let mut query = db.prepare(
+        "SELECT p.parent_id, s.status FROM conversation_parents p
+         LEFT JOIN conversation_summaries s ON s.conversation_id = p.conversation_id
+         WHERE p.conversation_id = ?1",
+    )?;
+    let mut result = HashMap::<String, Session>::new();
     for mut id in ids {
-        // A side question can hold its own descriptor. Only bind its primary conversation.
-        for _ in 0..16 {
-            if !uuid(&id) || result.contains_key(&id) {
+        // Only held locks contribute. Sibling locks can reach the same root in any order.
+        let mut busy = false;
+        for depth in 0..16 {
+            if !uuid(&id) {
                 break;
             }
-            if let Some(row) = metadata(db, &id)? {
-                result.insert(id, row);
+            if let Some(root) = result.get_mut(&id) {
+                root.busy |= busy;
                 break;
             }
-            let Some(parent) = query.query_row([&id], |r| r.get::<_, String>(0)).optional()? else {
+            let link = query
+                .query_row([&id], |r| Ok((r.get::<_, String>(0)?, r.get::<_, Option<String>>(1)?)))
+                .optional()?;
+            let Some((parent, status)) = link else {
+                if let Some(mut root) = metadata(db, &id)? {
+                    root.busy |= busy;
+                    result.insert(id, root);
+                }
                 break;
+            };
+            busy |= match status.as_deref() {
+                Some(status) => status == "CASCADE_RUN_STATUS_RUNNING",
+                None => depth == 0 && side_activity(base, &id).unwrap_or(false),
             };
             id = parent;
         }
@@ -157,7 +212,7 @@ pub(in crate::assistant) async fn read_open() -> Option<Snapshot> {
     if ids.is_empty() {
         return Some(snapshot);
     }
-    snapshot.sessions = tauri::async_runtime::spawn_blocking(move || sessions(&summaries(&base)?, ids).ok())
+    snapshot.sessions = tauri::async_runtime::spawn_blocking(move || sessions(&base, &summaries(&base)?, ids).ok())
         .await
         .ok()??;
     Some(snapshot)
