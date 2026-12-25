@@ -115,9 +115,11 @@ export function backfillAll(
     }
   }
 
-  // Record when this backfill completed so the UI can show last-sync status
-  db.prepare("INSERT OR REPLACE INTO meta (key, value) VALUES ('last_full_backfill_at', ?)")
-    .run(String(Date.now()))
+  // Keep the backfill marker and the shared CLI/desktop sync time atomic.
+  const completedAt = String(Date.now())
+  db.prepare(`INSERT OR REPLACE INTO meta (key, value)
+    VALUES ('last_full_backfill_at', ?), ('last_sync_at', ?)`)
+    .run(completedAt, completedAt)
 
   return { indexed, skipped, errors }
 }

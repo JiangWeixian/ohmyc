@@ -15,7 +15,7 @@ use objc2::runtime::{AnyClass, AnyObject, Bool, ClassBuilder, ProtocolObject, Se
 use objc2::{msg_send, sel, ClassType, MainThreadMarker, Message};
 use objc2_app_kit::{
     NSApplicationActivationOptions, NSAutoresizingMaskOptions, NSEvent, NSEventMask, NSFloatingWindowLevel, NSPanel,
-    NSScreen, NSView, NSWindowAnimationBehavior, NSWindowCollectionBehavior, NSWindowStyleMask,
+    NSScreen, NSView, NSWindow, NSWindowAnimationBehavior, NSWindowCollectionBehavior, NSWindowStyleMask,
     NSWindowWillCloseNotification, NSWorkspace,
 };
 use objc2_foundation::{
@@ -56,10 +56,12 @@ impl PanelInput {
             // SAFETY: Only this live window can post the observed notification.
             let window = unsafe { notification.as_ref().object() };
             drop(PANEL_INPUT.take());
-            // WebKit installed KVO on the original window before conversion.
-            // Restore its exact dynamic class before Wry removes the webview
-            // and unregisters its contentLayoutRect observer.
             if let Some(window) = window {
+                // Detach while the panel's KVO class is still installed. A loaded
+                // WebKit remote view observes the panel's level until detachment.
+                if let Some(panel) = window.downcast_ref::<NSPanel>() {
+                    panel.setContentView(None);
+                }
                 // SAFETY: All panel-specific state is gone and the notification
                 // retains the same window whose class we changed on this thread.
                 unsafe { objc2::ffi::object_setClass(Retained::as_ptr(&window).cast_mut(), original_class) };
@@ -203,9 +205,15 @@ fn assistant_panel_class() -> &'static AnyClass {
 unsafe fn convert_to_panel(ns_window: *mut c_void) {
     ACCEPTS_KEY.store(false, Ordering::SeqCst);
     let class: *const AnyClass = assistant_panel_class();
+    // WKWebView observes contentLayoutRect as soon as Wry attaches it. Keep
+    // observer registration and removal on the same side of each class swap.
+    let window = &*ns_window.cast::<NSWindow>();
+    let content = window.contentView();
+    window.setContentView(None);
     let original_class = (&*ns_window.cast::<AnyObject>()).class();
     objc2::ffi::object_setClass(ns_window.cast::<AnyObject>(), class);
     let panel = &*ns_window.cast::<NSPanel>();
+    panel.setContentView(content.as_deref());
     PANEL_INPUT.set(Some(PanelInput::new(panel, original_class)));
     panel.setAcceptsMouseMovedEvents(true);
     panel.setStyleMask(panel.styleMask() | NSWindowStyleMask::NonactivatingPanel);

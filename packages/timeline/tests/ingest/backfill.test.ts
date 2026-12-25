@@ -19,6 +19,7 @@ import {
 
 import { backfillAll, getDefaultProjectsDir } from '../../src/backfill.js'
 import { closeDatabase, openDatabase } from '../../src/db.js'
+import { getStatus } from '../../src/query.js'
 
 import type { NodeSqliteDatabase } from '../../src/node-sqlite.js'
 
@@ -141,6 +142,19 @@ describe('backfillAll', () => {
     const timestamp = Number.parseInt(metaRow!.value, 10)
     expect(timestamp).toBeGreaterThanOrEqual(before)
     expect(timestamp).toBeLessThanOrEqual(after)
+    expect(getStatus(db).lastSyncAt).toBe(timestamp)
+    expect(db.prepare("SELECT value FROM meta WHERE key = 'last_sync_at'").get())
+      .toEqual({ value: String(timestamp) })
+  })
+
+  it('reports the latest sync for databases written by older clients', () => {
+    const put = db.prepare('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)')
+    put.run('last_full_backfill_at', '1700000000000')
+    expect(getStatus(db).lastSyncAt).toBe(1_700_000_000_000)
+    put.run('last_sync_at', '1700000000001')
+    expect(getStatus(db).lastSyncAt).toBe(1_700_000_000_001)
+    put.run('last_full_backfill_at', '1700000000002')
+    expect(getStatus(db).lastSyncAt).toBe(1_700_000_000_002)
   })
 
   it('handles missing directories gracefully', () => {
