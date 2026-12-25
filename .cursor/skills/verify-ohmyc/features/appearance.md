@@ -27,5 +27,6 @@ Preconditions:
 
 ## Gotchas
 
+- A native `OHMYC_THEME` override disables theme changes. The browser fixture leaves it unset.
 - Use one browser context throughout this journey. Clearing storage between selection and reload invalidates the proof.
 - The ready fixture exercises local persistence. A native settings write or a desktop restart needs separate verification.

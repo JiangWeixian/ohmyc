@@ -34,6 +34,7 @@ async function hasReached(step) {
   return steps.includes(step)
 }
 const reached = step => until(step, () => hasReached(step))
+const queueOnly = $('script[data-sync]').dataset.mode === 'queue'
 const switchSelector = '[aria-label="Show the assistant panel"]'
 
 async function toggle(enabled, step) {
@@ -56,6 +57,9 @@ async function main() {
   settings.click()
   await find(switchSelector)
   await toggle(true, 'enabled')
+  if (queueOnly) {
+    return
+  }
   await reached('first-panel')
   const keycaps = await until('Keycaps', () => [...document.querySelectorAll('[aria-label="Key display"] button')]
     .find(button => button.textContent === 'Keycaps' && !button.disabled))
@@ -99,6 +103,10 @@ async function assistant() {
   if (reopened) {
     return
   }
+  if (queueOnly) {
+    await taskQueue(thread)
+    return
+  }
   await reached('keycaps')
   await until('Keycaps settings', async () => {
     const settings = await invoke('settings_get')
@@ -123,11 +131,62 @@ async function assistant() {
   await report('thread-updated')
 }
 
+async function taskQueue(thread) {
+  const queue = 'section[aria-label="Task queue"]'
+  const bell = 'section[aria-label="Unread replies"]'
+  const waveform = await find('button[aria-label="Task queue, 1"]')
+  waveform.click()
+  const task = await find(`${queue} button[data-session]`)
+  await until('running task', () => task.textContent.includes(thread) && task.textContent.includes('Working')
+    && $('button[data-working="true"]') && $('button[aria-label="Unread replies, 0"]'))
+  await report('queue-working', { thread })
+
+  await until('completed task retained', () => task.isConnected && task.textContent.includes('Replied · Verification complete')
+    && $('button[data-working="false"]') && $('button[aria-label="Unread replies, 1"]')
+    && $(`${queue} button[aria-label="Mark ${thread} viewed"]`))
+  await report('queue-unread', { text: task.textContent })
+  $('button[aria-label="Unread replies, 1"]').click()
+  const unread = await find(`${bell} button[data-session]`)
+  if (unread.dataset.session !== task.dataset.session || !unread.textContent.includes('Verification complete')) {
+    throw new Error('Bell and task queue disagree')
+  }
+  await report('bell-unread', { text: unread.textContent })
+  await until('T3 visit', () => $(bell)?.textContent.includes('No unread replies.')
+    && $('button[aria-label="Unread replies, 0"]') && $('button[aria-label="Task queue, 0"]'))
+  $('button[aria-label="Task queue, 0"]').click()
+  await until('empty queue', () => $(queue)?.textContent.includes('No tasks.'))
+  await report('queue-cleared')
+
+  // One parent row represents both outcomes. Acknowledging the newer
+  // side result must expose the previous main reply on that same row.
+  const single = status => until(status, () => $('button[aria-label="Task queue, 1"]')
+    && $('button[aria-label="Unread replies, 1"]') && $(`${queue} button[data-session] [title="${status}"]`))
+  const cleared = () => until('read receipts', () => $(queue)?.textContent.includes('No tasks.')
+    && $('button[aria-label="Unread replies, 0"]') && $('button[aria-label="Task queue, 0"]'))
+  const mark = `${queue} button[aria-label="Mark Receipt fixture viewed"]`
+  await single('Failed')
+  const parent = $(`${queue} button[data-session]`).dataset.session
+  await report('side-unread', { parent })
+  $(mark).click()
+  await single('Replied')
+  if ($(`${queue} button[data-session]`).dataset.session !== parent) {
+    throw new Error('Main and side results must share a row')
+  }
+  await report('main-unread', { parent })
+  $(mark).click()
+  await cleared()
+  await report('side-cleared')
+  await single('Interrupted')
+  await report('codex-unread')
+  await cleared()
+  await report('receipts-cleared')
+}
+
 async function drive() {
   // A different dev app reloading localhost must never receive clicks.
-  const session = $('script[data-session]').dataset.session
-  const own = await invoke('timeline_session', { id: session })
-  if (own?.session_id !== session) {
+  const sync = Number($('script[data-sync]').dataset.sync)
+  const own = await invoke('timeline_status')
+  if (!sync || own.last_sync_at !== sync || own.session_count !== 0) {
     throw new Error('Unrelated desktop instance')
   }
   switch (label) {

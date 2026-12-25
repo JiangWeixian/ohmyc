@@ -21,7 +21,7 @@ A user can reach the Agents list through navigation, a shortcut, the command pal
 
 Preconditions:
 
-- Run `.cursor/skills/verify-ohmyc/ui.mjs agents`. Begin each populated entry on Timeline with `Review Agent` and `Debug Agent` available.
+- Run `.cursor/skills/verify-ohmyc/ui.mjs agents`. Use a desktop pointer with reduced motion off for hover expansion. Begin each populated entry on Timeline with `Review Agent` and `Debug Agent` available.
 - For **every populated entry** require `/explore/agents` and both exact names visible.
 
 - **Rail.** Hover `Primary` and click `a[href="/explore/agents"]`.

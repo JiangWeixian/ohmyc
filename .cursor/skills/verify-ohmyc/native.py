@@ -15,7 +15,6 @@ import sys
 import tempfile
 import threading
 import time
-import uuid
 
 ROOT = Path(__file__).resolve().parents[3]
 DIST = ROOT / 'packages/desktop/dist'
@@ -24,10 +23,6 @@ CLI = ROOT / 'packages/cli/dist/index.mjs'
 
 
 def seed(home, env, proof):
-    session = str(uuid.uuid4())
-    transcript = home / f'claude/projects/demo/{session}.jsonl'
-    transcript.parent.mkdir(parents=True)
-    transcript.write_text('{"type":"user","timestamp":"2026-01-02T00:00:00Z","message":{"role":"user","content":"hello"}}\n')
     with (proof / 'install.log').open('w') as log:
         subprocess.run(['node', CLI, 'dashboard', '--install'], env=env, cwd=home,
                        check=True, stdout=log, stderr=subprocess.STDOUT, timeout=30)
@@ -51,17 +46,17 @@ def seed(home, env, proof):
             SELECT thread_id,'run',1,'running',strftime('%Y-%m-%dT%H:%M:%fZ','now'),NULL
             FROM orchestration_v2_projection_threads;
         """)
-    return sync, session
+    return sync
 
 
 class IPv6Server(ThreadingHTTPServer):
     address_family = socket.AF_INET6
 
 
-def serve(stack, events, done, session):
+def serve(stack, events, done, sync, mode):
     html = (DIST / 'index.html').read_text()
     driver = Path(__file__).with_name('native.js').read_text()
-    page = html.replace('</body>', f'<script type="module" data-session="{session}">{driver}</script></body>').encode()
+    page = html.replace('</body>', f'<script type="module" data-sync="{sync}" data-mode="{mode}">{driver}</script></body>').encode()
 
     class Handler(SimpleHTTPRequestHandler):
         def __init__(self, *args):
@@ -131,6 +126,29 @@ for row in rows where row["kCGWindowOwnerPID"] as? Int == Int(CommandLine.argume
     return windows
 
 
+# Synthetic v1 inputs for the private panel socket. Never launch a host.
+MAIN = 'c92fa8ed-0000-4000-a000-000000000001'
+SIDE = 'c92fa8ed-0000-4000-a000-000000000002'
+CODEX = '018bcfe5-6800-7000-8000-000000000003'
+
+
+def send_turns(store, agent, session, *turns):
+    now = time.time_ns() // 1_000_000
+    with socket.socket(socket.AF_UNIX) as client:
+        client.settimeout(3)
+        client.connect(str(store / 'assistant-events.sock'))
+        for index, (turn, outcome) in enumerate(turns):
+            started = now - 100 + index * 10
+            frame = dict(v=1, key=dict(agent=agent, sessionId=session),
+                         turnOrder=dict(hostStartedAtMs=started, turnId=turn))
+            if outcome:
+                frame.update(type='turnFinished', eventId=f'{agent}:{turn}', title='Receipt fixture',
+                             outcome=outcome, occurredAtMs=started + 1)
+            else:
+                frame.update(type='promptSubmitted')
+            client.sendall((json.dumps(frame) + '\n').encode())
+
+
 def verify(home, proof, mode):
     store = home / 'store'
     env = dict(HOME=str(home), CFFIXED_USER_HOME=str(home), PATH=os.environ['PATH'],
@@ -138,17 +156,26 @@ def verify(home, proof, mode):
                AGENT_HOME=str(home / 'claude'), CLAUDE_CONFIG_DIR=str(home / 'claude'),
                OHMYC_CLAUDE_HOME=str(home / 'claude'), T3CODE_HOME=str(home / 't3'))
     floating_windows = build_probe(home)
-    sync, session = seed(home, env, proof)
+    sync = seed(home, env, proof)
+    # Stop discovery at a non-executable file before the Homebrew fallbacks.
+    tools = home / 'bin'
+    tools.mkdir()
+    (tools / 'claude').touch(mode=0o600)
+    env['PATH'] = f'{tools}:/usr/bin:/bin:/usr/sbin:/sbin'
     events, done = queue.Queue(), []
     with ExitStack() as stack:
-        serve(stack, events, done, session)
+        serve(stack, events, done, sync, mode)
         output = stack.enter_context((proof / 'desktop.log').open('w'))
-        process = subprocess.Popen([APP], cwd=home, env=env, start_new_session=True,
+        # Also block any real Claude executable and transcript writes in child processes.
+        profile = r'''(version 1)(allow default)
+          (deny file-write* (regex #"\.jsonl$"))
+          (deny process-exec (regex #"/claude$"))'''
+        process = subprocess.Popen(['/usr/bin/sandbox-exec', '-p', profile, APP], cwd=home, env=env, start_new_session=True,
                                    stdout=output, stderr=subprocess.STDOUT)
         stack.callback(stop, process)
         head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
         (proof / 'run.json').write_text(json.dumps(dict(pid=process.pid, head=head, mode=mode,
-                                                       scratch=str(home), sync=sync, session=session), indent=2))
+                                                       scratch=str(home), sync=sync, sessions=0), indent=2))
         trace = stack.enter_context((proof / 'events.jsonl').open('w', buffering=1))
         baseline = set()
         deadline = time.monotonic() + 90
@@ -166,13 +193,46 @@ def verify(home, proof, mode):
             if step == 'failure':
                 raise RuntimeError(event['error'])
             if step == 'timeline':
-                if event.get('sync') != sync or event.get('sessions') != 1:
+                if event.get('sync') != sync or event.get('sessions') != 0:
                     raise RuntimeError('CLI database and native timeline_status disagree')
                 baseline = floating_windows(process.pid)
                 print('PASS doctor', flush=True)
                 if mode == 'doctor':
                     return
                 done.append('checked')
+            if step == 'queue-working':
+                with closing(sqlite3.connect(home / 't3/userdata/statev2.sqlite')) as db:
+                    db.executescript("""
+                      UPDATE orchestration_v2_projection_runs SET status='completed',
+                        completed_at=strftime('%Y-%m-%dT%H:%M:%fZ','now');
+                      INSERT INTO orchestration_v2_projection_messages
+                        SELECT thread_id,run_id,'assistant',0,completed_at,'{"text":"Verification complete"}'
+                        FROM orchestration_v2_projection_runs;
+                    """)
+            if step == 'bell-unread':
+                with closing(sqlite3.connect(home / 't3/userdata/statev2.sqlite')) as db:
+                    db.execute("""UPDATE orchestration_v2_projection_threads
+                        SET payload_json=json_object('lastVisitedAt',
+                          (SELECT completed_at FROM orchestration_v2_projection_runs))""")
+                    db.commit()
+            if step == 'queue-cleared':
+                send_turns(store, 'antigravity', MAIN, ('step:1', 'replied'), (f'btw:{SIDE}:step:1', 'failed'))
+            if step == 'side-cleared':
+                send_turns(store, 'codex', CODEX, ('previous', 'interrupted'))
+            if step == 'codex-unread':
+                send_turns(store, 'codex', CODEX, ('next', None))
+            if step == 'receipts-cleared':
+                required = {'checked', 'enabled', 'first-panel', 'queue-working', 'queue-unread', 'bell-unread',
+                            'queue-cleared', 'side-unread', 'main-unread', 'side-cleared', 'codex-unread'}
+                if mode != 'queue' or not required.issubset(done):
+                    raise RuntimeError('Incomplete queue journey')
+                state = json.loads((store / 'assistant-state.json').read_text())
+                viewed = {r['key']['sessionId']: r['order']['turnId'] for r in state['viewed']}
+                print(json.dumps(dict(step='receipts', viewed=viewed)), file=trace)
+                if viewed != {MAIN: 'step:1', SIDE: f'btw:{SIDE}:step:1', CODEX: 'previous'}:
+                    raise RuntimeError('Wrong persisted read receipts')
+                print('PASS native T3 task queue, unread bell, visit, side replies and follow-up')
+                return
             if step == 'composition-shown':
                 with closing(sqlite3.connect(home / 't3/userdata/statev2.sqlite')) as db:
                     db.execute("UPDATE orchestration_v2_projection_threads SET title='Updated verification thread'")
@@ -205,9 +265,9 @@ def verify(home, proof, mode):
                 required = {'open-main', 'checked', 'enabled', 'first-panel', 'keycaps',
                             'physical-preview', 'composition-sent', 'composition-shown', 'thread-updated',
                             'closed', 'reopened', 'second-panel', 'closed-again'}
-                if not required.issubset(done) or event.get('sessions') != 1:
+                if not required.issubset(done) or event.get('sessions') != 0:
                     raise RuntimeError('Incomplete panel lifecycle')
-                print('PASS native panel, T3 Code fixture, IME commit and reopen')
+                print('PASS native panel, T3 refresh, IME commit and reopen')
                 return
             done.append(step)
         raise RuntimeError(f'Native timeout after {done}, see desktop.log')
@@ -215,12 +275,15 @@ def verify(home, proof, mode):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('mode', choices=['doctor', 'all'])
+    parser.add_argument('mode', choices=['doctor', 'lifecycle', 'queue', 'all'])
     args = parser.parse_args()
     if sys.platform != 'darwin':
         parser.error('Requires a macOS desktop session')
-    proof = Path(tempfile.mkdtemp(prefix='ohmyc-native-proof-'))
-    print('Evidence:', proof, flush=True)
-    # macOS Unix-domain socket paths must fit in 104 bytes.
-    with tempfile.TemporaryDirectory(dir='/tmp', prefix='ohmyc-native-') as scratch:
-        verify(Path(scratch).resolve(), proof, args.mode)
+    # Each journey owns a process. A locked desktop may suspend the settings
+    # webview while the queue waits for two five-second T3 watcher polls.
+    for mode in (['lifecycle', 'queue'] if args.mode == 'all' else [args.mode]):
+        proof = Path(tempfile.mkdtemp(prefix='ohmyc-native-proof-'))
+        print('Evidence:', proof, flush=True)
+        # macOS Unix-domain socket paths must fit in 104 bytes.
+        with tempfile.TemporaryDirectory(dir='/tmp', prefix='ohmyc-native-') as scratch:
+            verify(Path(scratch).resolve(), proof, mode)
