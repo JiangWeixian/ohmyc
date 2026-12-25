@@ -48,6 +48,13 @@ for (const [i, position] of functionKeys.entries()) {
   positions[position] = [name, name]
 }
 
+// IMEs can replace KeyboardEvent.key with "Process" while keeping the same
+// physical code. Use the same US key names as the native monitor.
+const labelsByCode = new Map(Object.values(positions))
+export function physicalLabel(code: string) {
+  return labelsByCode.get(code)
+}
+
 // No text property: an external press replaces the last visual instead of
 // entering the app-local text accumulator.
 export function globalStroke([position, control, option, shift, command]: GlobalKey): Stroke | null {

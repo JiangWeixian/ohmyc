@@ -23,6 +23,7 @@ const rect = { left: 0, top: 100, width: 212, height: 112 }
 
 describe('Mini key display', () => {
   afterEach(() => {
+    subscribe.mockReset()
     vi.useRealTimers()
   })
 
@@ -49,6 +50,23 @@ describe('Mini key display', () => {
     expect(stop).toHaveBeenCalledOnce()
     act(() => send([0, false, false, false, false]))
     expect(container).toBeEmptyDOMElement()
+  })
+
+  it('lights each global Pinyin key before candidate selection without accumulating text', async () => {
+    subscribe.mockResolvedValue(vi.fn())
+    const { container } = render(<KeyDisplay globalKeys mode="hhkb" rect={rect} above={false} />)
+    await waitFor(() => expect(subscribe).toHaveBeenCalledOnce())
+    const send = subscribe.mock.calls[0]![1]
+    const sequence = [
+      [45, 'KeyN', 'N'], [34, 'KeyI', 'I'], [51, 'Backspace', '⌫'],
+      [34, 'KeyI', 'I'], [18, 'Digit1', '1'], [49, 'Space', '␣'],
+    ] as const
+    for (const [position, code, label] of sequence) {
+      act(() => send([position, false, false, false, false]))
+      const down = container.querySelectorAll<HTMLElement>('[data-down=true]')
+      expect(Array.from(down, key => key.dataset.code)).toEqual([code])
+      expect(container.textContent).toBe(label)
+    }
   })
 
   it('uses 60 blank US keycaps and highlights the HHKB arrow layer', () => {
@@ -99,6 +117,50 @@ describe('Mini key display', () => {
     expect(screen.queryByText(/existing|ni|clipboard/)).toBeNull()
   })
 
+  it('lights physical keys throughout Pinyin composition and commits the selected text once', () => {
+    vi.useFakeTimers()
+    const { container } = render(<><input /><KeyDisplay mode="hhkb" rect={rect} above={false} /></>)
+    const field = screen.getByRole('textbox')
+    const down = () => container.querySelector<HTMLElement>('[data-down=true]')?.dataset.code
+    fireEvent.input(field, { data: 'a', inputType: 'insertText' })
+    // The first keydown can precede compositionstart.
+    fireEvent.keyDown(field, { key: 'n', code: 'KeyN' })
+    fireEvent.compositionStart(field)
+    expect(down()).toBe('KeyN')
+    fireEvent.keyDown(field, { key: 'Process', code: 'KeyI', isComposing: true, keyCode: 229 })
+    fireEvent.input(field, { data: 'ni', inputType: 'insertCompositionText', isComposing: true })
+    expect(down()).toBe('KeyI')
+    expect(container.textContent).toBe('I')
+    fireEvent.keyDown(field, { key: 'Backspace', code: 'Backspace' })
+    expect(down()).toBe('Backspace')
+    fireEvent.keyDown(field, { key: 'i', code: 'KeyI', isComposing: true })
+    fireEvent.keyDown(field, { key: 'Process', code: 'Space', isComposing: true })
+    expect(down()).toBe('Space')
+    fireEvent.compositionEnd(field, { data: '你' })
+    fireEvent.input(field, { data: '你', inputType: 'insertText' })
+    expect(container.textContent).toBe('a你')
+    expect(down()).toBe('Space')
+    act(() => vi.advanceTimersByTime(200))
+    expect(down()).toBeUndefined()
+  })
+
+  it('handles the first IME process key and never forwards uncommitted text', () => {
+    const send = vi.fn()
+    const stop = listenForKeys(send)
+    try {
+      fireEvent.keyDown(document.body, { key: 'Process', code: 'KeyN', keyCode: 229 })
+      fireEvent.compositionStart(document.body)
+      fireEvent.input(document.body, { data: 'ni', inputType: 'insertCompositionText', isComposing: true })
+      fireEvent.keyDown(document.body, { key: 'Unidentified', isComposing: true })
+      fireEvent.compositionEnd(document.body, { data: '' })
+      expect(send).toHaveBeenCalledOnce()
+      expect(send).toHaveBeenCalledWith(expect.objectContaining({ codes: ['KeyN'], labels: ['N'] }))
+      expect(send.mock.calls[0]![0].text).toBeUndefined()
+    } finally {
+      stop()
+    }
+  })
+
   it('skips private fields and stops observing when disabled', () => {
     const send = vi.fn()
     const stop = listenForKeys(send)
@@ -114,6 +176,8 @@ describe('Mini key display', () => {
     for (const field of container.children) {
       fireEvent.keyDown(field, { key: 'a', code: 'KeyA' })
       fireEvent.input(field, { data: 'a', inputType: 'insertText' })
+      fireEvent.compositionStart(field)
+      fireEvent.keyDown(field, { key: 'Process', code: 'KeyN', isComposing: true })
       fireEvent.compositionEnd(field, { data: '你好' })
     }
     stop()

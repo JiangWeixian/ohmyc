@@ -11,6 +11,28 @@ use crate::quota_poller::PollerWake;
 
 pub const SETTINGS_CHANGED_EVENT: &str = "settings:changed";
 
+#[cfg(target_os = "macos")]
+fn input_monitoring_url() -> objc2::rc::Retained<objc2_foundation::NSURL> {
+    use objc2_foundation::{ns_string, NSURL};
+
+    let link = if objc2::available!(macos = 13.0) {
+        ns_string!("x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_ListenEvent")
+    } else {
+        ns_string!("x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent")
+    };
+    NSURL::URLWithString(link).expect("valid Input Monitoring settings URL")
+}
+
+/// Only open the permission pane. Enabling Global still requires another opt-in.
+#[tauri::command]
+pub fn settings_open_input_monitoring() -> Result<(), ApiError> {
+    #[cfg(target_os = "macos")]
+    if objc2_app_kit::NSWorkspace::sharedWorkspace().openURL(&input_monitoring_url()) {
+        return Ok(());
+    }
+    Err(ApiError::Internal("Could not open Input Monitoring settings".into()))
+}
+
 #[tauri::command]
 pub fn settings_get() -> Result<ResolvedSettings, ApiError> {
     let settings = settings::resolve();
@@ -96,6 +118,21 @@ fn should_wake_poller(patch: &SettingsPatch) -> bool {
 mod tests {
     use super::*;
     use ohmyc_core::settings::{MenubarSettings, QuotaSettings, ThemeSettings};
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn input_monitoring_link_has_a_system_handler() {
+        let url = input_monitoring_url();
+        assert!(url
+            .absoluteString()
+            .unwrap()
+            .to_string()
+            .ends_with("?Privacy_ListenEvent"));
+        // Resolve the link without opening System Settings or requesting access.
+        assert!(objc2_app_kit::NSWorkspace::sharedWorkspace()
+            .URLForApplicationToOpenURL(&url)
+            .is_some());
+    }
 
     #[test]
     fn patch_rejects_zero_poll_secs() {

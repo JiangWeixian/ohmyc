@@ -4,6 +4,7 @@
 import { useState } from 'react'
 
 import { EnvNote } from './quota-section'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import {
@@ -11,11 +12,46 @@ import {
   useAppSettings,
   useUpdateSettings,
 } from '@/hooks/use-app-settings'
+import { request } from '@/lib/transport'
 
 const modes = [['off', 'Off'], ['keycaps', 'Keycaps'], ['caption', 'Caption'], ['hhkb', 'HHKB']] as const
 
 function isMacOS(): boolean {
   return typeof navigator !== 'undefined' && /Mac/.test(navigator.userAgent)
+}
+
+function InputMonitoringHelp() {
+  const [status, setStatus] = useState<'failed' | 'idle' | 'opening'>('idle')
+
+  async function openSettings() {
+    setStatus('opening')
+    try {
+      await request('settings.open_input_monitoring', {})
+      setStatus('idle')
+    } catch {
+      setStatus('failed')
+    }
+  }
+
+  return (
+    <div className="mt-2 text-xs">
+      <p role="alert">
+        {status === 'failed' && 'Couldn’t open System Settings. '}
+        Allow OhMyC in System Settings → Privacy &amp; Security → Input Monitoring.
+        Reopen OhMyC if prompted, then enable Global again.
+      </p>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="mt-2"
+        disabled={status === 'opening'}
+        onClick={openSettings}
+      >
+        Open Input Monitoring
+      </Button>
+    </div>
+  )
 }
 
 export function AssistantPanelSwitch() {
@@ -24,20 +60,18 @@ export function AssistantPanelSwitch() {
   const setting = settings?.assistantEnabled
   const mode = settings?.assistantKeyDisplay ?? 'off'
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState<'permission' | 'save' | null>(null)
   const globalKeys = settings?.assistantGlobalKeys ?? false
 
   async function save(assistant: NonNullable<SettingsPatch['assistant']>) {
     setSaving(true)
-    setError('')
+    setError(null)
     try {
       await update({ assistant })
     } catch (error_) {
       const denied = error_ && typeof error_ === 'object' && 'detail' in error_
         && error_.detail === 'Input Monitoring permission required'
-      setError(denied
-        ? 'Allow OhMyC in System Settings → Privacy & Security → Input Monitoring. Reopen OhMyC if prompted, then enable Global again.'
-        : 'Couldn’t save assistant settings. Try again.')
+      setError(denied ? 'permission' : 'save')
     } finally {
       setSaving(false)
     }
@@ -108,6 +142,7 @@ export function AssistantPanelSwitch() {
                   onCheckedChange={enabled => save({ globalKeys: enabled })}
                 />
               </div>
+              {error === 'permission' && !globalKeys && <InputMonitoringHelp />}
               <Input
                 className="mt-3"
                 autoComplete="off"
@@ -122,7 +157,7 @@ export function AssistantPanelSwitch() {
           )}
         </div>
       )}
-      {error && <p role="alert" className="mt-2 text-xs">{error}</p>}
+      {error === 'save' && <p role="alert" className="mt-2 text-xs">Couldn’t save assistant settings. Try again.</p>}
     </div>
   )
 }

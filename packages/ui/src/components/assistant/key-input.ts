@@ -1,5 +1,7 @@
 // Only events dispatched to an OhMyC document. Never inspect a field's value
 // or the clipboard. App-local feedback uses only a transient BroadcastChannel.
+import { physicalLabel } from './global-key'
+
 import type { ResolvedSettings } from '@ohmyc/shared'
 
 export type KeyMode = ResolvedSettings['assistantKeyDisplay']
@@ -10,6 +12,7 @@ export interface Stroke {
   labels: string[]
   codes: string[]
   text?: string
+  composing?: boolean
 }
 
 const glyphs: Record<string, string> = {
@@ -62,10 +65,24 @@ export function listenForKeys(send: (stroke: Stroke | null) => void) {
     physical = []
   }
 
+  function preview(code: string) {
+    const label = physicalLabel(code)
+    if (label) {
+      send({ labels: [label], codes: [code], composing: true })
+    }
+  }
+
   function keydown(event: KeyboardEvent) {
     committed = ''
     physical = []
-    if (isPrivate(event.target) || event.isComposing || composition || ['Process', 'Dead', 'Unidentified'].includes(event.key)) {
+    if (isPrivate(event.target)) {
+      return
+    }
+    if (event.isComposing || composition || event.key === 'Process' || event.keyCode === 229) {
+      preview(event.code)
+      return
+    }
+    if (event.key === 'Dead' || event.key === 'Unidentified') {
       return
     }
     const labels: string[] = []
@@ -91,6 +108,7 @@ export function listenForKeys(send: (stroke: Stroke | null) => void) {
       labels.push(glyph(event.key))
     }
     send({ labels, codes: physical })
+    physical = []
   }
 
   function input(event: Event) {
@@ -104,8 +122,13 @@ export function listenForKeys(send: (stroke: Stroke | null) => void) {
     committed = ''
   }
 
-  function start() {
+  function start(event: CompositionEvent) {
     composition = true
+    // WebKit may dispatch an ordinary editable keydown before compositionstart.
+    const pending = physical.at(-1)
+    if (pending && !isPrivate(event.target)) {
+      preview(pending)
+    }
     physical = []
   }
   function end(event: CompositionEvent) {

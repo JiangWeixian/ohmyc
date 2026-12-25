@@ -24,6 +24,9 @@ import { resetMock, setMockHandler } from '@/lib/transport/mock'
 
 import type { SettingsPatch } from '@/hooks/use-app-settings'
 
+// EnvNote imports the quota icons, whose styles break jsdom's selector engine.
+vi.mock('@/components/settings/provider-glyph', () => ({ ProviderGlyph: () => null }))
+
 function setUserAgent(value: string) {
   vi.spyOn(globalThis.navigator, 'userAgent', 'get').mockReturnValue(value)
 }
@@ -86,21 +89,50 @@ describe('AssistantPanelSwitch', () => {
     expect(await screen.findByRole('switch', { name: 'Global key display' })).toHaveAttribute('aria-checked', 'false')
   })
 
-  it('explains denied permission without switching away from local keys', async () => {
+  it('opens Input Monitoring only on request and keeps keys local until Global is retried', async () => {
     setUserAgent('Macintosh')
     const settings = defaultResolvedSettings()
     settings.assistantEnabled = { value: true, source: 'settings', envVar: null }
     settings.assistantKeyDisplay = 'hhkb'
     setMockHandler('settings.get', async () => settings)
-    setMockHandler('settings.set', async () => {
-      throw Object.assign(new Error('Permission denied'), { code: 'Validation', detail: 'Input Monitoring permission required' })
-    })
+    const save = vi.fn(async () => ({ ...settings, assistantGlobalKeys: true }))
+      .mockRejectedValueOnce({ code: 'Validation', detail: 'Input Monitoring permission required' })
+    const open = vi.fn(() => Promise.resolve())
+    setMockHandler('settings.set', save)
+    setMockHandler('settings.open_input_monitoring', open)
+    renderWithProviders(<AssistantPanelSwitch />)
+    const toggle = await screen.findByRole('switch', { name: 'Global key display' })
+    expect(screen.queryByRole('button', { name: 'Open Input Monitoring' })).toBeNull()
+    fireEvent.click(toggle)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Input Monitoring')
+    expect(open).not.toHaveBeenCalled()
+    const button = screen.getByRole('button', { name: 'Open Input Monitoring' })
+    fireEvent.click(button)
+    await waitFor(() => expect(open).toHaveBeenCalledWith({}))
+    expect(save).toHaveBeenCalledTimes(1)
+    expect(toggle).toHaveAttribute('aria-checked', 'false')
+    expect(screen.getByRole('button', { name: 'HHKB' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(toggle)
+    await waitFor(() => expect(toggle).toHaveAttribute('aria-checked', 'true'))
+    expect(button).not.toBeInTheDocument()
+  })
+
+  it('keeps the manual path and a retry button if System Settings cannot open', async () => {
+    setUserAgent('Macintosh')
+    const settings = defaultResolvedSettings()
+    settings.assistantEnabled.value = true
+    settings.assistantKeyDisplay = 'caption'
+    setMockHandler('settings.get', async () => settings)
+    setMockHandler('settings.set', vi.fn().mockRejectedValue({ code: 'Validation', detail: 'Input Monitoring permission required' }))
+    setMockHandler('settings.open_input_monitoring', vi.fn().mockRejectedValue(new Error('Unavailable')))
     renderWithProviders(<AssistantPanelSwitch />)
     const toggle = await screen.findByRole('switch', { name: 'Global key display' })
     fireEvent.click(toggle)
-    expect(await screen.findByRole('alert')).toHaveTextContent('Input Monitoring')
+    const button = await screen.findByRole('button', { name: 'Open Input Monitoring' })
+    fireEvent.click(button)
+    expect(await screen.findByText(/Couldn’t open System Settings/)).toHaveTextContent('Privacy & Security → Input Monitoring')
+    expect(button).toBeEnabled()
     expect(toggle).toHaveAttribute('aria-checked', 'false')
-    expect(screen.getByRole('button', { name: 'HHKB' })).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('is locked when an environment variable decides the value', async () => {
