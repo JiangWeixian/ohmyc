@@ -37,6 +37,33 @@ def install_package(consumer):
     return (modules / ".bin/ohmyc").resolve(strict=True)
 
 
+def verify_plugin(bundled, registered_version):
+    def read(name):
+        return json.loads((bundled / name).read_text())
+
+    dependencies = json.loads((ROOT / "packages/cli/package.json").read_text())["devDependencies"]
+    expected = dependencies["@ohmyc/timeline-plugin"]
+    claude = read(".claude-plugin/plugin.json")
+    codex = read(".codex-plugin/plugin.json")
+    antigravity = read(".antigravity-plugin/plugin.json")
+    check(registered_version == claude["version"] == read("package.json")["version"] == expected,
+          "CLI dependency, bundled package, Claude manifest and registry must agree")
+    check(codex["version"].partition("+")[0] == antigravity["version"] == expected,
+          "Mismatched host manifest versions")
+    for host, config in (("claude", claude["hooks"]), ("codex", "hooks/hooks.json")):
+        entry = f"dist/{host}/assistant.mjs"
+        check((bundled / entry).is_file(), f"Missing {entry}")
+        hooks = read(config)["hooks"]
+        for event in ("UserPromptSubmit", "Stop"):
+            check(any(entry in hook["command"] for group in hooks.get(event, []) for hook in group["hooks"]),
+                  f"Missing {host} assistant command for {event}")
+    stop = read("hooks.json")[antigravity["name"]]["Stop"]
+    check((bundled / "dist/ingest.mjs").is_file() and
+          any("dist/ingest.mjs --hook antigravity" in hook["command"] for hook in stop),
+          "Missing Antigravity completion hook")
+    print("PASS plugin version and assistant hooks", expected)
+
+
 def verify(home, proof, mode, cli=CLI):
     fixture = mode == "ci-transcript"
     if fixture:
@@ -133,10 +160,7 @@ def verify(home, proof, mode, cli=CLI):
     bundled = cli.parent / "plugins/timeline"
     check(installed == original and plugin["scope"] == "user" and Path(plugin["installPath"]).samefile(bundled),
           "Unexpected plugin registration or unrelated registry changes")
-    for asset in (".claude-plugin/plugin.json", "hooks/hooks.json", "dist/ingest.mjs"):
-        check((bundled / asset).is_file(), f"Missing bundled plugin asset {asset}")
-    manifest = json.loads((bundled / ".claude-plugin/plugin.json").read_text())
-    check(plugin["version"] == manifest["version"], "Registered version differs from the plugin manifest")
+    verify_plugin(bundled, plugin["version"])
     snapshot("install", 1)
     diagnostics = command("diagnostics", "dashboard", "--doctor", contains="All checks passed")
     check("Last sync: " in diagnostics and "Last sync: never" not in diagnostics, "Missing initial sync time")
