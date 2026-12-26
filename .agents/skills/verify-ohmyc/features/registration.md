@@ -21,7 +21,7 @@ Preconditions:
 
 - Run `.agents/skills/verify-ohmyc/dashboard.py all`. Require `jq`, the built plugin, a fresh home with zero transcripts and a UTF-8 BOM registry with an unrelated user plugin, version 2 and extra metadata.
 
-- **Install.** Run `ohmyc dashboard --install`. Expect exit 0 and one `ohmyc-timeline` record with user scope and an existing installation directory. Compare `before.json` and `installed.json` for unrelated changes.
+- **Install.** Run `ohmyc dashboard --install`. Expect exit 0 and one `ohmyc-timeline` record with user scope, the bundled directory and the version from its `.claude-plugin/plugin.json`. Compare `before.json` and `installed.json` for unrelated changes.
 - **Diagnose.** Run `ohmyc dashboard --doctor`. Require exit 0 and `All checks passed` in `diagnostics.json`. Check the separate [sync](sync.md) results before removal.
 - **Reinstall.** Repeat `ohmyc dashboard --install` and check `reinstall.json` for `Database already has 0 sessions`. A second initial backfill fails this step.
 - **Remove.** Run `ohmyc dashboard --uninstall`. Expect exit 0, `removed.json` matching the original JSON values and `uninstall-db.json` matching the empty store and sync time in `replay-db.json`.

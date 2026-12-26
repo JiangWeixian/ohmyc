@@ -158,6 +158,11 @@ function formatDate(ts: number | undefined): string {
 /** Registers the timeline plugin and runs an initial backfill if the database is empty. */
 export async function runInstall(): Promise<void> {
   const pluginSourceDir = getPluginSourceDir()
+  const manifestPath = path.join(pluginSourceDir, '.claude-plugin/plugin.json')
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
+  if (typeof manifest?.version !== 'string' || !manifest.version.trim()) {
+    throw new Error(`Invalid Timeline plugin version in ${manifestPath}`)
+  }
 
   if (!hasJq()) {
     logger.warn('jq is not installed. Some plugin operations may be limited.')
@@ -168,7 +173,7 @@ export async function runInstall(): Promise<void> {
 
   const now = new Date().toISOString()
   const installRecord: PluginInstall = {
-    version: '1.0.0',
+    version: manifest.version,
     installedAt: now,
     lastUpdated: now,
     installPath: pluginSourceDir,

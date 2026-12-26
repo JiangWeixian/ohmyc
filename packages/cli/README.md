@@ -15,6 +15,8 @@ pnpm exec ohmyc dashboard --doctor
 ```
 
 Installation registers the bundled plugin in `~/.claude/plugins/installed_plugins.json`.
+After upgrading the CLI, run `ohmyc dashboard --install` again to refresh
+the registered path and version from the bundled plugin.
 If the database has no previous sync, the CLI imports transcripts from
 `~/.claude/projects/`. Use the [desktop app](https://github.com/JiangWeixian/ohmyc/releases) to view the timeline.
 

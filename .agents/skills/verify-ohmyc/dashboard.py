@@ -135,6 +135,8 @@ def verify(home, proof, mode, cli=CLI):
           "Unexpected plugin registration or unrelated registry changes")
     for asset in (".claude-plugin/plugin.json", "hooks/hooks.json", "dist/ingest.mjs"):
         check((bundled / asset).is_file(), f"Missing bundled plugin asset {asset}")
+    manifest = json.loads((bundled / ".claude-plugin/plugin.json").read_text())
+    check(plugin["version"] == manifest["version"], "Registered version differs from the plugin manifest")
     snapshot("install", 1)
     diagnostics = command("diagnostics", "dashboard", "--doctor", contains="All checks passed")
     check("Last sync: " in diagnostics and "Last sync: never" not in diagnostics, "Missing initial sync time")
