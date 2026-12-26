@@ -29,7 +29,7 @@ import type {
   Agent,
   Command,
   Skill,
-} from '@ohmyc/shared'
+} from '@/ipc'
 import type { ReactNode } from 'react'
 
 interface EntityListProperties {

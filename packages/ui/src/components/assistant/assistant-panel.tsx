@@ -21,7 +21,7 @@ import { useQuota } from '@/hooks/use-quota'
 import { request } from '@/lib/transport'
 import { cn } from '@/lib/utils'
 
-import type { AssistantLayout, AssistantSurface } from '@ohmyc/shared'
+import type { AssistantLayout, AssistantSurface } from '@/ipc'
 import type { QueueNotice } from './format'
 import type { KeyMode } from './key-input'
 

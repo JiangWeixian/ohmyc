@@ -4,7 +4,7 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 
-out="$root/packages/shared/src/generated"
+out="$root/packages/ui/src/ipc/generated"
 rm -rf "$out"
 mkdir -p "$out"
 export TS_RS_EXPORT_DIR="$out"

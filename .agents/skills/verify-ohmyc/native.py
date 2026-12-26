@@ -19,15 +19,18 @@ import time
 ROOT = Path(__file__).resolve().parents[3]
 DIST = ROOT / 'packages/desktop/dist'
 APP = ROOT / 'target/debug/ohmyc-desktop'
-CLI = ROOT / 'packages/cli/dist/index.mjs'
+SCHEMA = ROOT / 'crates/ohmyc-core/src/timeline/test-schema.sql'
 
 
-def seed(home, env, proof):
-    with (proof / 'install.log').open('w') as log:
-        subprocess.run(['node', CLI, 'dashboard', '--install'], env=env, cwd=home,
-                       check=True, stdout=log, stderr=subprocess.STDOUT, timeout=30)
-    with closing(sqlite3.connect((home / 'store/timeline.db').as_uri() + '?mode=ro', uri=True)) as db:
-        sync = int(db.execute("SELECT value FROM meta WHERE key='last_sync_at'").fetchone()[0])
+def seed(home):
+    store = home / 'store'
+    store.mkdir()
+    sync = time.time_ns() // 1_000_000
+    with closing(sqlite3.connect(store / 'timeline.db')) as db:
+        db.executescript(SCHEMA.read_text())
+        db.executemany('INSERT INTO meta (key, value) VALUES (?, ?)',
+                       [(key, str(sync)) for key in ('last_sync_at', 'last_full_backfill_at')])
+        db.commit()
 
     # A minimal local T3 v2 projection, read by the real five-second watcher.
     path = home / 't3/userdata/statev2.sqlite'
@@ -156,7 +159,7 @@ def verify(home, proof, mode):
                AGENT_HOME=str(home / 'claude'), CLAUDE_CONFIG_DIR=str(home / 'claude'),
                OHMYC_CLAUDE_HOME=str(home / 'claude'), T3CODE_HOME=str(home / 't3'))
     floating_windows = build_probe(home)
-    sync = seed(home, env, proof)
+    sync = seed(home)
     # Stop discovery at a non-executable file before the Homebrew fallbacks.
     tools = home / 'bin'
     tools.mkdir()
@@ -176,7 +179,7 @@ def verify(home, proof, mode):
         head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
         (proof / 'run.json').write_text(json.dumps(dict(pid=process.pid, head=head, mode=mode,
                                                        scratch=str(home), sync=sync, sessions=0), indent=2))
-        trace = stack.enter_context((proof / 'events.jsonl').open('w', buffering=1))
+        trace = stack.enter_context((proof / 'events.ndjson').open('w', buffering=1))
         baseline = set()
         deadline = time.monotonic() + 90
         while time.monotonic() < deadline:
@@ -194,7 +197,7 @@ def verify(home, proof, mode):
                 raise RuntimeError(event['error'])
             if step == 'timeline':
                 if event.get('sync') != sync or event.get('sessions') != 0:
-                    raise RuntimeError('CLI database and native timeline_status disagree')
+                    raise RuntimeError('Seeded database and native timeline_status disagree')
                 baseline = floating_windows(process.pid)
                 print('PASS doctor', flush=True)
                 if mode == 'doctor':

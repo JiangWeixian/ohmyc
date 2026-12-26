@@ -4,7 +4,7 @@ Use [verify-ohmyc](../.agents/skills/verify-ohmyc/SKILL.md) to select the releva
 
 - [Assistant snapshots and read receipts](../.agents/skills/verify-ohmyc/playbooks/assistant-snapshots.md) · `scripts/check-assistant-model.sh` checks [snapshot ordering](../verification/assistant/AssistantSnapshots.tla) and [read receipts](../verification/assistant/AssistantReceipts.tla) with Java 11+ and checksum-pinned TLA+ tools v1.7.4.
 - [Global key display consent](../.agents/skills/verify-ohmyc/playbooks/global-keys.md) · `bash .agents/skills/verify-ohmyc/check-global-keys.sh` checks settings transitions with the pinned Rust toolchain.
-- [End-to-end verification](../.agents/skills/verify-ohmyc/playbooks/e2e.md) covers browser, CLI and macOS native journeys with isolated fixtures.
+- [End-to-end verification](../.agents/skills/verify-ohmyc/playbooks/e2e.md) covers browser and macOS native journeys with isolated fixtures.
 
 ## Assistant implementation
 

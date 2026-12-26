@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { REGISTERED_ORIGINS, useSources } from '../state/sources'
 import { request } from '@/lib/transport'
 
-import type { Origin } from '@ohmyc/shared'
+import type { Origin } from '@/ipc'
 import type { ItemLocator } from './use-agents'
 
 function buildOriginsParam(selected: Set<Origin>): string | null {

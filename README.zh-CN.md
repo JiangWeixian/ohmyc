@@ -69,6 +69,23 @@ codex plugin marketplace add JiangWeixian/ohmyc-plugins
 
 还是什么都没有？看下面的[看着不对劲的时候](#看着不对劲的时候)。
 
+### 从 `@ohmyc/cli` 迁移
+
+保留原来的数据库和 `OHMYC_HOME`、`AGENT_HOME` 设置。如果 Claude 目录不是默认的
+`~/.claude`，请将桌面端的 `OHMYC_CLAUDE_HOME` 设为插件使用的同一目录。
+
+如果用旧 CLI 注册过本地插件，
+先用原安装里的 `ohmyc dashboard --uninstall` 移除旧注册。此操作保留历史数据。
+再按第 2 步从插件市场安装，避免两个插件同时采集。
+
+需要导入历史记录时，在插件包含 `dist/maintenance.mjs` 之前继续使用原有的
+`ohmyc dashboard --sync`。插件 2.2.3 还没有这个文件。拿到包含它的
+[Timeline 插件](https://github.com/JiangWeixian/ohmyc-plugins) 后，在插件目录运行
+`node dist/maintenance.mjs sync` 和 `node dist/maintenance.mjs doctor`。
+如果旧 CLI 已经删了，可用 `node dist/maintenance.mjs uninstall` 清理旧注册。
+确认正常后，用原来的包管理器按原安装范围移除 CLI，例如全局安装可用
+`npm uninstall -g @ohmyc/cli`。
+
 ## 各个界面
 
 | 界面 | 用来干嘛 |

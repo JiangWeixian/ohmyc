@@ -3,7 +3,7 @@ import type {
   Command,
   InstalledPlugin,
   Skill,
-} from '@ohmyc/shared'
+} from '@/ipc'
 
 export function agentFixture(overrides: Partial<Agent> = {}): Agent {
   return {

@@ -35,4 +35,4 @@ jobs:
       - name: Check generated IPC types
         run: |
           scripts/gen-ipc-types.sh
-          git diff --exit-code packages/shared/src/generated
+          test -z "$(git status --porcelain -- packages/ui/src/ipc/generated)"

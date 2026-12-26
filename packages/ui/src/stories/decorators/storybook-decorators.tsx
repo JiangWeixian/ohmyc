@@ -5,7 +5,7 @@ import { __setTransportForTests } from '@/lib/transport'
 import { resetMock, setMockHandler } from '@/lib/transport/mock'
 
 import type { TimelineMetric } from '@/hooks/use-timeline'
-import type { EventsResult, UsageSnapshot } from '@ohmyc/shared'
+import type { EventsResult, UsageSnapshot } from '@/ipc'
 import type { Decorator } from '@storybook/react-vite'
 import type { ReactNode } from 'react'
 

@@ -8,8 +8,8 @@ import { summarizeUsage } from '@/lib/skill-usage'
 import { request } from '@/lib/transport'
 import { REGISTERED_ORIGINS, useSources } from '@/state/sources'
 
+import type { Origin } from '@/ipc'
 import type { SkillUsage, UsageSummary } from '@/lib/skill-usage'
-import type { Origin } from '@ohmyc/shared'
 import type { UseQueryResult } from '@tanstack/react-query'
 
 /** Every agent, or one registered agent. */

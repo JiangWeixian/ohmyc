@@ -1,4 +1,4 @@
-import type { Agent, Skill } from '@ohmyc/shared'
+import type { Agent, Skill } from '@/ipc'
 
 export const e2eAgents: Agent[] = [
   {

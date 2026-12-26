@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 
 const root = new URL('..', import.meta.url)
 const main = readFileSync(new URL('packages/desktop/src-tauri/src/main.rs', root), 'utf8')
-const commandsSource = readFileSync(new URL('packages/shared/src/commands.ts', root), 'utf8')
+const commandsSource = readFileSync(new URL('packages/ui/src/ipc/commands.ts', root), 'utf8')
 const allowlist = new Set(['open_main_window', 'hide_popover', 'set_popover_height'])
 const handlerBlock = main.match(/tauri::generate_handler!\[([\s\S]*?)\]/)?.[1]
 if (!handlerBlock) {

@@ -11,8 +11,8 @@ import { cn } from '@/lib/utils'
 import { REGISTERED_ORIGINS } from '@/state/sources'
 
 import type { AgentScope } from '@/hooks/use-skill-usage'
+import type { Origin } from '@/ipc'
 import type { UsageSummary } from '@/lib/skill-usage'
-import type { Origin } from '@ohmyc/shared'
 import type { KeyboardEvent } from 'react'
 
 const numberFormatter = new Intl.NumberFormat('en-US')

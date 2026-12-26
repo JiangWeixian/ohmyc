@@ -24,7 +24,7 @@ import { assistantSnapshot } from '@/stories/fixtures/assistant'
 import { quotaSnapshots } from '@/stories/fixtures/quota'
 
 import type { AssistantSnapshot, JumpOutcome } from '@/hooks/use-assistant'
-import type { AssistantLayout, CommandMap } from '@ohmyc/shared'
+import type { AssistantLayout, CommandMap } from '@/ipc'
 
 // Keep jsdom's selector engine away from third-party icon markup.
 vi.mock('@/components/settings/provider-glyph', () => ({ ProviderGlyph: () => null }))

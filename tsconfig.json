@@ -6,8 +6,7 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "paths": {
-      "@ohmyc/shared": ["packages/shared/src/index.ts"],
-      "@ohmyc/timeline": ["packages/timeline/src/index.ts"]
+      "@/*": ["packages/ui/src/*"]
     },
     "strict": true,
     "declaration": true,

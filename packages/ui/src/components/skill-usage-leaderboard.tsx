@@ -15,8 +15,8 @@ import {
 } from '@/lib/skill-usage'
 import { cn } from '@/lib/utils'
 
+import type { Skill } from '@/ipc'
 import type { SkillEntry } from '@/lib/skill-activity'
-import type { Skill } from '@ohmyc/shared'
 
 const numberFormatter = new Intl.NumberFormat('en-US')
 // Share hides below lg, trend below sm (DESIGN.md decision 2026-11-29).

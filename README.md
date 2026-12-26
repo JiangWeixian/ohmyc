@@ -75,6 +75,26 @@ Timeline. New sessions appear in Timeline and Monitor automatically.
 Nothing showing up? See
 [when something looks wrong](#when-something-looks-wrong) below.
 
+### Moving from `@ohmyc/cli`
+
+Keep your existing database and `OHMYC_HOME` and `AGENT_HOME` settings.
+If your Claude directory differs from `~/.claude`, set `OHMYC_CLAUDE_HOME`
+for the desktop app to the same directory the plugin uses.
+
+If you registered the old local plugin, run `ohmyc dashboard --uninstall`
+with that installation **before** removing the npm package. This removes
+the legacy registration and keeps your history. Use the marketplace in
+step 2 for new sessions. Avoid running both registrations at once.
+
+For historical imports, keep your existing `ohmyc dashboard --sync` until
+you have a [Timeline plugin](https://github.com/JiangWeixian/ohmyc-plugins)
+installation containing `dist/maintenance.mjs` (not included in 2.2.3).
+From that plugin directory run `node dist/maintenance.mjs sync` and
+`node dist/maintenance.mjs doctor`. If the old CLI is gone, use
+`node dist/maintenance.mjs uninstall` to remove its registration.
+Once verified, remove `@ohmyc/cli` with the package manager and scope
+you originally used, for example `npm uninstall -g @ohmyc/cli`.
+
 ## Around the app
 
 | Screen | What it is for |

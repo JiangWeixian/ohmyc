@@ -7,7 +7,7 @@ import type {
   Agent,
   Command,
   Skill,
-} from '@ohmyc/shared'
+} from '@/ipc'
 
 export type EntitySection = 'agents' | 'commands' | 'skills'
 

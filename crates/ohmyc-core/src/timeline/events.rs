@@ -4,7 +4,7 @@ use super::dates::{date_to_utc_ms, ms_to_date_string, parse_ymd, MS_PER_DAY};
 use super::types::{DayEvents, EventsQuery, EventsResult, ProjectGroup, SessionRow};
 use crate::error::ApiError;
 
-// Mirrors @ohmyc/timeline/tokens: Codex input already contains cache.
+// Mirrors the Timeline plugin and UI: Codex input already contains cache.
 pub(super) const TOKEN_TOTAL_SQL: &str =
     "tokens_input + tokens_output + CASE WHEN agent_name = 'codex' THEN 0 ELSE tokens_cached END";
 

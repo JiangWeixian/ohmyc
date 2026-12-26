@@ -1,6 +1,6 @@
 import { mockTransport } from './transport/mock'
 
-import type { CommandMap, CommandName } from '@ohmyc/shared'
+import type { CommandMap, CommandName } from '@/ipc'
 
 export type Transport = <K extends CommandName>(wire: K, args: CommandMap[K]['args']) => Promise<CommandMap[K]['result']>
 

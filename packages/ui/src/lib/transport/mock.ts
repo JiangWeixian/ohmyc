@@ -1,4 +1,4 @@
-import type { CommandMap, CommandName } from '@ohmyc/shared'
+import type { CommandMap, CommandName } from '@/ipc'
 import type { Transport } from '../transport'
 
 type Handler<K extends CommandName> = (args: CommandMap[K]['args']) => Promise<CommandMap[K]['result']>

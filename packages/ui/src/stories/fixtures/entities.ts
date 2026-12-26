@@ -1,4 +1,4 @@
-import type { Origin, RenderBadge } from '@ohmyc/shared'
+import type { Origin, RenderBadge } from '@/ipc'
 
 export const entityOrigins = ['claude', 'opencode'] satisfies Origin[]
 

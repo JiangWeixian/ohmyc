@@ -13,7 +13,7 @@ import {
 } from './key-input'
 import { useAppSettings } from '@/hooks/use-app-settings'
 
-import type { AssistantLayout } from '@ohmyc/shared'
+import type { AssistantLayout } from '@/ipc'
 
 // The main window and menubar each have a separate webview. Only Mini
 // consumes these app-local events. Global feedback has its own opt-in channel.

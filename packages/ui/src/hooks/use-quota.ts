@@ -5,7 +5,7 @@ import { useEffect } from 'react'
 
 import { request } from '@/lib/transport'
 
-import type { UsageSnapshot } from '@ohmyc/shared'
+import type { UsageSnapshot } from '@/ipc'
 
 export type {
   Identity,
@@ -17,7 +17,7 @@ export type {
   UsageSnapshot,
   UsageWindow,
   WindowKind,
-} from '@ohmyc/shared'
+} from '@/ipc'
 
 export const QUOTA_QUERY_KEY = ['quota'] as const
 

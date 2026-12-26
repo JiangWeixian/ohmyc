@@ -2,9 +2,9 @@ import type {
   ReleaseInfo,
   UpdateEnvelope,
   UpdateSnapshot,
-} from '@ohmyc/shared'
+} from '@/ipc'
 
-export type { ReleaseInfo, UpdateChannel, UpdateEnvelope, UpdateSnapshot } from '@ohmyc/shared'
+export type { ReleaseInfo, UpdateChannel, UpdateEnvelope, UpdateSnapshot } from '@/ipc'
 
 export interface UpdateUiState {
   envelope: UpdateEnvelope | null
