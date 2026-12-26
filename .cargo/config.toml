@@ -1,2 +1,2 @@
 [env]
-TS_RS_EXPORT_DIR = { value = "packages/shared/src/generated", relative = true, force = false }
+TS_RS_EXPORT_DIR = { value = "packages/ui/src/ipc/generated", relative = true, force = false }

@@ -17,7 +17,7 @@ import {
 } from '@/lib/transport'
 import { resetMock, setMockHandler } from '@/lib/transport/mock'
 
-import type { MarketplacesResponse, PluginsResponse } from '@ohmyc/shared'
+import type { MarketplacesResponse, PluginsResponse } from '@/ipc'
 
 function malformedResponse<TResponse>(value: unknown): TResponse {
   return value as TResponse

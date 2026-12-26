@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 
 import { request } from '@/lib/transport'
 
-export type { SetupStatus } from '@ohmyc/shared'
+export type { SetupStatus } from '@/ipc'
 
 /** Query hook for monitor store readiness. */
 export function useSetupStatus() {

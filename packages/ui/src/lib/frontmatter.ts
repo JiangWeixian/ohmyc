@@ -1,4 +1,4 @@
-import type { JsonValue, RenderBadge, StoreComponentProvenance } from '@ohmyc/shared'
+import type { JsonValue, RenderBadge, StoreComponentProvenance } from '@/ipc'
 
 type JsonObject = { [key: string]: JsonValue }
 

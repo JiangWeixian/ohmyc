@@ -10,7 +10,7 @@ import {
 } from '@/stories/decorators/storybook-decorators'
 import { ThemeProvider } from '@/theme/theme-provider'
 
-import type { Origin } from '@ohmyc/shared'
+import type { Origin } from '@/ipc'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 
 // `last` is weeks since last use, so the fixture fills every activity tier; `scanned: false` is a skill

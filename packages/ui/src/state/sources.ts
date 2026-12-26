@@ -2,7 +2,7 @@
 // Persisted to localStorage under `ohmyc.sources`. Last-on guard prevents zero-state.
 import { create } from 'zustand'
 
-import type { Origin } from '@ohmyc/shared'
+import type { Origin } from '@/ipc'
 
 const STORAGE_KEY = 'ohmyc.sources'
 

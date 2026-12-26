@@ -88,5 +88,5 @@ local unit/build shortcuts:
 
 ## IPC wire types
 
-- Wire types are generated from Rust with `ts-rs`. Do not hand-edit `packages/shared/src/generated/**`.
+- Wire types are generated from Rust with `ts-rs`. Do not hand-edit `packages/ui/src/ipc/generated/**`.
 - Run `scripts/gen-ipc-types.sh` after changing a Rust wire type.

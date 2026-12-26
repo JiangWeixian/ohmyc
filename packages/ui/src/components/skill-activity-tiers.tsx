@@ -17,8 +17,8 @@ import {
 import { estimateTokens, formatTokenCount } from '@/lib/skill-usage'
 import { cn } from '@/lib/utils'
 
+import type { Skill } from '@/ipc'
 import type { ActivityTier, SkillEntry } from '@/lib/skill-activity'
-import type { Skill } from '@ohmyc/shared'
 import type { ReactNode } from 'react'
 
 const numberFormatter = new Intl.NumberFormat('en-US')

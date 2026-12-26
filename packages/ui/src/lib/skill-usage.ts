@@ -1,6 +1,6 @@
-import type { SkillUsage, SkillUsagePoint } from '@ohmyc/shared'
+import type { SkillUsage, SkillUsagePoint } from '@/ipc'
 
-export type { SkillUsage, SkillUsagePoint } from '@ohmyc/shared'
+export type { SkillUsage, SkillUsagePoint } from '@/ipc'
 
 const DAY_MS = 86_400_000
 const WEEK_MS = DAY_MS * 7

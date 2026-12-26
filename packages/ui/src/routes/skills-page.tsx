@@ -12,7 +12,7 @@ import { summarizeUsage } from '@/lib/skill-usage'
 import { REGISTERED_ORIGINS, useSources } from '@/state/sources'
 
 import type { AgentScope } from '@/hooks/use-skill-usage'
-import type { Skill } from '@ohmyc/shared'
+import type { Skill } from '@/ipc'
 
 export function SkillsPage() {
   const navigate = useNavigate()

@@ -5,7 +5,7 @@ import { frontmatterText } from '@/lib/frontmatter'
 import { buildUsageSeries, startOfUtcMonday } from './skill-usage'
 
 import type { SkillUsage, SkillUsagePoint } from './skill-usage'
-import type { Skill } from '@ohmyc/shared'
+import type { Skill } from '@/ipc'
 
 const WEEK_MS = 7 * 86_400_000
 const ACTIVE_WEEKS = 4

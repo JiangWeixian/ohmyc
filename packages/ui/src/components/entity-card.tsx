@@ -4,7 +4,7 @@ import { RenderBadgeView } from './render-badge'
 import { Card } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 
-import type { Origin, RenderBadge } from '@ohmyc/shared'
+import type { Origin, RenderBadge } from '@/ipc'
 import type { IconType } from './icons'
 
 /** Properties for the {@link EntityCard} component. */

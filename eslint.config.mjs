@@ -4,7 +4,7 @@ const config = await aiou({ ssr: false })
 
 export default [
   {
-    ignores: ['vendor/**', '.planning/**/*.md', '.claude/**', 'docs/**', '.agents/**', 'packages/shared/src/generated/**'],
+    ignores: ['vendor/**', '.planning/**/*.md', '.claude/**', 'docs/**', '.agents/**', 'packages/ui/src/ipc/generated/**'],
   },
   ...config,
   {

@@ -2,7 +2,7 @@
 // or the clipboard. App-local feedback uses only a transient BroadcastChannel.
 import { physicalLabel } from './global-key'
 
-import type { ResolvedSettings } from '@ohmyc/shared'
+import type { ResolvedSettings } from '@/ipc'
 
 export type KeyMode = ResolvedSettings['assistantKeyDisplay']
 export const keyChannel = 'ohmyc:mini-keys'

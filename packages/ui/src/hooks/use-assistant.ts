@@ -6,7 +6,7 @@ import { useEffect } from 'react'
 
 import { request } from '@/lib/transport'
 
-import type { AssistantSnapshot } from '@ohmyc/shared'
+import type { AssistantSnapshot } from '@/ipc'
 
 export type {
   AssistantAgent,
@@ -15,7 +15,7 @@ export type {
   AssistantSnapshot,
   AssistantStatus,
   JumpOutcome,
-} from '@ohmyc/shared'
+} from '@/ipc'
 
 export const ASSISTANT_QUERY_KEY = ['assistant'] as const
 

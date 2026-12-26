@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { defaultResolvedSettings } from '@/lib/mock-settings'
 import { resetMock, setMockHandler } from '@/lib/transport/mock'
 import { __setTransportForTests, request, resetTransportForTests } from '@/lib/transport'
-import type { CommandName } from '@ohmyc/shared'
+import type { CommandName } from '@/ipc'
 
 function requestUnknownCommand(wire: unknown): Promise<unknown> {
   return request(wire as CommandName, {})

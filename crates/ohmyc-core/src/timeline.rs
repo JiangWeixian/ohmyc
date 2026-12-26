@@ -1,4 +1,4 @@
-//! Timeline read layer — mirrors packages/timeline/src/query.ts behavior
+//! Timeline read layer — mirrors the Timeline plugin’s SQLite query behavior
 //! and reads SQLite at `$OHMYC_HOME/timeline.db` (default
 //! `~/.config/ohmyc/timeline.db`) via rusqlite. Legacy session dates are UTC;
 //! usage-event days follow the local calendar.

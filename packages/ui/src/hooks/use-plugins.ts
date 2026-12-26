@@ -7,7 +7,7 @@ import type {
   InstalledPlugin,
   PluginInstall,
   PluginManifest,
-} from '@ohmyc/shared'
+} from '@/ipc'
 
 /** Normalized view of an installed plugin with resolved component counts. */
 export interface PluginInventoryItem {

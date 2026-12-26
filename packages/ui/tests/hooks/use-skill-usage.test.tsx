@@ -62,7 +62,7 @@ describe('useSkillUsage', () => {
   })
 
   it('totals recorded uses for all agents and for each registered agent', async () => {
-    const byOrigins: Record<string, import('@ohmyc/shared').SkillUsage[]> = {
+    const byOrigins: Record<string, import('@/ipc').SkillUsage[]> = {
       all: [{ name: 'qa', uses: 5, weekly: [], lastUsedAt: 0 }, { name: 'tdd', uses: 2, weekly: [], lastUsedAt: 0 }, { name: 'unused', uses: 0, weekly: [], lastUsedAt: 0 }],
       codex: [{ name: 'qa', uses: 3, weekly: [], lastUsedAt: 0 }],
       claude: [{ name: 'qa', uses: 2, weekly: [], lastUsedAt: 0 }, { name: 'tdd', uses: 2, weekly: [], lastUsedAt: 0 }],

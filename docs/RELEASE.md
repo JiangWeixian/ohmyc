@@ -1,16 +1,16 @@
 # Release Guide
 
-This guide is for OhMyC maintainers publishing npm packages or desktop
-installers. The npm and desktop release pipelines are independent. Publishing
-one does not publish the other.
+This repository builds desktop installers and update feeds. Both TypeScript
+workspaces are private. The [plugin repository](https://github.com/JiangWeixian/ohmyc-plugins)
+owns Timeline and its npm releases.
 
 ## Release Branches
 
 | Branch | Purpose | Publication |
 | --- | --- | --- |
-| `develop` | Hotfixes, stable npm releases, and desktop canary builds | Stable npm packages through Changesets and desktop canary updates |
+| `develop` | Hotfixes and desktop canary builds | Desktop canary updates |
 | `main` | Stable desktop releases | Desktop installers and updates from verified version tags |
-| `next` | Development and testing for the next version | Manually triggered npm snapshots; select this branch for desktop draft builds |
+| `next` | Development and testing for the next version | Select this branch for desktop draft builds |
 
 Target hotfix pull requests at `develop` and next-version work at `next`.
 After a hotfix or stable version update lands, merge `develop` back into `next`
@@ -25,22 +25,6 @@ is ready for a stable release, merge the intended changes from `next` into
 | Desktop draft | Testing desktop installers from a branch | Manually run **Build Desktop App** with `draft` (no tag) | Creates or updates that branch's fixed-slot draft GitHub Release without changing an update feed |
 | Desktop canary | Publishing prerelease installers and updates from `develop` | Push to `develop` | Creates an immutable canary GitHub Release and updates `updater-canary` after both platform builds pass |
 | Desktop stable | Publishing stable macOS and Windows installers and updates | Push a `vX.Y.Z` tag contained in `main`, or manually run **Build Desktop App** with `official` and that tag | Creates an immutable stable GitHub Release and updates `updater-stable` after both platform builds pass |
-| Snapshot release | Testing unpublished package changes from `next` | Manually run **Snapshot Release** | Publishes affected public packages to npm with the `snapshot` dist-tag |
-| Package release | Publishing stable npm packages | Push to `develop` | Opens or updates a Changesets version PR, then publishes after that PR is merged |
-
-## Release Flow
-
-1. For the next version, merge implementation changes and Changesets into `next`.
-   Run **Snapshot Release** manually to publish npm snapshots. Run **Build Desktop
-   App** from `next` with `draft` when desktop installers need testing.
-2. For a hotfix or stable version, merge the release changes into `develop`.
-   **Release** opens or updates a Changesets version PR. Review and merge that PR
-   into `develop` to publish stable npm packages.
-3. For stable desktop installers and updates, push a version tag on a verified
-   `main` commit. The tag starts **Build Desktop App**.
-
-Pushing to `next` runs CI but does not publish a snapshot. npm publishing and
-desktop builds remain independent; publishing one does not publish the other.
 
 ## Build a Desktop Draft
 
@@ -195,79 +179,3 @@ Before replacement, the publisher preserves the current feed as
 `latest.backup.json`. If renaming the staged feed fails, the publisher restores
 the backup and reports the error. Do not create per-platform feed releases or
 use GitHub's `releases/latest/download` alias.
-
-## Prepare a Package Change
-
-Add a Changeset for every change that should publish a public npm package:
-
-```bash
-pnpm changeset
-```
-
-Select the affected packages and the appropriate semantic version impact, then
-commit the generated file under `.changeset/` with the implementation.
-
-Do not add a package release for changes limited to private packages such as
-`@ohmyc/ui` or `@ohmyc/desktop`. A Changeset may record a private-only change
-with an empty frontmatter block when the repository needs a release note without
-publishing a package.
-
-## Publish a Snapshot Package Release
-
-Use a snapshot to test affected public packages without assigning their next
-stable versions.
-
-1. Merge the implementation and its Changeset into `next`.
-2. Open **Actions → Snapshot Release → Run workflow**.
-3. Select `next` in **Use workflow from**. No branch input is needed: the
-   workflow always checks out `next`.
-4. Run the workflow and wait for the `version` job to finish.
-5. Read the workflow log to record the generated snapshot versions.
-6. Install the required package with the `snapshot` dist-tag or the exact
-   generated version, then verify it in a clean consumer project.
-
-The workflow runs these commands in an ephemeral checkout:
-
-```bash
-pnpm ci:snapshot
-pnpm ci:prerelease
-```
-
-`ci:snapshot` generates versions with the `snapshot` suffix. `ci:prerelease`
-builds the workspace and publishes affected public packages with the npm
-`snapshot` dist-tag, without creating Git tags.
-
-The source is fixed to `next`, even if the workflow is dispatched from another
-ref. Snapshot version changes stay in the runner checkout and are not committed
-back to `next`.
-
-The equivalent CLI command is:
-
-```bash
-gh workflow run snapshot-release.yml --ref next
-```
-
-## Publish a Stable Package Release
-
-The **Release** workflow uses Changesets to separate versioning from
-publication.
-
-1. Merge all intended release changes and their Changeset files into `develop`.
-2. Wait for **Release** to open or update the `chore: update versions` pull
-   request.
-3. Review the package versions, changelogs, internal dependency updates, and
-   lockfile changes in that pull request.
-4. Run the release-candidate checks against the version pull request.
-5. Merge the version pull request into `develop`.
-6. Wait for **Release** to build the workspace and publish the versioned public
-   packages to npm.
-7. Verify each published package and version on npm and install it in a clean
-   consumer project.
-
-The workflow watches only pushes to `develop`. `next`, `main`, `master`, and
-`releases/*` do not trigger stable package publication. Changesets uses
-`develop` as its comparison base.
-
-The workflow publishes only non-private packages selected by pending
-Changesets. The root project and packages with `"private": true` are not
-published.

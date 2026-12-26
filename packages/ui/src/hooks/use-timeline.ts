@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 
 import { request } from '@/lib/transport'
 
-import type { TimelineMetric } from '@ohmyc/shared'
+import type { TimelineMetric } from '@/ipc'
 
 export type {
   DayEvents,
@@ -14,7 +14,7 @@ export type {
   SessionRow,
   TimelineMetric,
   TimelineStatus,
-} from '@ohmyc/shared'
+} from '@/ipc'
 
 /** Converts an ISO date string (`YYYY-MM-DD`) to UTC midnight milliseconds. */
 function isoDateToUtcMs(date: string): number {

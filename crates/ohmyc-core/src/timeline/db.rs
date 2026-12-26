@@ -8,7 +8,7 @@ const ENV_HOME: &str = "OHMYC_HOME";
 const DB_FILENAME: &str = "timeline.db";
 /// Returns the SQLite path used by the dashboard plugin and read by this crate.
 ///
-/// Lookup order, matching `packages/timeline/src/db.ts::getDefaultDbPath`:
+/// Lookup order, matching `getDefaultDbPath in ohmyc-plugins`:
 /// 1. `$OHMYC_HOME/timeline.db` if `OHMYC_HOME` is set and non-empty
 /// 2. `$HOME/.config/ohmyc/timeline.db`
 pub fn default_db_path() -> Result<PathBuf, ApiError> {

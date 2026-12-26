@@ -4,7 +4,7 @@ import {
   it,
 } from 'vitest'
 
-import type { CommandName } from '@ohmyc/shared'
+import type { CommandName } from '@/ipc'
 
 describe('command map', () => {
   it('rejects an unknown command at compile time', () => {

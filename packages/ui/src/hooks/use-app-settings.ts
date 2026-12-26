@@ -5,7 +5,7 @@ import { useEffect } from 'react'
 
 import { request } from '@/lib/transport'
 
-import type { ResolvedSettings, SettingsPatch } from '@ohmyc/shared'
+import type { ResolvedSettings, SettingsPatch } from '@/ipc'
 
 export type {
   MenubarView,
@@ -13,7 +13,7 @@ export type {
   ResolvedSettings,
   SettingSource,
   SettingsPatch,
-} from '@ohmyc/shared'
+} from '@/ipc'
 
 export const SETTINGS_QUERY_KEY = ['app-settings'] as const
 

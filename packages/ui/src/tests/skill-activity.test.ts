@@ -16,8 +16,8 @@ import {
   usageForSkill,
 } from '@/lib/skill-activity'
 
+import type { Skill } from '@/ipc'
 import type { SkillUsage } from '@/lib/skill-usage'
-import type { Skill } from '@ohmyc/shared'
 
 // Thursday of ISO week 2026-W48.
 const NOW = new Date('2026-11-26T12:00:00Z')
