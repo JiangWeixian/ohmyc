@@ -4,7 +4,7 @@ Open the dashboard from the menu bar, enable the floating assistant, see a T3 Co
 
 ## Sub-features
 
-- `native-open` opens the dashboard and checks the CLI store through native IPC.
+- `native-open` opens the dashboard and checks the SQLite store through native IPC.
 - `native-t3` shows a running session and refreshes its title while the panel stays open.
 - `native-queue` follows a T3 task from active work through completion, unread notification and a visit in T3.
 - `native-receipts` checks independent Antigravity side replies and a Codex follow-up.
@@ -24,11 +24,11 @@ Open the dashboard from the menu bar, enable the floating assistant, see a T3 Co
 
 Preconditions:
 
-- Follow the native build instructions in [the E2E playbook](../playbooks/e2e.md). Run `.agents/skills/verify-ohmyc/native.py all` from the repository root. Use a logged-in macOS desktop with localhost port 1420 free on IPv4 and IPv6. The driver creates a new CLI store and a synthetic T3 Code v2 database.
+- Follow the native build instructions in [the E2E playbook](../playbooks/e2e.md). Run `.agents/skills/verify-ohmyc/native.py all` from the repository root. Use a logged-in macOS desktop with localhost port 1420 free on IPv4 and IPv6. The driver creates a new SQLite store and a synthetic T3 Code v2 database.
 - `all` runs `lifecycle` and `queue` in separate private instances. Both open the panel and inspect T3. Only the first changes keyboard settings and tests reopening. The second waits for the T3 watcher without relying on a background Settings webview.
 - Leave Global off. This suite needs neither Input Monitoring nor credentials.
 
-- **Open.** Use the debug popover's Open OhMyC button. Require Primary navigation. Every webview must report zero Timeline sessions and the exact sync timestamp written by the CLI before interacting with that view.
+- **Open.** Use the debug popover's Open OhMyC button. Require Primary navigation. Every webview must report zero Timeline sessions and the exact sync timestamp seeded by the driver before interacting with that view.
 - **Enable.** Click the Settings switch. Require one new on-screen floating window for this PID, a live socket path and enabled settings.
 - **Inspect.** Open Agent quotas and select T3 Code, 1 session. Require the running count and Native verification thread title.
 - **Compose.** Click Keycaps, focus Try key display and dispatch WebKit composition events. Require the N key to be down before committing 你好, one copy of the text after commit and automatic clearing. No real keystrokes are recorded.
@@ -38,7 +38,7 @@ Preconditions:
 - **Visit.** Open the bell. Check the same session ID and preview. Advance the fixture’s `lastVisitedAt` to the completion time. Require an empty bell and `No tasks.` in the waveform. Allow a native watcher poll for each change.
 - **Side results.** Send a main reply and a later failed side question to the isolated event socket. Require a single row and bell count of one. Mark the failure viewed. The parent must still show an unread reply. Mark that viewed and require an empty queue.
 - **Follow up.** Send an interrupted Codex result, then a `promptSubmitted` event. Require both counts to return to zero. Check that only the previous turn has a receipt for Codex.
-- **Proof.** Check `events.jsonl` against `run.json`. In the queue run, require `queue-working`, `queue-unread`, `bell-unread` and `queue-cleared` in order. The final `receipts` record must distinguish parent, side and Codex turns. In the lifecycle run, both close steps need empty floating-window lists, disabled settings and no socket. The last event must be `responsive`. Keep the process exit and `desktop.log` on failure.
+- **Proof.** Check `events.ndjson` against `run.json`. In the queue run, require `queue-working`, `queue-unread`, `bell-unread` and `queue-cleared` in order. The final `receipts` record must distinguish parent, side and Codex turns. In the lifecycle run, both close steps need empty floating-window lists, disabled settings and no socket. The last event must be `responsive`. Keep the process exit and `desktop.log` on failure.
 
 ## Gotchas
 
