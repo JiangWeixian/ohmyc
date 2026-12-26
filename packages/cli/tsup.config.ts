@@ -78,7 +78,7 @@ export default defineConfig({
   outExtension: () => ({ js: '.mjs' }),
   external: ['node:sqlite'],
   noExternal: [
-    /@[\w-]+\/[\w-]+/,
+    /^@ohmyc\/(shared|timeline)(\/|$)/,
     'cac',
   ],
   onSuccess: async () => {
