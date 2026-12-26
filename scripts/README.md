@@ -1,8 +1,12 @@
 # Assistant panel checks
 
-Run `scripts/check-assistant-model.sh` for snapshot ordering. It checks the [bounded TLA+ model](../verification/assistant/AssistantSnapshots.tla) with Java 11+ and downloads checksum-pinned TLA+ tools v1.7.4 on first use. The [verification guide](../.agents/skills/verify-assistant-snapshots/SKILL.md) maps the model to the Rust and React code.
+Use [verify-ohmyc](../.agents/skills/verify-ohmyc/SKILL.md) to select the relevant checks. Run the commands below from the repository root.
 
-Run `bash .agents/skills/verify-global-keys/check.sh` for Global key display consent. The [consent guide](../.agents/skills/verify-global-keys/SKILL.md) describes the patch search and its limits.
+- [Assistant snapshots and read receipts](../.agents/skills/verify-ohmyc/playbooks/assistant-snapshots.md) · `scripts/check-assistant-model.sh` checks [snapshot ordering](../verification/assistant/AssistantSnapshots.tla) and [read receipts](../verification/assistant/AssistantReceipts.tla) with Java 11+ and checksum-pinned TLA+ tools v1.7.4.
+- [Global key display consent](../.agents/skills/verify-ohmyc/playbooks/global-keys.md) · `bash .agents/skills/verify-ohmyc/check-global-keys.sh` checks settings transitions with the pinned Rust toolchain.
+- [End-to-end verification](../.agents/skills/verify-ohmyc/playbooks/e2e.md) covers browser, CLI and macOS native journeys with isolated fixtures.
+
+## Assistant implementation
 
 - Both lists use `packages/ui/src/components/assistant/session-actions.ts` for the M shortcut. Check the agent, session ID and clicked turn in `assistant-panel.test.tsx`.
 - The five Tauri commands live in `packages/desktop/src-tauri/src/api/assistant.rs`. Under `src/assistant/`, follow `runtime.rs` to `jump/mod.rs` for dispatch and confirmation. An automatic read receipt needs a confirmed jump and the clicked turn ID.

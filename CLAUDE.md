@@ -13,6 +13,10 @@ When a UI change conflicts with DESIGN.md, update DESIGN.md *first* (add a Decis
 
 ## Skill routing
 
+Create and maintain project skills in `.agents/skills/`. Use that path in
+examples and scripts, even when a generator suggests an agent-specific path.
+The other agents' `skills` directories are relative symlinks to this directory.
+
 When the user's request matches an available skill, invoke it via the Skill tool. The
 skill has multi-step workflows, checklists, and quality gates that produce better
 results than an ad-hoc answer. When in doubt, invoke the skill. A false positive is
