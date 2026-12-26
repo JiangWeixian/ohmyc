@@ -55,6 +55,8 @@ V=.agents/skills/verify-ohmyc
 "$V/dashboard.py" all
 ```
 
+For CLI packaging or dependency changes, run `"$V/dashboard.py" package` after building. It packs the CLI with pnpm, installs it with npm in a temporary consumer project and repeats the local CLI journeys. It requires registry access for production dependencies. Check that shared stays private, timeline remains publishable and the CLI uses the bundled plugin without installing separate OhMyC packages.
+
 On a GitHub-hosted runner only, `"$V/dashboard.py" ci-transcript` adds the [import and growth checks](../features/sync.md). It requires `GITHUB_ACTIONS=true` and `RUNNER_ENVIRONMENT=github-hosted` from the runner. If needed, pass the job’s `runner.environment` context as `RUNNER_ENVIRONMENT`. Never set these flags locally. Report this check separately from local `all` and ordinary CI unit tests.
 
 Follow the map for individual entries. Drive navigation links, keyboard shortcuts, `[cmdk-input]` and theme cards through Playwright. Use the compiled CLI's public flags. Change only fixture inputs. Never write application-owned state to simulate success.
@@ -75,5 +77,5 @@ The native helper stops only its own process group, closes both loopback listene
 ## Helpers
 
 - `.agents/skills/verify-ohmyc/ui.mjs` accepts `doctor`, `setup`, `agents`, `appearance` or `all`.
-- `.agents/skills/verify-ohmyc/dashboard.py` accepts `doctor`, `all` or hosted-only `ci-transcript`. Registration and sync share a lifecycle, so run them together.
+- `.agents/skills/verify-ohmyc/dashboard.py` accepts `doctor`, `all`, `package` or hosted-only `ci-transcript`. Registration and sync share a lifecycle, so run them together.
 - `.agents/skills/verify-ohmyc/native.py` accepts `doctor`, `lifecycle`, `queue` or `all`. The last runs both journeys serially with separate processes, health checks and evidence paths. It loads `native.js` into the webviews. The module is only for this runner.

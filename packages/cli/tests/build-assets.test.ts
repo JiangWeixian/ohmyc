@@ -13,11 +13,7 @@ import {
   it,
 } from 'vitest'
 
-import {
-  copyTimelinePluginAssets,
-  resolveTimelinePluginPackageDir,
-  timelinePluginCopyPaths,
-} from '../tsup.config'
+import { copyTimelinePluginAssets, resolveTimelinePluginPackageDir } from '../tsup.config'
 
 describe('CLI timeline plugin build assets', () => {
   let tmpDir: string | undefined
@@ -34,25 +30,25 @@ describe('CLI timeline plugin build assets', () => {
 
     copyTimelinePluginAssets({ outputDir })
 
-    expect(existsSync(path.join(outputDir, '.agents/plugins/marketplace.json'))).toBe(true)
-    expect(existsSync(path.join(outputDir, '.claude-plugin/plugin.json'))).toBe(true)
-    expect(existsSync(path.join(outputDir, '.codex-plugin/plugin.json'))).toBe(true)
-    expect(existsSync(path.join(outputDir, 'hooks/hooks.json'))).toBe(true)
-    expect(existsSync(path.join(outputDir, 'dist/ingest.mjs'))).toBe(true)
-    expect(existsSync(path.join(outputDir, 'package.json'))).toBe(true)
+    for (const asset of [
+      '.antigravity-plugin/plugin.json',
+      '.claude-plugin/plugin.json',
+      '.codex-plugin/plugin.json',
+      'assets/icon.png',
+      'hooks.json',
+      'hooks/claude/hooks.json',
+      'hooks/hooks.json',
+      'dist/claude/assistant.mjs',
+      'dist/codex/assistant.mjs',
+      'dist/ingest.mjs',
+      'package.json',
+    ]) {
+      expect(existsSync(path.join(outputDir, asset)), asset).toBe(true)
+    }
     expect(existsSync(path.join(outputDir, '.agents/skills'))).toBe(false)
   })
 
   it('does not copy the removed monorepo plugin source tree', () => {
     expect(resolveTimelinePluginPackageDir()).toContain(`${path.sep}node_modules${path.sep}@ohmyc${path.sep}timeline-plugin`)
-    expect(timelinePluginCopyPaths).toEqual([
-      '.agents/plugins',
-      '.claude-plugin',
-      '.codex-plugin',
-      'dist',
-      'hooks',
-      'package.json',
-      'README.md',
-    ])
   })
 })

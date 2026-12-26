@@ -7,12 +7,14 @@ import { defineConfig } from 'tsup'
 const TIMELINE_PLUGIN_PACKAGE = '@ohmyc/timeline-plugin'
 const require = createRequire(import.meta.url)
 
-export const timelinePluginCopyPaths = [
-  '.agents/plugins',
+const timelinePluginCopyPaths = [
+  '.antigravity-plugin',
   '.claude-plugin',
   '.codex-plugin',
+  'assets',
   'dist',
   'hooks',
+  'hooks.json',
   'package.json',
   'README.md',
 ]
@@ -78,7 +80,7 @@ export default defineConfig({
   outExtension: () => ({ js: '.mjs' }),
   external: ['node:sqlite'],
   noExternal: [
-    /@[\w-]+\/[\w-]+/,
+    /^@ohmyc\/(shared|timeline)(\/|$)/,
     'cac',
   ],
   onSuccess: async () => {

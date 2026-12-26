@@ -109,14 +109,18 @@ describe('dashboard plugin registry helpers', () => {
     expect(resolved).toContain(`${path.sep}node_modules${path.sep}@ohmyc${path.sep}timeline-plugin`)
   })
 
-  it('registers the resolved local plugin package path during install', async () => {
+  it('replaces stale registration with the resolved plugin path and manifest version', async () => {
     mkdirSync(path.dirname(getInstalledPluginsPath()), { recursive: true })
-    writeFileSync(getInstalledPluginsPath(), JSON.stringify({ version: 1, plugins: {} }), 'utf8')
+    const previous = { version: '1.0.0', installPath: '/old/plugin' }
+    writeFileSync(getInstalledPluginsPath(), JSON.stringify({ version: 1, plugins: { 'ohmyc-timeline': [previous] } }), 'utf8')
 
     await runInstall()
 
     const registry = JSON.parse(readFileSync(getInstalledPluginsPath(), 'utf8'))
-    const install = registry.plugins['ohmyc-timeline'][0]
+    const manifest = JSON.parse(readFileSync(path.join(getPluginSourceDir(), '.claude-plugin/plugin.json'), 'utf8'))
+    expect(registry.plugins['ohmyc-timeline']).toHaveLength(1)
+    const [install] = registry.plugins['ohmyc-timeline']
+    expect(install.version).toBe(manifest.version)
     expect(install.installPath).toBe(getPluginSourceDir())
     expect(install.isLocal).toBe(true)
     expect(install.scope).toBe('user')

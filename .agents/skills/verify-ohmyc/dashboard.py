@@ -21,7 +21,50 @@ def check(condition, message):
         raise RuntimeError(message)
 
 
-def verify(home, proof, mode):
+def install_package(consumer):
+    shared = json.loads((ROOT / "packages/shared/package.json").read_text())
+    timeline = json.loads((ROOT / "packages/timeline/package.json").read_text())
+    check(shared.get("private") is True, "shared must stay private")
+    check(not timeline.get("private"), "timeline must remain publishable for plugin builds")
+    subprocess.run(["pnpm", "pack", "--pack-destination", str(consumer)], cwd=ROOT / "packages/cli", check=True)
+    archive, = consumer.glob("*.tgz")
+    (consumer / "package.json").write_text('{"private":true}\n')
+    subprocess.run(["npm", "install", "--omit=dev", "--ignore-scripts", "--no-audit", "--no-fund", str(archive)],
+                   cwd=consumer, check=True)
+    modules = consumer / "node_modules"
+    for name in ("shared", "timeline", "timeline-plugin"):
+        check(not list(modules.rglob(f"@ohmyc/{name}")), f"Unexpected runtime dependency @ohmyc/{name}")
+    return (modules / ".bin/ohmyc").resolve(strict=True)
+
+
+def verify_plugin(bundled, registered_version):
+    def read(name):
+        return json.loads((bundled / name).read_text())
+
+    dependencies = json.loads((ROOT / "packages/cli/package.json").read_text())["devDependencies"]
+    expected = dependencies["@ohmyc/timeline-plugin"]
+    claude = read(".claude-plugin/plugin.json")
+    codex = read(".codex-plugin/plugin.json")
+    antigravity = read(".antigravity-plugin/plugin.json")
+    check(registered_version == claude["version"] == read("package.json")["version"] == expected,
+          "CLI dependency, bundled package, Claude manifest and registry must agree")
+    check(codex["version"].partition("+")[0] == antigravity["version"] == expected,
+          "Mismatched host manifest versions")
+    for host, config in (("claude", claude["hooks"]), ("codex", "hooks/hooks.json")):
+        entry = f"dist/{host}/assistant.mjs"
+        check((bundled / entry).is_file(), f"Missing {entry}")
+        hooks = read(config)["hooks"]
+        for event in ("UserPromptSubmit", "Stop"):
+            check(any(entry in hook["command"] for group in hooks.get(event, []) for hook in group["hooks"]),
+                  f"Missing {host} assistant command for {event}")
+    stop = read("hooks.json")[antigravity["name"]]["Stop"]
+    check((bundled / "dist/ingest.mjs").is_file() and
+          any("dist/ingest.mjs --hook antigravity" in hook["command"] for hook in stop),
+          "Missing Antigravity completion hook")
+    print("PASS plugin version and assistant hooks", expected)
+
+
+def verify(home, proof, mode, cli=CLI):
     fixture = mode == "ci-transcript"
     if fixture:
         check(os.getenv("GITHUB_ACTIONS") == "true" and os.getenv("RUNNER_ENVIRONMENT") == "github-hosted",
@@ -38,7 +81,7 @@ def verify(home, proof, mode):
         (proof / f"{name}.json").write_text(json.dumps(data, indent=2) + "\n")
 
     def command(step, *args, expected=0, contains=None):
-        argv = ["node", str(CLI), *args]
+        argv = ["node", str(cli), *args]
         started = time.time_ns() // 1_000_000
         master, slave = pty.openpty()
         try:
@@ -91,7 +134,7 @@ def verify(home, proof, mode):
 
     head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     save("run", dict(mode=mode, head=head, scratch=str(home), jq=shutil.which("jq")))
-    check(CLI.is_file(), "Build @ohmyc/cli and its dependencies first")
+    check(cli.is_file(), "Build @ohmyc/cli and its dependencies first")
     check(shutil.which("jq"), "Install jq before running the dashboard journey")
     version = json.loads((CLI.parents[1] / "package.json").read_text())["version"]
     check(command("version", "--version").startswith(f"ohmyc/{version} "), "Wrong CLI version")
@@ -114,8 +157,10 @@ def verify(home, proof, mode):
     shutil.copyfile(registry, proof / "installed.json")
     installed = json.loads(registry.read_text(encoding="utf-8-sig"))
     plugin, = installed["plugins"].pop("ohmyc-timeline")
-    check(installed == original and plugin["scope"] == "user" and Path(plugin["installPath"]).is_dir(),
+    bundled = cli.parent / "plugins/timeline"
+    check(installed == original and plugin["scope"] == "user" and Path(plugin["installPath"]).samefile(bundled),
           "Unexpected plugin registration or unrelated registry changes")
+    verify_plugin(bundled, plugin["version"])
     snapshot("install", 1)
     diagnostics = command("diagnostics", "dashboard", "--doctor", contains="All checks passed")
     check("Last sync: " in diagnostics and "Last sync: never" not in diagnostics, "Missing initial sync time")
@@ -145,9 +190,13 @@ def verify(home, proof, mode):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=["doctor", "all", "ci-transcript"])
+    parser.add_argument("mode", choices=["doctor", "all", "package", "ci-transcript"])
     args = parser.parse_args()
     proof = Path(tempfile.mkdtemp(prefix="ohmyc-cli-proof-"))
     print("Evidence:", proof, flush=True)
     with tempfile.TemporaryDirectory(prefix="ohmyc-cli-home-") as home:
-        verify(Path(home), proof, args.mode)
+        if args.mode == "package":
+            with tempfile.TemporaryDirectory(prefix="ohmyc-consumer-") as consumer:
+                verify(Path(home), proof, args.mode, install_package(Path(consumer)))
+        else:
+            verify(Path(home), proof, args.mode)
