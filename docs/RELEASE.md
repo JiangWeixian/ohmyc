@@ -198,14 +198,26 @@ use GitHub's `releases/latest/download` alias.
 
 ## Prepare a Package Change
 
-Add a Changeset for every change that should publish a public npm package:
+This repository publishes `@ohmyc/cli` and `@ohmyc/timeline` to npm.
+The CLI bundles timeline code, erases type imports from the private
+`@ohmyc/shared` workspace and copies the plugin into `dist/plugins/timeline`.
+Installing the CLI does not require a separate timeline package.
+
+Select `@ohmyc/timeline` for library releases. Also select `@ohmyc/cli` when
+a change affects its bundled code. Publishing the library alone does not
+update existing CLI or plugin bundles.
 
 ```bash
 pnpm changeset
 ```
 
-Select the affected packages and the appropriate semantic version impact, then
-commit the generated file under `.changeset/` with the implementation.
+Choose the semantic version impact and commit the generated file under
+`.changeset/` with the implementation.
+
+After `pnpm build`, run `.agents/skills/verify-ohmyc/dashboard.py package`
+with npm and jq available. This installs the packed CLI in a temporary
+consumer project and checks version reporting, bundled plugin registration
+and sync without workspace dependencies.
 
 Do not add a package release for changes limited to private packages such as
 `@ohmyc/ui` or `@ohmyc/desktop`. A Changeset may record a private-only change

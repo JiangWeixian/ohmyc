@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 // CLI entry point — install/uninstall/sync/doctor for the timeline plugin.
 // The timeline plugin handles session ingest.
+// eslint-disable-next-line import/no-extraneous-dependencies -- tsup bundles cac into the CLI.
 import { cac } from 'cac'
 
+import { version } from '../package.json'
 import {
   runDoctor,
   runInstall,
@@ -41,5 +43,5 @@ cli
   })
 
 cli.help()
-cli.version('0.1.0')
+cli.version(version)
 cli.parse()

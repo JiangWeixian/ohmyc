@@ -57,6 +57,8 @@ jobs:
         run: node scripts/check-command-map.mjs
       - name: Build
         run: pnpm build
+      - name: Verify the packed CLI outside the workspace
+        run: python3 .agents/skills/verify-ohmyc/dashboard.py package
       - name: Test
         run: |
           pnpm -r test:coverage

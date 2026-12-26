@@ -16,6 +16,7 @@ import { createRequire } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+// eslint-disable-next-line import/no-extraneous-dependencies -- tsup bundles timeline into the CLI.
 import {
   backfillAll,
   closeDatabase,
@@ -116,7 +117,7 @@ export function hasJq(): boolean {
 
 /** Resolves the timeline plugin source directory, preferring the production bundled copy. */
 export function getBundledPluginDir(): string {
-  return path.resolve(getCurrentDir(), '..', 'plugins', 'timeline')
+  return path.join(getCurrentDir(), 'plugins', 'timeline')
 }
 
 export function getTimelinePluginPackageDir(): string {
