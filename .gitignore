@@ -48,6 +48,11 @@ Thumbs.db
 *.sln
 *.sw?
 .claude/
+# Track only the shared skills symlink at the repository root.
+!/.claude/
+/.claude/*
+!/.claude/skills
+/.claude/skills/
 log/
 .gstack/
 

@@ -19,7 +19,7 @@ import type { AssistantAgent, AssistantSession } from '@/hooks/use-assistant'
 interface SessionCardsProps extends SessionActions {
   sessions: AssistantSession[]
   agents: AssistantAgent[]
-  working: boolean
+  taskQueue: boolean
   preview: boolean
   onExpand: () => void
   onEmptyFocus: () => void
@@ -33,7 +33,7 @@ function fadeEdges(list: HTMLElement) {
   list.style.maskImage = above > 1 || below > 1 ? `linear-gradient(${top}, ${bottom})` : 'none'
 }
 
-export function SessionCards({ sessions, agents, working, preview, onExpand, onEmptyFocus, notice, nowMs, onOpen, onMarkViewed }: SessionCardsProps) {
+export function SessionCards({ sessions, agents, taskQueue, preview, onExpand, onEmptyFocus, notice, nowMs, onOpen, onMarkViewed }: SessionCardsProps) {
   const listRef = useRef<HTMLElement>(null)
   const focusedIndexRef = useRef<number | null>(null)
   const stacked = preview && sessions.length > 1
@@ -73,7 +73,7 @@ export function SessionCards({ sessions, agents, working, preview, onExpand, onE
   return (
     <section
       ref={listRef}
-      aria-label={working ? 'Working sessions' : 'Unread replies'}
+      aria-label={taskQueue ? 'Task queue' : 'Unread replies'}
       className={cn(
         'relative isolate grid max-h-[min(400px,100%)] min-w-0 max-w-[390px] flex-1 auto-rows-[64px] gap-2',
         !preview && 'scroll-py-14 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
@@ -89,7 +89,7 @@ export function SessionCards({ sessions, agents, working, preview, onExpand, onE
       )}
       {visible.length === 0 && (
         <p className="grid place-items-center rounded-[14px] border border-[var(--border-standard)] bg-[var(--bg-panel)] text-[12px] text-[var(--text-secondary)]">
-          {working ? 'No working sessions.' : 'No unread replies.'}
+          {taskQueue ? 'No tasks.' : 'No unread replies.'}
         </p>
       )}
       {visible.map((session, index) => {
@@ -97,7 +97,9 @@ export function SessionCards({ sessions, agents, working, preview, onExpand, onE
         const glyph = agent.quotaProvider ?? (session.agent === 'opencode' ? 'opencodeGo' : session.agent)
         const title = session.title || 'Untitled session'
         const hint = noticeFor(notice, session)
-        const reply = hint || session.replyPreview?.trim() || STATUS_LABEL[session.status]
+        const status = STATUS_LABEL[session.status]
+        const text = session.replyPreview?.trim()
+        const reply = hint || (taskQueue && text ? `${status} · ${text}` : text || status)
         const canMark = !stacked && !!session.unreadTurnId
         return (
           <div
@@ -131,7 +133,11 @@ export function SessionCards({ sessions, agents, working, preview, onExpand, onE
               <span className="relative grid size-5 place-items-center" title={agent.displayName}>
                 <span className="sr-only">{agent.displayName}</span>
                 {glyph === 't3code' ? <span aria-hidden className="text-[11px] font-[510]">T3</span> : <ProviderGlyph id={glyph} size={18} />}
-                {working && <span aria-hidden className="absolute -bottom-px -right-0.5 size-1.5 rounded-full bg-[var(--text-primary)] ring-2 ring-[var(--bg-panel)]" />}
+                {taskQueue && session.unreadTurnId && (
+                  <span className="absolute -bottom-px -right-0.5 size-1.5 rounded-full bg-[var(--text-primary)] ring-2 ring-[var(--bg-panel)]">
+                    <span className="sr-only">Unread</span>
+                  </span>
+                )}
               </span>
               <span className="min-w-0">
                 <span className="flex h-[17px] items-center gap-2.5">
@@ -147,6 +153,7 @@ export function SessionCards({ sessions, agents, working, preview, onExpand, onE
                   aria-live={hint ? 'polite' : undefined}
                   className={cn('mt-1 block truncate text-[12.5px] leading-4 text-[var(--text-secondary)]', canMark && 'group-hover:pr-6 group-focus-within:pr-6')}
                 >
+                  {taskQueue && session.concurrentWork && !hint && <><span>Working</span> · </>}
                   {reply}
                 </span>
               </span>

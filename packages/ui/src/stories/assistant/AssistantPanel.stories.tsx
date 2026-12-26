@@ -123,12 +123,14 @@ export const Unread: Story = {
   },
 }
 
-export const Working: Story = {
+export const TaskQueue: Story = {
   decorators: [withMockTransport(handlers())],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    fireEvent.click(await canvas.findByRole('button', { name: /Working sessions, 1/ }))
+    fireEvent.click(await canvas.findByRole('button', { name: /Task queue, 6/ }))
     await canvas.findByText('Refactor provider glyph imports')
+    await canvas.findByText('Needs approval')
+    await canvas.findByText(/Replied · The poller/)
   },
 }
 

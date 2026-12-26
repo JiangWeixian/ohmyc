@@ -114,7 +114,13 @@ impl EventSink for Running {
             return;
         }
         antigravity::enrich(&mut event);
-        if self.store.lock().unwrap().apply_from_client(connection, event) {
+        let may_acknowledge = matches!(&event, HostEvent::PromptSubmitted { .. })
+            || matches!(&event, HostEvent::TurnStarted { key, .. } if key.agent == AssistantAgentId::Antigravity);
+        let changed = self.store.lock().unwrap().apply_from_client(connection, event);
+        if changed {
+            if may_acknowledge {
+                self.persist();
+            }
             self.emit_changed();
         }
     }
