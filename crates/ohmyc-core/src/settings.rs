@@ -70,6 +70,8 @@ pub struct ResolvedSettings {
     /// Desktop assistant panel. Off also stops its socket and watchers.
     pub assistant_enabled: ResolvedSetting<bool>,
     pub assistant_key_display: KeyDisplay,
+    pub assistant_key_appearance: KeyAppearance,
+    pub assistant_mouse_clicks: bool,
     pub assistant_global_keys: bool,
 }
 
@@ -150,6 +152,10 @@ pub struct AssistantSettings {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub key_display: Option<KeyDisplay>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub key_appearance: Option<KeyAppearance>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mouse_clicks: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub global_keys: Option<bool>,
 }
 
@@ -163,6 +169,17 @@ pub enum KeyDisplay {
     #[default]
     #[serde(other)]
     Off,
+}
+
+#[cfg_attr(feature = "ts", derive(ts_rs::TS), ts(export))]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum KeyAppearance {
+    Light,
+    Dark,
+    #[default]
+    #[serde(other)]
+    System,
 }
 
 pub fn settings_path() -> Result<PathBuf, ApiError> {
@@ -249,6 +266,12 @@ fn merge(file: &mut AppSettingsFile, patch: &SettingsPatch, panel_override: Opti
         }
         if pa.key_display.is_some() {
             assistant.key_display = pa.key_display;
+        }
+        if pa.key_appearance.is_some() {
+            assistant.key_appearance = pa.key_appearance;
+        }
+        if pa.mouse_clicks.is_some() {
+            assistant.mouse_clicks = pa.mouse_clicks;
         }
         if pa.enabled == Some(false) || !can_display(assistant) {
             assistant.global_keys = None;
@@ -433,6 +456,12 @@ pub fn resolve_with(file: &AppSettingsFile, env: &dyn Fn(&str) -> Option<String>
         theme_intensity,
         assistant_enabled,
         assistant_key_display,
+        assistant_key_appearance: file
+            .assistant
+            .as_ref()
+            .and_then(|a| a.key_appearance)
+            .unwrap_or_default(),
+        assistant_mouse_clicks: file.assistant.as_ref().and_then(|a| a.mouse_clicks).unwrap_or_default(),
         assistant_global_keys,
     }
 }
@@ -501,6 +530,33 @@ mod tests {
         assert!(patch(serde_json::json!({"globalKeys":true})));
         assert!(!patch(serde_json::json!({"enabled":false})));
         assert!(!patch(serde_json::json!({"enabled":true})));
+    }
+
+    #[test]
+    fn key_appearance_persists_independently_of_display_and_global_consent() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("settings.json");
+        let patch = |json| write_patch_at(&path, &serde_json::from_str(json).unwrap()).unwrap();
+        let resolved = || resolve_with(&read_file_at(&path), &no_env);
+        patch(r#"{"assistant":{"enabled":true,"keyDisplay":"hhkb"}}"#);
+        assert_eq!(resolved().assistant_key_appearance, KeyAppearance::System);
+        assert!(!resolved().assistant_mouse_clicks);
+        patch(r#"{"assistant":{"mouseClicks":true}}"#);
+        patch(r#"{"assistant":{"keyAppearance":"dark"}}"#);
+        assert!(resolved().assistant_mouse_clicks);
+        assert_eq!(resolved().assistant_key_appearance, KeyAppearance::Dark);
+        assert!(!resolved().assistant_global_keys);
+        patch(r#"{"assistant":{"keyDisplay":"caption","globalKeys":true}}"#);
+        assert_eq!(resolved().assistant_key_appearance, KeyAppearance::Dark);
+        patch(r#"{"assistant":{"keyAppearance":"light"}}"#);
+        assert_eq!(resolved().assistant_key_appearance, KeyAppearance::Light);
+        assert_eq!(resolved().assistant_key_display, KeyDisplay::Caption);
+        assert!(resolved().assistant_global_keys);
+        patch(r#"{"assistant":{"keyDisplay":"off"}}"#);
+        assert_eq!(resolved().assistant_key_appearance, KeyAppearance::Light);
+        assert!(!resolved().assistant_global_keys);
+        patch(r#"{"assistant":{"keyAppearance":"system"}}"#);
+        assert_eq!(resolved().assistant_key_appearance, KeyAppearance::System);
     }
 
     #[test]

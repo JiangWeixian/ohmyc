@@ -22,6 +22,7 @@ unsafe extern "C" {
 pub(super) struct KeyMonitor {
     target: WebviewWindow,
     listener: Listener,
+    mouse: Option<EventMonitor>,
 }
 
 enum Listener {
@@ -46,7 +47,38 @@ impl Drop for Listener {
 impl KeyMonitor {
     pub(super) fn install(target: WebviewWindow) -> Option<Self> {
         let listener = session_listener().or_else(appkit_listener)?;
-        Some(Self { target, listener })
+        Some(Self {
+            target,
+            listener,
+            mouse: None,
+        })
+    }
+
+    pub(super) fn set_mouse_clicks(&mut self, enabled: bool) {
+        if !enabled {
+            self.mouse = None;
+        } else if self.mouse.is_none() {
+            // AppKit global monitors exclude our own windows. Only forward a
+            // button name, never the event, its location or the target app.
+            let mask = NSEventMask::LeftMouseDown | NSEventMask::RightMouseDown | NSEventMask::OtherMouseDown;
+            let handler = RcBlock::new(|event: NonNull<NSEvent>| {
+                let Some(target) = display_target() else { return };
+                // SAFETY: AppKit lends this mouse-down event for this callback.
+                if let Some(button) = mouse_button(unsafe { event.as_ref() }.buttonNumber()) {
+                    let _ = target.emit_to(ASSISTANT_WINDOW_LABEL, "assistant:global-click", button);
+                }
+            });
+            self.mouse = NSEvent::addGlobalMonitorForEventsMatchingMask_handler(mask, &handler).map(EventMonitor);
+        }
+    }
+}
+
+fn mouse_button(number: isize) -> Option<&'static str> {
+    match number {
+        0 => Some("left"),
+        1 => Some("right"),
+        2 => Some("middle"),
+        _ => None,
     }
 }
 
@@ -131,20 +163,23 @@ fn appkit_listener() -> Option<Listener> {
 
 type Position = (u16, bool, bool, bool, bool);
 
-fn display(read: impl FnOnce() -> Option<Position>) {
+fn display_target() -> Option<WebviewWindow> {
     // SAFETY: Carbon's secure input query takes no arguments. Session events
     // may not have a target PID yet, so also exclude the active app and the
     // non-activating panel. Only the webview knows which fields are private.
     if unsafe { IsSecureEventInputEnabled() } != 0 || NSRunningApplication::currentApplication().isActive() {
-        return;
+        return None;
     }
-    let target = PANEL_INPUT.with(|state| {
+    PANEL_INPUT.with(|state| {
         let state = state.try_borrow().ok()?;
         let panel = state.as_ref()?;
         let monitor = panel.keys.as_ref()?;
         (panel.panel.isVisible() && !panel.panel.isKeyWindow()).then(|| monitor.target.clone())
-    });
-    if let Some(target) = target {
+    })
+}
+
+fn display(read: impl FnOnce() -> Option<Position>) {
+    if let Some(target) = display_target() {
         if let Some(key) = read() {
             let _ = target.emit_to(ASSISTANT_WINDOW_LABEL, "assistant:global-key", key);
         }
@@ -176,6 +211,14 @@ fn position(code: u16, flags: Flags, modifier_change: bool) -> Option<Position> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn mouse_clicks_use_appkit_button_numbers_and_ignore_extra_buttons() {
+        assert_eq!(mouse_button(0), Some("left"));
+        assert_eq!(mouse_button(1), Some("right"));
+        assert_eq!(mouse_button(2), Some("middle"));
+        assert_eq!(mouse_button(3), None);
+    }
 
     #[test]
     fn pinyin_and_candidate_keys_need_no_text_and_skip_local_windows() {

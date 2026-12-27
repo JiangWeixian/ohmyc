@@ -252,6 +252,10 @@ def verify(home, proof, mode):
                     raise RuntimeError('Assistant settings or socket do not match the switch')
                 if step == 'keycaps' and settings.get('keyDisplay') != 'keycaps':
                     raise RuntimeError('Keycaps selection did not persist')
+                if step in ('keycaps', 'second-panel') and settings.get('keyAppearance') != 'dark':
+                    raise RuntimeError('Dark key appearance did not persist')
+                if step in ('keycaps', 'second-panel') and not settings.get('mouseClicks'):
+                    raise RuntimeError('Mouse click preference did not persist')
                 if step != 'keycaps':
                     until = time.monotonic() + 4
                     while True:
@@ -265,12 +269,12 @@ def verify(home, proof, mode):
                 if not active:
                     done.append('closed' if step == 'disabled' else 'closed-again')
             if step == 'responsive':
-                required = {'open-main', 'checked', 'enabled', 'first-panel', 'keycaps',
+                required = {'open-main', 'checked', 'enabled', 'first-panel', 'keycaps', 'click-shown',
                             'physical-preview', 'composition-sent', 'composition-shown', 'thread-updated',
                             'closed', 'reopened', 'second-panel', 'closed-again'}
                 if not required.issubset(done) or event.get('sessions') != 0:
                     raise RuntimeError('Incomplete panel lifecycle')
-                print('PASS native panel, T3 refresh, IME commit and reopen')
+                print('PASS native panel, T3 refresh, dark mouse feedback, IME commit and reopen')
                 return
             done.append(step)
         raise RuntimeError(f'Native timeout after {done}, see desktop.log')
