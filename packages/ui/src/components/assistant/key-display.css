@@ -20,9 +20,33 @@
   flex: none;
 }
 
-.assistant-keys-view[data-mode='keycaps'] {
-  flex-direction: row;
+.assistant-keys-row {
+  display: flex;
+  align-items: center;
   gap: 4px;
+  max-width: 180px;
+}
+
+[data-mode='hhkb'] .assistant-keys-row {
+  max-width: 208px;
+}
+
+.assistant-mouse {
+  flex: none;
+  width: 27px;
+  height: 30px;
+  padding: 3px;
+  border-radius: 7px;
+  background: var(--keys-surface);
+  color: var(--keys-ink);
+  box-shadow: inset 0 0 0 1px var(--keys-rim), 0 2px 5px #0002;
+}
+
+[data-mode='hhkb'] .assistant-mouse {
+  width: 21px;
+  height: 20px;
+  padding: 1px;
+  border-radius: 6px;
 }
 
 .assistant-keys-view kbd {
@@ -39,7 +63,7 @@
   box-shadow: 0 2px #a09687, 0 3px #796f62, 0 3px 6px #0003;
 }
 
-.assistant-keys-view kbd:last-child,
+.assistant-keys-view kbd:last-of-type,
 .assistant-keys-view kbd[data-down='true'] {
   background: linear-gradient(#fffaf1, #e3dbce);
   border-color: #f9f2e6;
@@ -148,59 +172,57 @@
   box-shadow: inset 0 1px 1px #0008, inset 0 -0.5px #fff3;
 }
 
-@media (prefers-color-scheme: dark) {
-  .assistant-keys {
-    --keys-surface: #1d1e21;
-    --keys-ink: #f5f5f6;
-    --keys-rim: #ffffff26;
-  }
+.assistant-keys[data-appearance='dark'] {
+  --keys-surface: #1d1e21;
+  --keys-ink: #f5f5f6;
+  --keys-rim: #ffffff26;
+}
 
-  .assistant-keys-view kbd {
-    border-color: #46474b;
-    background: linear-gradient(#343538, #232427);
-    box-shadow: 0 2px #131417, 0 3px #060709, 0 3px 6px #0004;
-  }
+.assistant-keys[data-appearance='dark'] kbd {
+  border-color: #46474b;
+  background: linear-gradient(#343538, #232427);
+  box-shadow: 0 2px #131417, 0 3px #060709, 0 3px 6px #0004;
+}
 
-  .assistant-keys-view kbd:last-child,
-  .assistant-keys-view kbd[data-down='true'] {
-    border-color: #6a6b71;
-    background: linear-gradient(#525358, #3b3c41);
-    box-shadow: 0 2px #242529, 0 3px #0d0e11, 0 4px 7px #0005;
-  }
+.assistant-keys[data-appearance='dark'] kbd:last-of-type,
+.assistant-keys[data-appearance='dark'] kbd[data-down='true'] {
+  border-color: #6a6b71;
+  background: linear-gradient(#525358, #3b3c41);
+  box-shadow: 0 2px #242529, 0 3px #0d0e11, 0 4px 7px #0005;
+}
 
-  .assistant-hhkb {
-    border-color: #525358;
-    background: linear-gradient(154deg, #393a3e, #252629);
-    box-shadow: inset 0 1px #ffffff18, 0 1.5px #1c1d1f, 0 3px #0c0d0e, 0 4px 5px #0006;
-  }
+.assistant-keys[data-appearance='dark'] .assistant-hhkb {
+  border-color: #525358;
+  background: linear-gradient(154deg, #393a3e, #252629);
+  box-shadow: inset 0 1px #ffffff18, 0 1.5px #1c1d1f, 0 3px #0c0d0e, 0 4px 5px #0006;
+}
 
-  .assistant-hhkb::after {
-    color: #a8a9ac;
-  }
+.assistant-keys[data-appearance='dark'] .assistant-hhkb::after {
+  color: #a8a9ac;
+}
 
-  .assistant-hhkb [data-code] {
-    --cap-face: #57585c;
-    --cap-front: #313235;
-    --cap-edge: #202124;
-    box-shadow: inset 0 -0.6px var(--cap-edge), 0 0 0 0.55px #0c0d0f, 0.4px 1px 1px #0009;
-  }
+.assistant-keys[data-appearance='dark'] .assistant-hhkb [data-code] {
+  --cap-face: #57585c;
+  --cap-front: #313235;
+  --cap-edge: #202124;
+  box-shadow: inset 0 -0.6px var(--cap-edge), 0 0 0 0.55px #0c0d0f, 0.4px 1px 1px #0009;
+}
 
-  .assistant-hhkb [data-grey='true'] {
-    --cap-face: #393a3e;
-    --cap-front: #242528;
-    --cap-edge: #17181a;
-  }
+.assistant-keys[data-appearance='dark'] .assistant-hhkb [data-grey='true'] {
+  --cap-face: #393a3e;
+  --cap-front: #242528;
+  --cap-edge: #17181a;
+}
 
-  .assistant-hhkb [data-code]::before {
-    background: linear-gradient(155deg, #0002, transparent 50%, #ffffff0d), var(--cap-face);
-    box-shadow: inset 0.5px 0.7px #ffffff35, inset -0.5px -0.5px #ffffff10, 0 0.5px #0004;
-  }
+.assistant-keys[data-appearance='dark'] .assistant-hhkb [data-code]::before {
+  background: linear-gradient(155deg, #0002, transparent 50%, #ffffff0d), var(--cap-face);
+  box-shadow: inset 0.5px 0.7px #ffffff35, inset -0.5px -0.5px #ffffff10, 0 0.5px #0004;
+}
 
-  .assistant-hhkb [data-down='true'] {
-    --cap-face: #f6f2e9;
-    --cap-front: #d1c9bb;
-    --cap-edge: #958b7b;
-  }
+.assistant-keys[data-appearance='dark'] .assistant-hhkb [data-down='true'] {
+  --cap-face: #f6f2e9;
+  --cap-front: #d1c9bb;
+  --cap-edge: #958b7b;
 }
 
 @media (prefers-reduced-motion: no-preference) {

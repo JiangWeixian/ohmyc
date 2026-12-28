@@ -46,6 +46,20 @@ function isPrivate(target: EventTarget | null) {
     || !!tokens?.some(token => token === 'one-time-code' || token.startsWith('cc-'))
 }
 
+const buttons = ['left', 'middle', 'right'] as const
+export type MouseButton = typeof buttons[number]
+
+export function listenForClicks(send: (button: MouseButton) => void) {
+  function click(event: MouseEvent) {
+    const button = buttons[event.button]
+    if (button && !isPrivate(event.target)) {
+      send(button)
+    }
+  }
+  globalThis.addEventListener('mousedown', click, true)
+  return () => globalThis.removeEventListener('mousedown', click, true)
+}
+
 // Listen only while the user has enabled feedback. Returning null clears
 // the display across window and field changes.
 export function listenForKeys(send: (stroke: Stroke | null) => void) {

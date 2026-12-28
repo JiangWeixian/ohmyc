@@ -21,7 +21,11 @@ import { useQuota } from '@/hooks/use-quota'
 import { request } from '@/lib/transport'
 import { cn } from '@/lib/utils'
 
-import type { AssistantLayout, AssistantSurface } from '@/ipc'
+import type {
+  AssistantLayout,
+  AssistantSurface,
+  KeyAppearance,
+} from '@/ipc'
 import type { QueueNotice } from './format'
 import type { KeyMode } from './key-input'
 
@@ -37,7 +41,14 @@ function startDrag() {
   request('assistant.start_drag', {}).catch(() => {})
 }
 
-export function AssistantPanel({ keyDisplay = 'off', globalKeys = false }: { keyDisplay?: KeyMode; globalKeys?: boolean }) {
+interface AssistantPanelProps {
+  keyDisplay?: KeyMode
+  keyAppearance?: KeyAppearance
+  mouseClicks?: boolean
+  globalKeys?: boolean
+}
+
+export function AssistantPanel({ keyDisplay = 'off', keyAppearance, mouseClicks = false, globalKeys = false }: AssistantPanelProps) {
   const qc = useQueryClient()
   const { data } = useAssistant()
   const { data: quota } = useQuota()
@@ -303,9 +314,11 @@ export function AssistantPanel({ keyDisplay = 'off', globalKeys = false }: { key
       {panel}
       {keyDisplay !== 'off' && layout.keys && (
         <KeyDisplay
-          key={`${keyDisplay}-${globalKeys}`}
+          key={`${keyDisplay}-${globalKeys}-${mouseClicks}`}
+          mouseClicks={mouseClicks}
           globalKeys={globalKeys}
           mode={keyDisplay}
+          appearance={keyAppearance}
           rect={{
             ...layout.keys,
             left: (viewport?.left ?? 0) + layout.keys.left,

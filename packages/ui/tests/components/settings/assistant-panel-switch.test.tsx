@@ -76,6 +76,28 @@ describe('AssistantPanelSwitch', () => {
     }
   })
 
+  it('keeps key appearance across modes without opting into global keys', async () => {
+    setUserAgent('Macintosh')
+    renderWithProviders(<AssistantPanelSwitch />)
+    fireEvent.click(await screen.findByRole('switch', { name: 'Show the assistant panel' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'HHKB' }))
+    expect(await screen.findByRole('button', { name: 'System' })).toHaveAttribute('aria-pressed', 'true')
+    const clicks = screen.getByRole('switch', { name: 'Mouse clicks' })
+    expect(clicks).toHaveAttribute('aria-checked', 'false')
+    fireEvent.click(clicks)
+    await waitFor(() => expect(clicks).toHaveAttribute('aria-checked', 'true'))
+    fireEvent.click(screen.getByRole('button', { name: 'Dark' }))
+    await screen.findByRole('button', { name: 'Dark', pressed: true })
+    expect(screen.getByRole('switch', { name: 'Global key display' })).toHaveAttribute('aria-checked', 'false')
+    fireEvent.click(screen.getByRole('button', { name: 'Off' }))
+    await waitFor(() => expect(screen.queryByRole('group', { name: 'Input appearance' })).toBeNull())
+    fireEvent.click(screen.getByRole('button', { name: 'Caption' }))
+    expect(await screen.findByRole('button', { name: 'Dark' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('switch', { name: 'Mouse clicks' })).toHaveAttribute('aria-checked', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Light' }))
+    await screen.findByRole('button', { name: 'Light', pressed: true })
+  })
+
   it('keeps global keys opt-in and clears consent when feedback is disabled', async () => {
     setUserAgent('Macintosh')
     renderWithProviders(<AssistantPanelSwitch />)

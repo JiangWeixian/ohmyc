@@ -65,11 +65,22 @@ async function main() {
     .find(button => button.textContent === 'Keycaps' && !button.disabled))
   keycaps.click()
   await until('Keycaps selected', () => keycaps.getAttribute('aria-pressed') === 'true')
+  const appearance = '[aria-label="Input appearance"]'
+  await until('System key appearance', () => $(`${appearance} [aria-pressed="true"]`)?.textContent === 'System')
+  const dark = await until('Dark key appearance', () => [...document.querySelectorAll(`${appearance} button`)]
+    .find(button => button.textContent === 'Dark' && !button.disabled))
+  dark.click()
+  await until('Dark selected', () => dark.getAttribute('aria-pressed') === 'true')
+  const mouse = await find('[aria-label="Mouse clicks"][aria-checked="false"]:not(:disabled)')
+  mouse.click()
+  await until('Mouse clicks enabled', () => mouse.getAttribute('aria-checked') === 'true')
   await find('[aria-label="Global key display"][aria-checked="false"]')
   const input = await find('input[aria-label="Try key display"]')
   input.focus()
   await report('keycaps')
   await reached('input-ready')
+  input.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 2 }))
+  await reached('click-shown')
   // Reproduce the WebKit IME commit sequence without changing the OS input source.
   input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }))
   input.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Process', code: 'KeyN', isComposing: true }))
@@ -110,7 +121,7 @@ async function assistant() {
   await reached('keycaps')
   await until('Keycaps settings', async () => {
     const settings = await invoke('settings_get')
-    return settings.assistantKeyDisplay === 'keycaps'
+    return settings.assistantKeyDisplay === 'keycaps' && settings.assistantKeyAppearance === 'dark' && settings.assistantMouseClicks
   })
   const preview = new Promise((resolve) => {
     const observer = new MutationObserver(() => {
@@ -122,9 +133,18 @@ async function assistant() {
     observer.observe(document.body, { childList: true, subtree: true, attributes: true })
   })
   await report('input-ready')
+  const click = await find('[data-appearance="dark"] [data-mouse-button="right"]')
+  if (getComputedStyle(click).backgroundColor !== 'rgb(29, 30, 33)') {
+    throw new Error('Dark mouse feedback did not render')
+  }
+  await report('click-shown')
   await preview
   await report('physical-preview')
   await until('Chinese keycaps', () => $('[data-mode="keycaps"]')?.textContent === '你好')
+  const cap = await find('[data-appearance="dark"] [data-mode="keycaps"] kbd')
+  if (getComputedStyle(cap).color !== 'rgb(245, 245, 246)') {
+    throw new Error('Dark keycap text did not render')
+  }
   await until('transient keycaps cleared', () => !$('[data-mode="keycaps"]'))
   await report('composition-shown', { matched: true, cleared: true })
   await until('live thread update', () => panel.textContent.includes('Updated verification thread'))

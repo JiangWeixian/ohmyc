@@ -129,6 +129,7 @@ fn wants_global_keys(settings: &ohmyc_core::settings::ResolvedSettings) -> bool 
 /// The monitor belongs to this panel and is dropped on disable or close.
 pub(in crate::assistant) fn set_global_keys(window: &WebviewWindow, settings: &ohmyc_core::settings::ResolvedSettings) {
     let enabled = wants_global_keys(settings) && objc2_core_graphics::CGPreflightListenEventAccess();
+    let mouse_clicks = settings.assistant_mouse_clicks;
     let target = window.clone();
     with_ns_window(window, move |ns_window| {
         PANEL_INPUT.with_borrow_mut(|state| {
@@ -140,6 +141,9 @@ pub(in crate::assistant) fn set_global_keys(window: &WebviewWindow, settings: &o
                 panel.keys = None;
             } else if panel.keys.is_none() {
                 panel.keys = keys::KeyMonitor::install(target);
+            }
+            if let Some(keys) = &mut panel.keys {
+                keys.set_mouse_clicks(mouse_clicks);
             }
         });
     });

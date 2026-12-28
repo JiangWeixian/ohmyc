@@ -24,7 +24,83 @@ const rect = { left: 0, top: 100, width: 212, height: 112 }
 describe('Mini key display', () => {
   afterEach(() => {
     subscribe.mockReset()
+    vi.unstubAllGlobals()
     vi.useRealTimers()
+  })
+
+  it.each(['hhkb', 'caption', 'keycaps'] as const)('follows macOS or pins the %s appearance without clearing input', (mode) => {
+    const media = Object.assign(new EventTarget(), { matches: false })
+    vi.stubGlobal('matchMedia', (query: string) => {
+      expect(query).toBe('(prefers-color-scheme: dark)')
+      return media
+    })
+    const display = (appearance?: 'dark' | 'light' | 'system') => (
+      <KeyDisplay mouseClicks mode={mode} appearance={appearance} rect={rect} above={false} />
+    )
+    const { container, rerender } = render(display())
+    fireEvent.mouseDown(document.body, { button: 2 })
+    fireEvent.keyDown(document.body, { key: 'a', code: 'KeyA' })
+    const keys = container.querySelector('.assistant-keys')
+    expect(keys).toHaveAttribute('data-appearance', 'light')
+    media.matches = true
+    act(() => {
+      media.dispatchEvent(new Event('change'))
+    })
+    expect(keys).toHaveAttribute('data-appearance', 'dark')
+    rerender(display('light'))
+    expect(keys).toHaveAttribute('data-appearance', 'light')
+    rerender(display('dark'))
+    media.matches = false
+    act(() => {
+      media.dispatchEvent(new Event('change'))
+    })
+    expect(keys).toHaveAttribute('data-appearance', 'dark')
+    rerender(display('system'))
+    expect(keys).toHaveAttribute('data-appearance', 'light')
+    expect(keys?.querySelector('[data-mouse-button="right"]')).toBeInTheDocument()
+    expect(container).toHaveTextContent(/a/i)
+  })
+
+  it('shows only opted-in clicks and clears them independently of the keys', () => {
+    vi.useFakeTimers()
+    const view = (mouseClicks: boolean) => <KeyDisplay mode="hhkb" mouseClicks={mouseClicks} rect={rect} above={false} />
+    const { container, rerender } = render(view(false))
+    const click = () => container.querySelector('[data-mouse-button]')
+    fireEvent.mouseDown(document.body)
+    expect(container).toBeEmptyDOMElement()
+    rerender(view(true))
+    fireEvent.mouseDown(document.body, { button: 3 })
+    expect(click()).toBeNull()
+    for (const [button, label] of ['left', 'middle', 'right'].entries()) {
+      fireEvent.mouseDown(document.body, { button })
+      expect(click()).toHaveAttribute('data-mouse-button', label)
+    }
+    fireEvent.keyDown(document.body, { key: 'n', code: 'KeyN' })
+    expect(click()).toBeInTheDocument()
+    act(() => vi.advanceTimersByTime(1000))
+    expect(click()).toBeNull()
+    expect(container).toHaveTextContent('n')
+    act(() => vi.advanceTimersByTime(keyLifetime))
+    expect(container).toBeEmptyDOMElement()
+  })
+
+  it('requires both switches for external clicks and ignores late events after opt-out', async () => {
+    const stop = vi.fn()
+    subscribe.mockResolvedValue(stop)
+    const view = (globalKeys: boolean, mouseClicks: boolean) => (
+      <KeyDisplay mode="caption" globalKeys={globalKeys} mouseClicks={mouseClicks} rect={rect} above />
+    )
+    const { container, rerender } = render(view(false, true))
+    expect(subscribe).not.toHaveBeenCalled()
+    rerender(view(true, true))
+    await waitFor(() => expect(subscribe).toHaveBeenCalledWith('assistant:global-click', expect.any(Function), 'assistant'))
+    const send = subscribe.mock.calls.find(([event]) => event === 'assistant:global-click')![1]
+    act(() => send('middle'))
+    expect(container.querySelector('[data-mouse-button="middle"]')).toBeInTheDocument()
+    rerender(view(true, false))
+    act(() => send('left'))
+    expect(container).toBeEmptyDOMElement()
+    expect(stop).toHaveBeenCalledTimes(2)
   })
 
   it('only subscribes when opted in and replaces external key feedback without a history', async () => {

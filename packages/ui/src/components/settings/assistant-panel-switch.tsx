@@ -16,6 +16,42 @@ import { request } from '@/lib/transport'
 
 const modes = [['off', 'Off'], ['keycaps', 'Keycaps'], ['caption', 'Caption'], ['hhkb', 'HHKB']] as const
 
+const appearances = [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']] as const
+
+interface KeyOptionsProps<OptionId extends string> {
+  label: string
+  options: readonly (readonly [OptionId, string])[]
+  value: OptionId
+  disabled: boolean
+  onChange: (value: OptionId) => void
+}
+
+function KeyOptions<OptionId extends string>({ label, options, value, disabled, onChange }: KeyOptionsProps<OptionId>) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <span className="text-sm font-[510]">{label}</span>
+      <div role="group" aria-label={label} className="flex rounded-lg bg-[var(--bg-deep)] p-0.5">
+        {options.map(([id, title]) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={value === id}
+            disabled={disabled}
+            className="rounded-md px-3 py-1 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] aria-pressed:bg-[var(--border-standard)] aria-pressed:text-[var(--text-primary)]"
+            onClick={() => {
+              if (value !== id) {
+                onChange(id)
+              }
+            }}
+          >
+            {title}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function isMacOS(): boolean {
   return typeof navigator !== 'undefined' && /Mac/.test(navigator.userAgent)
 }
@@ -100,32 +136,42 @@ export function AssistantPanelSwitch() {
       <EnvNote setting={setting} />
       {setting.value && (
         <div className="mt-4 border-t border-[var(--border-subtle)] pt-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="text-sm font-[510]">Key display</span>
-            <div role="group" aria-label="Key display" className="flex rounded-lg bg-[var(--bg-deep)] p-0.5">
-              {modes.map(([keyDisplay, title]) => (
-                <button
-                  key={keyDisplay}
-                  type="button"
-                  aria-pressed={mode === keyDisplay}
-                  disabled={saving}
-                  className="rounded-md px-3 py-1 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] aria-pressed:bg-[var(--border-standard)] aria-pressed:text-[var(--text-primary)]"
-                  onClick={() => {
-                    if (mode !== keyDisplay) {
-                      void save({ keyDisplay })
-                    }
-                  }}
-                >
-                  {title}
-                </button>
-              ))}
-            </div>
-          </div>
+          <KeyOptions
+            label="Key display"
+            options={modes}
+            value={mode}
+            disabled={saving}
+            onChange={keyDisplay => save({ keyDisplay })}
+          />
           <p className="mt-1 text-xs text-[var(--text-tertiary)]">
             {globalKeys ? 'Show keys from all apps below Mini.' : 'Show keys from OhMyC windows below Mini.'} Keystrokes are never saved.
           </p>
           {mode !== 'off' && (
             <>
+              <div className="mt-3">
+                <KeyOptions
+                  label="Input appearance"
+                  options={appearances}
+                  value={settings?.assistantKeyAppearance ?? 'system'}
+                  disabled={saving}
+                  onChange={keyAppearance => save({ keyAppearance })}
+                />
+              </div>
+              <div className="mt-3 flex items-center gap-4">
+                <div className="flex-1">
+                  <div className="text-sm font-[510]">Mouse clicks</div>
+                  <p id="mouse-clicks-hint" className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                    Highlight left, middle and right clicks in OhMyC. With Global on, include clicks from other apps.
+                  </p>
+                </div>
+                <Switch
+                  aria-label="Mouse clicks"
+                  aria-describedby="mouse-clicks-hint"
+                  checked={settings?.assistantMouseClicks ?? false}
+                  disabled={saving}
+                  onCheckedChange={mouseClicks => save({ mouseClicks })}
+                />
+              </div>
               <div className="mt-3 flex items-center gap-4">
                 <div className="flex-1">
                   <div className="text-sm font-[510]">Global</div>

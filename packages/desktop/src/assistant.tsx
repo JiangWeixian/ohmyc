@@ -18,6 +18,8 @@ function Panel() {
   return (
     <AssistantPanel
       keyDisplay={data?.assistantEnabled.value ? data.assistantKeyDisplay : 'off'}
+      keyAppearance={data?.assistantKeyAppearance}
+      mouseClicks={data?.assistantMouseClicks}
       globalKeys={data?.assistantGlobalKeys}
     />
   )

@@ -25,6 +25,8 @@ fn explore(ui_only: bool) {
                     let patch = AssistantSettings {
                         enabled,
                         key_display,
+                        key_appearance: None,
+                        mouse_clicks: None,
                         global_keys,
                     };
                     if ui_only {
