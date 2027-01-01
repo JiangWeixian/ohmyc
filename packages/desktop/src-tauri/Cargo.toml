@@ -25,15 +25,24 @@ notify = "6"
 notify-debouncer-mini = "0.4"
 ts-rs = { workspace = true, optional = true }
 tauri-plugin-updater = "2.14.1"
+base64 = "0.22"
+dirs = "5"
+dunce = "1"
+hex = "0.4"
+jsonc-parser = "0.34.2"
+minisign-verify = "0.3"
+semver = "1"
+sha2 = "0.10"
+toml = "1"
 tempfile = { workspace = true }
-tokio = { version = "1", features = ["time"] }
+tokio = { version = "1", features = ["process", "time"] }
 
 [target."cfg(target_os = \"macos\")".dependencies]
+libc = "0.2"
 objc2-core-graphics = { version = "0.3", default-features = false, features = ["CGEvent", "CGEventTypes"] }
 objc2-application-services = { version = "0.3", default-features = false, features = ["HIServices", "AXUIElement", "AXError", "libc"] }
 objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFArray", "CFMachPort", "CFRunLoop", "CFString", "CFURL", "CFNumber"] }
 rusqlite = { version = "0.32", features = ["bundled"] }
-tokio = { version = "1", features = ["process", "time"] }
 window-vibrancy = "0.5"
 objc2 = "0.6"
 objc2-foundation = { version = "0.3", features = ["NSProcessInfo", "NSString"] }
@@ -57,3 +66,6 @@ harness = false
 [[test]]
 name = "panel_close"
 harness = false
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Storage_FileSystem"] }

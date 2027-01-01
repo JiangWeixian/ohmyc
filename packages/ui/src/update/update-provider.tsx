@@ -9,6 +9,7 @@ import {
 import { toast } from 'sonner'
 
 import { request } from '../lib/transport'
+import { TimelinePluginProvider } from './timeline-plugin'
 import { UpdateDialog } from './update-dialog'
 import { initialUpdateUiState, updateReducer } from './update-state'
 
@@ -130,7 +131,9 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
 
   return (
     <UpdateContext.Provider value={value}>
-      {children}
+      <TimelinePluginProvider suspended={state.dialogOpen}>
+        {children}
+      </TimelinePluginProvider>
       <UpdateDialog
         open={state.dialogOpen}
         snapshot={state.envelope?.snapshot ?? null}

@@ -1,16 +1,19 @@
 import {
   Check,
   Download,
+  Package,
   RefreshCw,
   RotateCw,
 } from 'lucide-react'
 import { useMemo } from 'react'
 
 import { useUpdate } from './update-provider'
+import { useTimelinePlugin } from './use-timeline-plugin'
 
 import type { CommandItem } from '@/components/command-palette'
 
 export function useUpdateCommands(): CommandItem[] {
+  const openTimeline = useTimelinePlugin()
   const { envelope, check, setChannel, openDialog } = useUpdate()
 
   return useMemo<CommandItem[]>(() => {
@@ -22,6 +25,13 @@ export function useUpdateCommands(): CommandItem[] {
         category: 'Updates',
         icon: <RefreshCw size={15} />,
         action: check,
+      },
+      {
+        id: 'update-timeline',
+        label: 'Timeline plugin',
+        category: 'Updates',
+        icon: <Package size={15} />,
+        action: () => openTimeline?.(),
       },
       ...(['stable', 'canary'] as const).map(channel => ({
         id: `update-channel-${channel}`,
@@ -51,5 +61,5 @@ export function useUpdateCommands(): CommandItem[] {
       })
     }
     return commands
-  }, [envelope, check, setChannel, openDialog])
+  }, [envelope, check, setChannel, openDialog, openTimeline])
 }

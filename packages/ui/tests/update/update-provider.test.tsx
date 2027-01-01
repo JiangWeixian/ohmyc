@@ -64,7 +64,8 @@ describe('UpdateProvider', () => {
 
     await waitFor(() => expect(mocks.request).toHaveBeenCalledWith('update.get_state', {}))
     expect(mocks.subscribe).toHaveBeenCalledWith('update:changed', expect.any(Function))
-    expect(mocks.subscribe.mock.invocationCallOrder[0]).toBeLessThan(mocks.request.mock.invocationCallOrder[0])
+    const initialRead = mocks.request.mock.calls.findIndex(([wire]) => wire === 'update.get_state')
+    expect(mocks.subscribe.mock.invocationCallOrder[0]).toBeLessThan(mocks.request.mock.invocationCallOrder[initialRead])
   })
 
   it('ignores an unavailable initial snapshot', async () => {
@@ -121,6 +122,7 @@ describe('UpdateProvider', () => {
 
     expect(result.current.map(command => command.label)).toEqual([
       'Check for Updates',
+      'Timeline plugin',
       'Update Channel: Stable',
       'Update Channel: Canary',
       'View Update',

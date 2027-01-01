@@ -164,16 +164,18 @@ describe('AssistantPanel', () => {
       quotaProvider: 'antigravity',
       live: true,
       pendingSessions: 0,
-      sessions: [{ ...session, agent: 'antigravity', title: 'Main', concurrentWork: true, unreadTurnId: 'btw-1' }],
+      sessions: [{ ...session, agent: 'antigravity', title: 'Main', concurrentWork: true, unreadTurnId: 'btw-1', replyPreview: '侧会话已经完成。' }],
     }]
     const calls = install({ outcome: 'confirmed' }, snapshot)
     renderWithProviders(<AssistantPanel />)
 
-    expect(await control(/Unread replies, 1/)).toBeVisible()
-    expect(await screen.findByText('Replied')).toBeVisible()
+    expect(await screen.findByText('侧会话已经完成。')).toBeVisible()
+    fireEvent.click(await control(/Unread replies, 1/))
+    expect(await screen.findByRole('region', { name: 'Unread replies' })).toHaveTextContent('侧会话已经完成。')
     fireEvent.click(await control(/Task queue, 1/))
     const list = await screen.findByRole('region', { name: 'Task queue' })
     expect(within(list).getByText('Working')).toBeVisible()
+    expect(list).toHaveTextContent('Replied · 侧会话已经完成。')
     expect(within(list).getByRole('button', { name: /Mark Main viewed/ })).toBeVisible()
     fireEvent.click(within(list).getByRole('button', { name: /Antigravity.*Main/ }))
     await waitFor(() => expect(calls.opened).toEqual([

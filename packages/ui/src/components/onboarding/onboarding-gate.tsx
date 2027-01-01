@@ -1,7 +1,11 @@
 // Production onboarding setup gate. Renders when the monitor store is not
 // ready. Reuses the spike-validated RetroComputerAtropos + LetterGlitch visuals.
 // Copy + actions follow the spec; Retry refetches useSetupStatus (installs nothing).
-import { ExternalLink, RotateCw } from 'lucide-react'
+import {
+  ExternalLink,
+  Package,
+  RotateCw,
+} from 'lucide-react'
 
 import { LetterGlitch } from './letter-glitch'
 import { RetroComputerAtropos } from './retro-computer-atropos'
@@ -10,6 +14,7 @@ import { Button } from '@/components/ui/button'
 import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion'
 import { useSetupStatus } from '@/hooks/use-setup-status'
 import { cn } from '@/lib/utils'
+import { useTimelinePlugin } from '@/update/use-timeline-plugin'
 
 import type { SetupStatus } from '@/hooks/use-setup-status'
 
@@ -32,6 +37,7 @@ function statusLine(state: SetupStatus['state']): string | null {
 
 export function OnboardingGate() {
   const { data, refetch, isFetching } = useSetupStatus()
+  const openTimeline = useTimelinePlugin()
   const reduced = usePrefersReducedMotion()
   const state = data?.state ?? 'missing_store'
   const line = statusLine(state)
@@ -72,6 +78,11 @@ export function OnboardingGate() {
             >
               <RotateCw /> Check again
             </Button>
+            {openTimeline && (
+              <Button variant="ghost" size="lg" onClick={openTimeline}>
+                <Package /> Timeline plugin
+              </Button>
+            )}
           </div>
         </div>
       </section>

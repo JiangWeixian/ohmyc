@@ -1,0 +1,57 @@
+{
+  "version": "2.3.0",
+  "compatible": ">=2.3.0, <3.0.0",
+  "fingerprint": "7f2bad3835d81de9603652662a631e4e6d2e2c3efac37d35e6db41e95c957bac",
+  "legacy": {
+    "6c14f2d": {
+      "files": 103,
+      "unix": "068dcd95763f9276b5821c587d5339bda2c08ee2e02a7677944e11dc0c645128",
+      "windows": "5edc6e6300b4b0296c83e722efadb2a112ca74a122b1e081af12e3ff2c18bc18"
+    },
+    "759f587": {
+      "files": 150,
+      "unix": "e5a96d9636d1310f5d02ee66e24ca6b1aa258df32a046c69279171b59bcd86f1",
+      "windows": "090d0c7466f5df5e169e9b4088476cb961e48e7b64499ccb0b4a42ab9f73573c"
+    },
+    "503522b": {
+      "files": 144,
+      "unix": "584de397db2906911c7b23cb8caf4fcac37d158350d314b0209f99e55e2c8904",
+      "windows": "b1273b8f58254e00953e82b6aa50d2dfd61d6f863cd25dead06e7be83d1eeb96"
+    },
+    "0bde82f": {
+      "files": 144,
+      "unix": "8b742d010d0f807d3557154c1f0a124175ccbaf263f6dd854b82496af1158757",
+      "windows": "8cd478b1e09000f4c9e048d1b09bed33524997e0080ab6096a3558d8d295829d"
+    },
+    "npm-2.0.0": {
+      "files": 24,
+      "unix": "3bbe2cdba19cd0b3a838d9ce651c777e10725a2a4939b3315d4acf1742c52272",
+      "windows": "dbd0a92ff8dc5e7280dbbd856720292f7ddd8a896201e2888cfec699ebf7801b"
+    },
+    "npm-2.1.0": {
+      "files": 26,
+      "unix": "355cd821af9f916f21301764e9a6df2b89125945cb1a628ba438c469851114a2",
+      "windows": "baebf1ca397a97b4c63673d890ee61866de1d86182f9924725ca13e0866562b5"
+    },
+    "npm-2.2.0": {
+      "files": 35,
+      "unix": "e3d2056d1f8b40ff1b8e7db25eeab5439145bd12595fa84d9232b1e5f6980977",
+      "windows": "46a4096315520045f0d42f62054e39d7af79e01d570b77e1f4b904947c22e0f3"
+    },
+    "npm-2.2.1": {
+      "files": 35,
+      "unix": "525b3326f4b5b2c3c941f94dc8b10fd852e1dc137e0a6d41d7ac2e2e113e14bd",
+      "windows": "d2d7f01a0f12b1ccdeb40fc6cf22c3795828315ac6c3ffc9f90edacd720b5196"
+    },
+    "npm-2.2.2": {
+      "files": 35,
+      "unix": "6f6c10a94bf301d05bb71c219823debb0cb6bcc58b4d2935cc4a3078aa8c9ae8",
+      "windows": "6a1a1d4e58c1da407cf65e0fea95e2f4fe9a49f31c74b32fc34cc23657ab9944"
+    },
+    "npm-2.2.3": {
+      "files": 35,
+      "unix": "1ea4c7b93ca034962ab8784f996c4c630b68bde1a46e73249f9f123d74c73901",
+      "windows": "51ceee8e22309dce1bab98b3ccf08a26feb095815d70b7f168245e347be0a1f1"
+    }
+  }
+}

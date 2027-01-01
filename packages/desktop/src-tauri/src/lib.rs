@@ -3,6 +3,7 @@ pub mod assistant;
 pub mod events;
 pub mod popover;
 pub mod quota_poller;
+pub mod timeline;
 pub mod tray;
 pub mod tray_stats;
 pub mod updater;

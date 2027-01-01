@@ -40,6 +40,9 @@ import type {
   SkillResponse,
   SkillsResponse,
   SkillUsageResponse,
+  TimelineAction,
+  TimelineHost,
+  TimelineInstallation,
   TimelineStatus,
   TimelineSummary,
   UpdateAgentBody,
@@ -86,6 +89,7 @@ export interface CommandMap {
   'quota.list': { args: Record<string, never>; result: UsageSnapshot[] }
   'quota.refresh': { args: Record<string, never>; result: UsageSnapshot[] }
   'update.get_state': { args: Record<string, never>; result: UpdateEnvelope }
+  'update.timeline': { args: { host: TimelineHost; action: TimelineAction }; result: TimelineInstallation }
   'update.check': { args: Record<string, never>; result: UpdateEnvelope }
   'update.set_channel': { args: { channel: UpdateChannel }; result: UpdateEnvelope }
   'update.install_and_restart': { args: Record<string, never>; result: void }

@@ -202,6 +202,7 @@ fn serve(stream: UnixStream, inner: &Arc<Inner>, connection: u64) {
                         client_deadline = Some(Instant::now() + inner.client_grace);
                     }
                 }
+                crate::timeline::observe(&event, trimmed);
                 inner.sink.apply(connection, event);
             }
             Err(FrameError::UnsupportedVersion(version)) => {

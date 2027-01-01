@@ -147,6 +147,8 @@ def send_turns(store, agent, session, *turns):
             if outcome:
                 frame.update(type='turnFinished', eventId=f'{agent}:{turn}', title='Receipt fixture',
                              outcome=outcome, occurredAtMs=started + 1)
+                if agent == 'antigravity' and outcome == 'replied':
+                    frame['replyPreview'] = '更新已完成，验证通过。'
             else:
                 frame.update(type='promptSubmitted')
             client.sendall((json.dumps(frame) + '\n').encode())
