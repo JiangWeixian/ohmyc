@@ -424,7 +424,7 @@ The visual system above is settled. This section governs **how the app is laid o
 - **Open behavior:** ⌘K (or Ctrl+K) anywhere, or click the optional island trigger. Opens a centered dialog at Level 4 elevation (`#191a1b` + dialog shadow stack), 640px wide, max-height 480px, with backdrop dim `rgba(0,0,0,0.6)`.
 - **Command groups (in order):**
   1. **Go to** — `Monitor`, `Agents`, `Skills`, `Commands`, `Timeline`
-  2. **Updates** — check for updates and select the `stable` or `canary` update channel. Update progress and restart confirmation open in a dialog rather than a settings page.
+  2. **Updates** — check for updates and select the `stable` or `canary` update channel. **Timeline plugin** opens a separate dialog for each installation’s consent, update status and recovery. For verified OpenCode npm pins, show the pinned and target versions together and explain that management replaces the pin. Leave each installation unchecked. The onboarding gate also links to this dialog when history is unavailable.
   3. **Search** — typed-in token searches across agents, skills, and commands
   4. **Theme / Intensity** — existing appearance commands
 - **Keyboard map (inside palette):** ↑/↓ navigate, ↵ run, Esc close.
@@ -465,6 +465,8 @@ There is no standard header chrome. Breadcrumbs, source switchers, search trigge
 
 | Date | Decision | Rationale |
 |------|----------|-----------|
+| 2027-01-01 | Offer explicit consent for pinned OpenCode installations | A pin may come from the installation instructions. People can keep it or choose to follow OhMyC releases after reviewing the change. A new manual pin requires a fresh choice. |
+| 2026-12-31 | Keep Timeline plugin controls in Updates and onboarding | People can review individual installations before granting automatic updates and stop management even when local history is unavailable. |
 | 2026-12-25 | Keep unread outcomes and pending approvals in the waveform task queue | Users can follow a task through completion without switching to the bell. A new prompt acknowledges the preceding result in that conversation. |
 | 2026-12-24 | Make cross-app key feedback opt-in and retain the T3 Code rail entry | Keep feedback local to OhMyC by default. Show one physical key combination at a time across apps with permission. A connected T3 Code source stays discoverable between tasks. |
 | 2026-12-21 | Add T3 Code as a local thread source | A thread can change providers. Keep one row per T3 thread and leave quota with the provider. |

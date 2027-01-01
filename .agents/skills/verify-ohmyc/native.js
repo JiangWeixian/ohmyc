@@ -188,11 +188,19 @@ async function taskQueue(thread) {
   const parent = $(`${queue} button[data-session]`).dataset.session
   await report('side-unread', { parent })
   $(mark).click()
-  await single('Replied')
+  const preview = '更新已完成，验证通过。'
+  await single(`Replied · ${preview}`)
   if ($(`${queue} button[data-session]`).dataset.session !== parent) {
     throw new Error('Main and side results must share a row')
   }
-  await report('main-unread', { parent })
+  $('button[aria-label="Unread replies, 1"]').click()
+  const reply = await find(`${bell} button[data-session]`)
+  if (reply.dataset.session !== parent || !reply.textContent.includes(preview)) {
+    throw new Error('The bell lost the Antigravity reply preview')
+  }
+  $('button[aria-label="Task queue, 1"]').click()
+  await single(`Replied · ${preview}`)
+  await report('main-unread', { parent, preview })
   $(mark).click()
   await cleared()
   await report('side-cleared')

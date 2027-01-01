@@ -67,6 +67,10 @@ codex plugin marketplace add JiangWeixian/ohmyc-plugins
 回到 OhMyC，点 **Check again**。设置完成后会打开 Timeline，之后的新会话会自动
 出现在 Timeline 和 Monitor 里。
 
+想让 Timeline 插件随 OhMyC 一起更新？打开 **⌘K → Updates → Timeline plugin**，
+勾选支持自动更新的 Codex、OpenCode 或 Antigravity Desktop 插件，点 **Manage selected**。
+随时可以在这里点 **Stop managing**，单独关闭某个插件的自动更新。
+
 还是什么都没有？看下面的[看着不对劲的时候](#看着不对劲的时候)。
 
 ### 从 `@ohmyc/cli` 迁移

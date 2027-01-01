@@ -72,6 +72,11 @@ Full details, requirements, and configuration:
 Return to OhMyC and click **Check again**. Once setup finishes, the app opens
 Timeline. New sessions appear in Timeline and Monitor automatically.
 
+To opt into automatic Timeline updates with OhMyC releases, open **⌘K → Updates →
+Timeline plugin**. Select eligible Codex, OpenCode or Antigravity Desktop
+installations and click **Manage selected**. Choose **Stop managing** there
+to turn off updates for an installation.
+
 Nothing showing up? See
 [when something looks wrong](#when-something-looks-wrong) below.
 
