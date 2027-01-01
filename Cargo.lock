@@ -1979,6 +1979,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "jsonc-parser"
+version = "0.34.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "37d02357f104f0cb7ef2b2d8c18b814af0350311618e8741ffb201d834fcc3f7"
+
+[[package]]
 name = "jsonptr"
 version = "0.7.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2686,9 +2692,16 @@ dependencies = [
 name = "ohmyc-desktop"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "block2 0.6.2",
  "chrono",
  "chrono-tz",
+ "dirs 5.0.1",
+ "dunce",
+ "hex",
+ "jsonc-parser",
+ "libc",
+ "minisign-verify",
  "notify",
  "notify-debouncer-mini",
  "objc2 0.6.4",
@@ -2699,16 +2712,20 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "ohmyc-core",
  "rusqlite",
+ "semver",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "tauri",
  "tauri-build",
  "tauri-plugin-updater",
  "tempfile",
  "tokio",
+ "toml 1.1.2+spec-1.1.0",
  "tray-icon",
  "ts-rs",
  "window-vibrancy 0.5.3",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

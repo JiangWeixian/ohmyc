@@ -67,6 +67,7 @@ fn main() {
             ohmyc_desktop_lib::api::quota::quota_list,
             ohmyc_desktop_lib::api::quota::quota_refresh,
             ohmyc_desktop_lib::api::update::update_get_state,
+            ohmyc_desktop_lib::timeline::manager::update_timeline,
             ohmyc_desktop_lib::api::update::update_check,
             ohmyc_desktop_lib::api::update::update_set_channel,
             ohmyc_desktop_lib::api::update::update_install_and_restart,
@@ -80,6 +81,7 @@ fn main() {
             let update_manager = ohmyc_desktop_lib::updater::UpdateManager::from_app(app.handle())
                 .map_err(|error| std::io::Error::other(error.message))?;
             app.manage(update_manager);
+            ohmyc_desktop_lib::timeline::schedule(app.handle().clone());
             #[cfg(not(debug_assertions))]
             app.state::<ohmyc_desktop_lib::updater::UpdateManager>()
                 .inner()

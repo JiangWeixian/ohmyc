@@ -128,6 +128,38 @@ jobs:
       - name: Build workspace dependencies
         run: pnpm --filter '@ohmyc/desktop...' build
 
+      - name: Verify pinned Timeline runtime
+        if: needs.prepare.outputs.mode != 'draft'
+        shell: bash
+        env:
+          APP_VERSION: ${{ needs.prepare.outputs.version }}
+          CHANNEL: ${{ needs.prepare.outputs.channel }}
+        run: |
+          set -euo pipefail
+          mkdir -p target/timeline-source
+          version=$(node -p "require('./scripts/timeline-release.json').version")
+          archive=$(npm pack --silent --ignore-scripts --pack-destination target/timeline-source "@ohmyc/timeline-plugin@$version")
+          tar -xzf "target/timeline-source/$archive" -C target/timeline-source
+          revision=$(npm view "@ohmyc/timeline-plugin@$version" gitHead)
+          [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+          legacy=6c14f2ddc8ebea910311d4fc260f1ba810df121a
+          git init -q target/timeline-source/repo
+          git -C target/timeline-source/repo fetch --no-tags --depth=1 https://github.com/JiangWeixian/ohmyc-plugins.git "$revision" "$legacy"
+          for commit in "$revision" "$legacy"; do
+            mkdir -p "target/timeline-source/$commit"
+            git -C target/timeline-source/repo -c core.autocrlf=false archive "$commit:plugins/timeline" | tar -xf - -C "target/timeline-source/$commit"
+          done
+          node scripts/timeline-release.mjs verify-legacy "target/timeline-source/$legacy" 6c14f2d
+          node scripts/timeline-release.mjs prepare target/timeline-source/package target/timeline-bundle "$APP_VERSION" "$CHANNEL" "target/timeline-source/$revision"
+          node -p "'OHMYC_TIMELINE_BUNDLE=' + require('node:path').resolve('target/timeline-bundle')" >> "$GITHUB_ENV"
+
+      - name: Sign Timeline manifest
+        if: needs.prepare.outputs.mode != 'draft'
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: pnpm --filter @ohmyc/desktop exec tauri signer sign ../../target/timeline-bundle/timeline.json
+
       - name: Build platform artifacts
         uses: tauri-apps/tauri-action@v0
         env:

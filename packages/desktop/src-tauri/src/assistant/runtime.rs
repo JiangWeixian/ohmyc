@@ -249,6 +249,7 @@ fn stop(running: &Arc<Running>) {
     if let Some(ingest) = running.ingest.lock().unwrap().take() {
         ingest.stop();
     }
+    crate::timeline::clear_activity();
     running.persist();
     if let Some(window) = running.window() {
         let _ = window.destroy();

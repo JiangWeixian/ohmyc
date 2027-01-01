@@ -4,6 +4,47 @@ This repository builds desktop installers and update feeds. Both TypeScript
 workspaces are private. The [plugin repository](https://github.com/JiangWeixian/ohmyc-plugins)
 owns Timeline and its npm releases.
 
+## Pin the Timeline runtime before merging to develop
+
+Publish the companion plugin first. Every push to `develop` starts a canary.
+Both canary and stable builds require the exact npm version and runtime
+fingerprint in [timeline-release.json](../scripts/timeline-release.json).
+Drafts and local builds without a verified manifest leave host files alone.
+
+1. Extract the published npm tarball into a clean directory with lifecycle
+   scripts disabled. Check its `gitHead` against the official plugin repository.
+   Export `plugins/timeline` at that revision with `git archive` into another
+   clean directory. Keep the existing plugin checkout out of the test.
+2. Run `node scripts/timeline-release.mjs fingerprint <extracted-package>`.
+   Review the runtime changes, version and compatibility range before updating
+   the pin. Use `node scripts/timeline-release.mjs legacy <extracted-package>`
+   to retain older official releases that users may still have installed.
+   The build includes the current npm and Git trees automatically.
+3. On macOS with Node 22, Git, Codex and agy available, run
+   `scripts/check-timeline-release.sh <extracted-package> <plugin-repository> <exported-timeline>`.
+   It uses temporary signing keys and isolated homes. Check both channels for
+   Codex adoption, Antigravity adoption of the 2.0.0 installation, a Chinese
+   reply preview and a matching session event.
+4. Exercise OpenCode's loader tests with the actual CLI. Set
+   `OHMYC_OPENCODE_BINARY`, `OHMYC_TIMELINE_MARKETPLACE` and
+   `OHMYC_TIMELINE_MANIFEST` to the CLI, staged marketplace directory and
+   manifest. From isolated OpenCode installations, set
+   `OHMYC_OPENCODE_NPM_CACHE` to the unpinned 2.2.3 resolution and
+   `OHMYC_OPENCODE_PINNED_CACHE` to the pinned 2.0.0 resolution. Each
+   directory must contain the host's package.json, package-lock.json and
+   node_modules. Run
+   `cargo test -p ohmyc-desktop --lib cold_cache_loader_and_rollback -- --ignored`.
+   Verify both loader families before shipping a changed runtime. With the
+   pinned cache intact, rollback must restore the original entry byte for
+   byte. With an empty cache, both cases must load the retained build offline.
+
+CI compares the Git and npm runtimes with the pin, verifies the legacy
+Antigravity tree, and signs the app-specific manifest using the Tauri signing
+key. An absent release or mismatched fingerprint stops the build before
+publication. Clients verify the embedded manifest and files offline. They
+never follow the npm latest tag. A change to the plugin alone has no effect
+on managed installations.
+
 ## Release Branches
 
 | Branch | Purpose | Publication |
